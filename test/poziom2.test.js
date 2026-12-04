@@ -101,6 +101,15 @@ test('odpowiedź na pozew: przesłanka pominięta w regule przeciwnika to uwaga 
   assert.deepEqual(wynik.scenariusze, []);
 });
 
+test('reguła z wcześniejszego własnego pisma (rola wlasne) nie jest opisana jako reguła przeciwnika', async () => {
+  const r = await wczytaj('odpowiedz-na-pozew');
+  const wlasne = { ...r, dokumenty: r.dokumenty.map((d) => (d.id === 'pozew' ? { ...d, rola: 'wlasne' } : d)) };
+  const u = (await sprawdzPismo(wlasne)).usterki.find((x) => x.kod === 'przeslanka_pominieta');
+  assert.equal(u.waga, 'uwaga');
+  assert.match(u.opis, /^Reguła z wcześniejszego własnego pisma /);
+  assert.match(u.poprawka, /^Uzupełnij w tym piśmie/);
+});
+
 test('druga podstawa: ogólne roszczenie o zapłatę z umowy', async () => {
   let r = await pozewKompletny();
   r = zmien(r, 'p-r1', { wzorzec: 'zaplata_z_umowy' });

@@ -18,7 +18,7 @@ Opis projektu: [docs/projekt.md](docs/projekt.md). Wszystko działa lokalnie, w 
 - **Porównanie z samym modelem** (`rozbior/sam-model.js`, zakładka w wyniku). Ten sam tekst ocenia sam model, a prawnik zaznacza, która usterka jest prawdziwa. To jest kryterium, czy solver coś wnosi.
 - **Przykłady** (`przyklady/`). Trzy rozbiory bazowe, dwanaście typów pism (`przyklady/typy/`) i dwie sprawy do pojedynku: wzorcowa (zmyślona, z ręcznie ustalonymi oczekiwaniami) i oparta na prawdziwym wyroku (VIII GC 1396/21, SR w Bydgoszczy).
 
-Testy: `npm test` (361 testów, wszystkie przechodzą). Test aplikacji w przeglądarce: `python3 narzedzia/test-aplikacji.py http://localhost:8080/` (Playwright).
+Testy: `npm test` (369 testów, wszystkie przechodzą). Test aplikacji w przeglądarce: `python3 narzedzia/test-aplikacji.py http://localhost:8080/` (Playwright, 553 sprawdzenia, w tym porównanie raportu rundy z wierszem poleceń).
 
 ## Uruchomienie
 

@@ -63,6 +63,7 @@ export function zbudujWynik(rozbior, atomy, { biblioteka = null } = {}) {
   const stanyWezlow = {};
   const dodaj = (waga, kod, ids, opis, poprawka, dodatki = {}) => usterki.push({ waga, kod, wezly: ids, opis, poprawka, poziom: POZIOMY[kod] ?? 1, ...dodatki });
   const wPismie = (id) => (wezly.get(id)?.dokument ?? rozbior.pismo.id) === rozbior.pismo.id;
+  const rolaDokumentu = (id) => (rozbior.dokumenty ?? []).find((d) => d.id === wezly.get(id)?.dokument)?.rola;
   const podstawa = (idReguly) => biblioteka?.podstawy.get(wezly.get(idReguly)?.wzorzec);
   const oparteNaNiezweryfikowanej = (p) => (p && p.status !== 'zweryfikowana' ? { oparte_na_niezweryfikowanej: true } : {});
 
@@ -178,11 +179,19 @@ export function zbudujWynik(rozbior, atomy, { biblioteka = null } = {}) {
         const wz = pod && przeslankaWzorca(pod, p);
         const zr = pod ? zrodlaPodstawy(pod, wz?.zrodla) : [];
         const wlasna = wPismie(r);
+        // reguła z wcześniejszego pisma tej samej strony (pojedynek: rola „wlasne”) to nie reguła przeciwnika
+        const rola = wlasna ? null : rolaDokumentu(r);
+        const kto = wlasna ? 'Reguła' : rola === 'wlasne' ? 'Reguła z wcześniejszego własnego pisma'
+          : rola === 'sad' ? 'Reguła z orzeczenia' : rola === 'przeciwnik' ? 'Reguła przeciwnika' : 'Reguła z innego dokumentu';
         dodaj(wlasna ? 'usterka' : 'uwaga', 'przeslanka_pominieta', [r],
-          `${wlasna ? 'Reguła' : 'Reguła przeciwnika'} ${t(r)} pomija przesłankę podstawy „${pod?.nazwa ?? ''}”: ${wz?.tresc ?? p}${zr[0] ? ` Przepis: ${cytat(zr[0])}` : ''}`,
+          `${kto} ${t(r)} pomija przesłankę podstawy „${pod?.nazwa ?? ''}”: ${wz?.tresc ?? p}${zr[0] ? ` Przepis: ${cytat(zr[0])}` : ''}`,
           wlasna
             ? `Dodaj do reguły ${t(r)} przesłankę odpowiadającą wymaganiu: ${wz?.tresc ?? p} Następnie dopisz twierdzenie o fakcie, który ją spełnia, z dowodem.`
-            : `Rozważ zarzut, że przeciwnik nie wykazał przesłanki: ${wz?.tresc ?? p}`,
+            : rola === 'wlasne'
+              ? `Uzupełnij w tym piśmie twierdzenie i dowód co do przesłanki: ${wz?.tresc ?? p}`
+              : rola === 'sad'
+                ? `Rozważ zarzut, że orzeczenie pominęło przesłankę: ${wz?.tresc ?? p}`
+                : `Rozważ zarzut, że przeciwnik nie wykazał przesłanki: ${wz?.tresc ?? p}`,
           { zrodlo: zr, ...oparteNaNiezweryfikowanej(pod) });
         break;
       }
