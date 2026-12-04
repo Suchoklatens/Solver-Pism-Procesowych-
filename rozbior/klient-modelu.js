@@ -1,0 +1,255 @@
+// Klient czatu w API zgodnym z OpenAI (POST {adres}/chat/completions): Groq, OpenAI, OpenRouter,
+// lokalny serwer (Ollama, LM Studio) i każdy inny dostawca o tym samym kształcie zapytań.
+//
+// Pochodzenie: sposób wywołania, obsługa błędów i limitów oraz domyślny model są przeniesione z aplikacji
+// właściciela projektu, Suchoklatens/S-ucham, app.js (funkcje api, waitFromMsg, baseOk, tuneBody, chatInner),
+// licencja MIT, Copyright (c) 2026 Damian Bronowicki. Zmiany: moduł bez stanu globalnego, komunikaty pod
+// rozbiór pisma, tryb JSON, podmienialne fetch i usypianie (testy). Pominięte: łańcuch modeli zapasowych,
+// własne odmierzanie tokenów na minutę i zrzuty ekranu.
+//
+// UWAGA: ten moduł był sprawdzany wyłącznie na atrapie fetch (test/rozbior-klient.test.js).
+// Nie był uruchomiony przeciw prawdziwemu dostawcy ani przeciw działającej Ollama: przy pisaniu nie było
+// klucza do żadnego modelu ani zainstalowanej Ollama.
+
+export const ADRES_DOMYSLNY = 'https://api.groq.com/openai/v1';
+export const MODEL_DOMYSLNY = 'openai/gpt-oss-120b';
+
+// Ollama: API zgodne z OpenAI pod http://localhost:11434/v1, klucz niepotrzebny (Ollama go ignoruje).
+// Domyślny model wybrany z przykładów w dokumentacji Ollama (docs.ollama.com/api/openai-compatibility,
+// sprawdzone 4 grudnia 2026 r.): qwen3:8b działa na zwykłym komputerze; gpt-oss:20b jest lepszy,
+// ale potrzebuje mniej więcej 16 GB pamięci.
+export const MODEL_OLLAMA = 'qwen3:8b';
+
+/** Dostawcy do wyboru w ustawieniach. Pismo nie wychodzi z komputera tylko przy dostawcy lokalnym. */
+export const DOSTAWCY = [
+  {
+    id: 'ollama',
+    nazwa: 'Lokalnie (Ollama, na tym komputerze)',
+    adres: 'http://localhost:11434/v1',
+    wymagaKlucza: false,
+    lokalny: true,
+    model: MODEL_OLLAMA,
+    uwagi: 'Pismo nie wychodzi z komputera. Wymaga zainstalowanej Ollama i pobranego modelu (ollama pull qwen3:8b); na telefonie nie zadziała. '
+      + 'Małe modele lokalne gorzej radzą sobie z polskim tekstem prawniczym: częściej mylą się w cytatach i potrzebują więcej poprawek. '
+      + 'Przy 16 GB pamięci lub więcej warto spróbować gpt-oss:20b.',
+  },
+  {
+    id: 'groq',
+    nazwa: 'Groq (serwer zewnętrzny)',
+    adres: ADRES_DOMYSLNY,
+    wymagaKlucza: true,
+    lokalny: false,
+    model: MODEL_DOMYSLNY,
+    uwagi: 'Pismo po anonimizacji trafia na serwer Groq. Potrzebny klucz API z konsoli Groq; darmowe konto ma niskie limity zapytań i tokenów.',
+  },
+  {
+    id: 'wlasny',
+    nazwa: 'Inny dostawca zgodny z OpenAI',
+    adres: '',
+    wymagaKlucza: false,
+    lokalny: false,
+    model: '',
+    uwagi: 'Adres kończący się na /v1 (https://, a http:// tylko dla serwera na tym komputerze) i nazwa modelu u tego dostawcy. '
+      + 'Klucz, jeśli dostawca go wymaga. Przy serwerze zewnętrznym pismo po anonimizacji trafia na ten serwer.',
+  },
+];
+
+export class BladModelu extends Error {
+  constructor(komunikat, { kod, status } = {}) {
+    super(komunikat);
+    this.name = 'BladModelu';
+    this.kod = kod;
+    this.status = status;
+  }
+}
+
+/** Ile sekund czekać według komunikatu Groq „try again in 1m2.5s”. */
+export function czasZKomunikatu(msg) {
+  const m = String(msg || '').match(/try again in\s*((?:\d+(?:\.\d+)?h)?(?:\d+(?:\.\d+)?m(?!s))?(?:\d+(?:\.\d+)?s)?(?:\d+(?:\.\d+)?ms)?)/i);
+  if (!m || !m[1]) return 0;
+  let t = 0;
+  const g = (re, k) => { const x = m[1].match(re); if (x) t += parseFloat(x[1]) * k; };
+  g(/(\d+(?:\.\d+)?)h/, 3600); g(/(\d+(?:\.\d+)?)m(?!s)/, 60); g(/(\d+(?:\.\d+)?)s/, 1); g(/(\d+(?:\.\d+)?)ms/, 0.001);
+  return t;
+}
+
+/** Klucz idzie tylko pod adres https (zwykłe http tylko do tego komputera, dla lokalnego serwera). */
+export function adresBezpieczny(u) {
+  try {
+    const x = new URL(String(u || ''));
+    if (x.username || x.password) return false;
+    return x.protocol === 'https:' || (x.protocol === 'http:' && lokalny(x));
+  } catch { return false; }
+}
+const lokalny = (x) => ['localhost', '127.0.0.1', '[::1]'].includes(x.hostname);
+
+/** Czy adres wskazuje ten komputer (localhost, 127.0.0.1, [::1]). */
+export function czyLokalny(adres) {
+  try { return lokalny(new URL(String(adres || ''))); } catch { return false; }
+}
+
+/** Komunikat, gdy nie da się połączyć z serwerem na tym komputerze (zwykle Ollama). Zasady CORS według docs.ollama.com/faq. */
+export function komunikatLokalny(baza, model) {
+  return `Nie udało się połączyć z modelem na tym komputerze (${baza}). Ollama nie działa albo blokuje zapytania ze strony. `
+    + `Sprawdź, czy Ollama jest uruchomiona (aplikacja Ollama albo polecenie „ollama serve”) i czy model jest pobrany („ollama pull ${model}”). `
+    + 'Jeśli Ollama działa, a pismo sprawdzasz na stronie w przeglądarce, Ollama mogła odrzucić zapytanie z adresu tej strony: '
+    + 'domyślnie przyjmuje zapytania tylko ze stron z adresów 127.0.0.1 i 0.0.0.0. Dopisz adres strony do zmiennej środowiskowej OLLAMA_ORIGINS '
+    + '(lista po przecinku, gwiazdka jako wieloznacznik, np. OLLAMA_ORIGINS=http://localhost:8080,https://twoja-strona.pl) i uruchom Ollama ponownie. '
+    + 'macOS: launchctl setenv OLLAMA_ORIGINS "http://localhost:8080" i ponowne uruchomienie aplikacji Ollama; '
+    + 'Linux: systemctl edit ollama.service, w sekcji [Service] wiersz Environment="OLLAMA_ORIGINS=http://localhost:8080", potem systemctl daemon-reload i systemctl restart ollama; '
+    + 'Windows: zamknij Ollama, dodaj zmienną użytkownika OLLAMA_ORIGINS w ustawieniach zmiennych środowiskowych i uruchom Ollama ponownie.';
+}
+
+function dostrojCialo(cialo) {
+  delete cialo.reasoning_effort;
+  if (/gpt-oss/i.test(cialo.model)) cialo.reasoning_effort = 'low';
+  else if (/qwen3/i.test(cialo.model)) cialo.reasoning_effort = 'none';
+}
+
+const spijDomyslnie = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * @param {object} o
+ * @param {string} [o.klucz]        klucz API; bez niego zapytanie idzie bez nagłówka Authorization (Ollama i inne serwery bez klucza)
+ * @param {string} [o.adres]        adres bazowy API, domyślnie Groq; dla Ollama http://localhost:11434/v1
+ * @param {string} [o.model]        nazwa modelu; domyślnie openai/gpt-oss-120b (jak w S-ucham), a dla adresu lokalnego qwen3:8b
+ * @param {Function} [o.fetch]      podmienialne fetch
+ * @param {Function} [o.spij]       podmienialne usypianie (ms) -> Promise
+ * @param {Function} [o.naCzekanie] wywoływana z liczbą sekund, gdy klient czeka na limit
+ * @param {number} [o.ponowienia429] ile razy ponowić po limicie na minutę
+ * @param {number} [o.ponowienia5xx] ile razy ponowić po błędzie serwera
+ * @param {number} [o.limitCzasuMs] po ilu ms przerwać jedno zapytanie
+ */
+export function utworzKlientaModelu({
+  klucz,
+  adres = ADRES_DOMYSLNY,
+  model,
+  fetch: pobierz = globalThis.fetch,
+  spij = spijDomyslnie,
+  naCzekanie,
+  ponowienia429 = 8,
+  ponowienia5xx = 2,
+  limitCzasuMs = 180000,
+} = {}) {
+  const baza = String(adres || '').replace(/\/+$/, '');
+  const naTymKomputerze = czyLokalny(baza);
+  model ||= naTymKomputerze ? MODEL_OLLAMA : MODEL_DOMYSLNY;
+  // Bez klucza nie da się użyć dostawcy, który go wymaga (Groq); inne adresy mogą działać bez klucza.
+  const wymagaKlucza = DOSTAWCY.some((d) => d.wymagaKlucza && d.adres.replace(/\/+$/, '') === baza);
+
+  async function wyslij(cialo) {
+    if (!adresBezpieczny(baza)) {
+      throw new BladModelu(`Adres API „${adres}” jest niedozwolony. Musi zaczynać się od https:// (http:// tylko dla serwera na tym komputerze).`, { kod: 'adres' });
+    }
+    if (!klucz && wymagaKlucza) throw new BladModelu('Brak klucza API do modelu językowego. Wpisz go w ustawieniach albo wybierz model lokalny (Ollama).', { kod: 'klucz' });
+    let odp;
+    try {
+      odp = await pobierz(`${baza}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(klucz ? { Authorization: `Bearer ${klucz}` } : {}) },
+        body: JSON.stringify(cialo),
+        ...(limitCzasuMs && typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(limitCzasuMs) } : {}),
+      });
+    } catch (e) {
+      if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
+        throw new BladModelu(`Model nie odpowiedział w ciągu ${Math.round(limitCzasuMs / 1000)} s. Spróbuj ponownie albo skróć pismo.`, { kod: 'czas' });
+      }
+      if (naTymKomputerze) throw new BladModelu(komunikatLokalny(baza, model), { kod: 'lokalny' });
+      throw new BladModelu('Brak połączenia z API modelu (sieć albo blokada w przeglądarce).', { kod: 'siec' });
+    }
+    if (!odp.ok) {
+      let msg = '';
+      try { const j = await odp.json(); msg = (j.error && (j.error.message || j.error)) || JSON.stringify(j).slice(0, 200); } catch { /* treść błędu bywa pusta */ }
+      msg = String(msg).slice(0, 220);
+      const e = new BladModelu(`Błąd API ${odp.status}${msg ? `: ${msg}` : ''}`, { status: odp.status });
+      e.czekaj = parseFloat(odp.headers?.get?.('retry-after')) || czasZKomunikatu(msg);
+      e.dzienny = /per day|\(TPD\)|\(RPD\)|\(ASD\)/i.test(msg);
+      e.msg = msg;
+      throw e;
+    }
+    try { return await odp.json(); } catch {
+      throw new BladModelu('Odpowiedź API nie jest poprawnym JSON. Sprawdź adres API (czy wskazuje na …/v1).', { kod: 'odpowiedz' });
+    }
+  }
+
+  /**
+   * Jedno zapytanie czatu. Zwraca sam tekst odpowiedzi (bez bloku <think>).
+   * @param {{ system: string, wiadomosci: {rola: 'user'|'assistant', tresc: string}[], json?: boolean, temperatura?: number }} z
+   */
+  async function zapytaj({ system, wiadomosci = [], json = false, temperatura = 0 }) {
+    const messages = [
+      ...(system ? [{ role: 'system', content: system }] : []),
+      ...wiadomosci.map((w) => ({ role: w.rola, content: w.tresc })),
+    ];
+    const cialo = { model, messages, temperature: temperatura };
+    if (json) cialo.response_format = { type: 'json_object' };
+    dostrojCialo(cialo);
+
+    let proby429 = 0;
+    let proby5xx = 0;
+    let j;
+    for (;;) {
+      try {
+        j = await wyslij(cialo);
+        break;
+      } catch (e) {
+        if (!(e instanceof BladModelu) || e.status === undefined) throw e;
+        const s = e.status;
+        // Ollama odrzuca zapytanie ze strony spoza OLLAMA_ORIGINS kodem 403.
+        if (s === 403 && naTymKomputerze) throw new BladModelu(komunikatLokalny(baza, model), { kod: 'lokalny', status: s });
+        if ((s === 401 || s === 403) && !klucz) {
+          throw new BladModelu(`Dostawca pod adresem ${baza} wymaga klucza API (${s}). Wpisz klucz w ustawieniach.`, { kod: 'klucz', status: s });
+        }
+        if (s === 401 || s === 403) {
+          throw new BladModelu(`Dostawca odrzucił klucz API (${s}). Sprawdź, czy klucz jest poprawny i ważny dla adresu ${baza}.`, { kod: 'klucz', status: s });
+        }
+        if (s === 404 && naTymKomputerze) {
+          throw new BladModelu(`Model „${model}” nie jest dostępny na tym komputerze. Pobierz go poleceniem „ollama pull ${model}” albo wybierz inny model w ustawieniach.`, { kod: 'model', status: s });
+        }
+        if (s === 404 || (s === 400 && /decommission|no longer supported|does not exist|model_not_found/i.test(e.msg))) {
+          throw new BladModelu(`Model „${model}” nie jest dostępny u dostawcy (${baza}). Wybierz inny model w ustawieniach.`, { kod: 'model', status: s });
+        }
+        if (s === 413 || (s === 400 && /context|too long|maximum.*tokens/i.test(e.msg))) {
+          throw new BladModelu('Pismo jest za długie dla tego modelu albo limitu konta. Podziel je albo wybierz model z większym oknem.', { kod: 'dlugosc', status: s });
+        }
+        // Część modeli nie przyjmuje temperatury, reasoning_effort albo trybu JSON: ponów bez nich.
+        if (s === 400 && (cialo.temperature !== undefined || cialo.reasoning_effort || cialo.response_format)) {
+          delete cialo.temperature; delete cialo.reasoning_effort; delete cialo.response_format;
+          continue;
+        }
+        if (s === 429 && e.dzienny) {
+          throw new BladModelu(`Wyczerpany dzienny limit modelu „${model}” u dostawcy. Spróbuj po odnowieniu limitu albo wybierz inny model.`, { kod: 'limit_dzienny', status: s });
+        }
+        if (s === 429) {
+          if (++proby429 > ponowienia429) {
+            throw new BladModelu(`Dostawca modelu ciągle zgłasza przekroczenie limitu zapytań (429), także po ${ponowienia429} ponowieniach. Spróbuj za kilka minut.`, { kod: 'limit', status: s });
+          }
+          const w = Math.max(e.czekaj || 0, 5) + 1;
+          naCzekanie?.(Math.ceil(w));
+          await spij(w * 1000);
+          continue;
+        }
+        if (s >= 500) {
+          if (++proby5xx > ponowienia5xx) {
+            throw new BladModelu(`Serwer dostawcy modelu ma kłopot (błąd ${s}). Spróbuj ponownie za chwilę.`, { kod: 'serwer', status: s });
+          }
+          await spij(2000 * proby5xx);
+          continue;
+        }
+        throw new BladModelu(`Dostawca modelu odrzucił zapytanie (błąd ${s})${e.msg ? `: ${e.msg}` : ''}.`, { kod: 'zapytanie', status: s });
+      }
+    }
+
+    const wybor = j?.choices?.[0];
+    let t = wybor?.message?.content ?? '';
+    if (Array.isArray(t)) t = t.map((p) => p?.text || '').join('');
+    t = String(t).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\S]*<\/think>/, '').trim();
+    if (wybor?.finish_reason === 'length') {
+      throw new BladModelu('Odpowiedź modelu została ucięta, bo przekroczyła limit długości. Podziel pismo albo wybierz model z dłuższą odpowiedzią.', { kod: 'ucieta' });
+    }
+    if (!t) throw new BladModelu('Model zwrócił pustą odpowiedź. Spróbuj ponownie albo wybierz inny model.', { kod: 'pusta' });
+    return t;
+  }
+
+  return { zapytaj, model, adres: baza };
+}
