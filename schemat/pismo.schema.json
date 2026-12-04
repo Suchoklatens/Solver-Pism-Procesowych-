@@ -156,7 +156,8 @@
           }
         },
         "zobowiazany": { "$ref": "#/$defs/ids", "description": "Osoby, które reguła czyni zobowiązanymi (identyfikatory z listy osoby)." },
-        "wzorzec": { "$ref": "#/$defs/id", "description": "Identyfikator podstawy prawnej z biblioteka/indeks.json; poziom 2 porównuje z nią tę regułę." }
+        "wzorzec": { "$ref": "#/$defs/id", "description": "Identyfikator podstawy prawnej z biblioteka/indeks.json; poziom 2 porównuje z nią tę regułę." },
+        "rola": { "enum": ["dopuszczalnosc"], "description": "dopuszczalnosc: reguła jest warunkiem dopuszczalności żądania i łączy się z jego podstawą (regułą albo zarzutami) przez „i”, a nie przez „lub”." }
       }
     },
     "przeslanka": {
@@ -179,7 +180,9 @@
         "zobowiazany": { "$ref": "#/$defs/ids", "description": "Osoby, które to twierdzenie wskazuje jako zobowiązane z tytułu żądania, któremu służy." },
         "data_wymagalnosci": { "$ref": "#/$defs/data", "description": "Dzień wymagalności roszczenia wynikający z tego twierdzenia." },
         "data_oddania": { "$ref": "#/$defs/data", "description": "Dzień oddania dzieła albo obiektu wynikający z tego twierdzenia (początek terminu z art. 646 KC)." },
-        "uprzedza": { "$ref": "#/$defs/ids", "description": "Zarzuty z biblioteki (identyfikatory z pliku podstawy), które to twierdzenie uprzedza, np. uznanie długu wobec zarzutu przedawnienia." }
+        "uprzedza": { "$ref": "#/$defs/ids", "description": "Zarzuty z biblioteki (identyfikatory z pliku podstawy), które to twierdzenie uprzedza, np. uznanie długu wobec zarzutu przedawnienia." },
+        "powtarza": { "$ref": "#/$defs/id", "description": "Własne wcześniejsze twierdzenie, które to twierdzenie powtarza (podtrzymuje)." },
+        "zmienia": { "$ref": "#/$defs/id", "description": "Własne wcześniejsze twierdzenie, od którego autor odstępuje; to twierdzenie je zastępuje." }
       }
     },
     "oparcie": {
@@ -190,7 +193,8 @@
       "properties": {
         "rodzaj": { "const": "oparcie" },
         "typ": { "enum": ["dowod", "przyznanie", "brak_zaprzeczenia", "domniemanie", "fakt_powszechnie_znany"] },
-        "wspiera": { "$ref": "#/$defs/ids" }
+        "wspiera": { "$ref": "#/$defs/ids" },
+        "wskazuje": { "$ref": "#/$defs/ids", "description": "Dokumenty w aktach sprawy (identyfikatory d1, d2, … ze stanu faktycznego), na które powołuje się ten dowód." }
       }
     },
     "atak": {
