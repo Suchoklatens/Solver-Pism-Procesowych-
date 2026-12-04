@@ -3,9 +3,13 @@
 // Port z Pythona: appliedai-pl/polish-law-checker, scripts/eli.py (commit b420e6e), licencja MIT,
 // Copyright (c) 2026 Applied AI sp. z o.o. Pełna treść licencji: third_party/polish-law-checker/LICENSE.
 //
-// Jedna zmiana wobec oryginału: adres Dziennika Ustaw jest rozpoznawany także bez „r.” po roku („Dz.U. 2024 poz. 1061”).
+// Zmiany wobec oryginału: adres Dziennika Ustaw jest rozpoznawany także bez „r.” po roku („Dz.U. 2024 poz. 1061”);
+// skróty aktów pochodzą z listy w prawo/akty.js i są sprawdzane od najdłuższego (inaczej „k.p.k.” dawało „k.p.”);
+// rozpoznawane są też nazwy „Prawo …”, „Ordynacja podatkowa”, „Konstytucja” i „ustawa o …” bez daty.
 //
 // Lista jest punktem wyjścia, nie gwarancją: nietypowe formy powołań mogą zostać pominięte.
+
+import { SKROTY } from './akty.js';
 
 const INDEKS = '(?:\\s*(?:\\^|\\[)\\s*\\d+\\s*\\]?|[¹²³⁴⁵⁶⁷⁸⁹⁰]+)?';
 
@@ -19,11 +23,18 @@ const DZIENNIK = new RegExp(
 
 const PARAGRAF = /§\s*\d+[a-z]*(?:\s*(?:ust\.|pkt)\s*\d+[a-z]*)*/giu;
 
+const SLOWO = '[\\p{L}\\p{N}_]';
 const AKT = new RegExp(
-  '\\b(?:Kodeks[\\p{L}\\p{N}_]*\\s+[a-ząćęłńóśźż]+(?:\\s+[a-ząćęłńóśźż]+)?'
+  `\\b(?:Kodeks${SLOWO}*\\s+postępowania\\s+w\\s+sprawach\\s+o\\s+wykroczenia`
+  + `|Kodeks${SLOWO}*\\s+[a-ząćęłńóśźż]+(?:\\s+[a-ząćęłńóśźż]+)?`
+  + `|Praw${SLOWO}{0,2}\\s+(?:o\\s+postępowaniu\\s+przed\\s+sądami\\s+administracyjnymi|o\\s+ruchu\\s+drogowym|zamówień\\s+publicznych`
+  + `|upadłościow${SLOWO}*|restrukturyzacyjn${SLOWO}*|budowlan${SLOWO}*|prywatn${SLOWO}*\\s+międzynarodow${SLOWO}*)`
+  + `|Ordynacj${SLOWO}*\\s+podatkow${SLOWO}*`
+  + `|Konstytucj${SLOWO}*(?:\\s+RP\\b|\\s+Rzeczypospolitej\\s+Polskiej)?`
   + '|ustaw[aąyie]\\s+z\\s+dnia\\s+\\d{1,2}\\s+\\S+\\s+\\d{4}\\s*r\\.[^,;()\\n]{0,120}'
+  + `|ustaw[aąyie]\\s+o\\s+${SLOWO}+(?:\\s+${SLOWO}+){0,9}`
   + '|rozporządzeni[aeu]\\s+[^,;()\\n]{0,160}?z\\s+dnia\\s+\\d{1,2}\\s+\\S+\\s+\\d{4}\\s*r\\.)'
-  + '|\\b(?:k\\.c|k\\.p\\.c|k\\.p|k\\.k|k\\.p\\.k|k\\.s\\.h|k\\.r\\.o|k\\.p\\.a|k\\.w|k\\.k\\.w|o\\.p|p\\.p\\.s\\.a|u\\.p\\.t\\.u)\\.', 'giu');
+  + `|\\b(?:${SKROTY.map((s) => s.slice(0, -1).replace(/\\./g, '\\\\.')).join('|')})\\.`, 'giu');
 
 const WZORCE = [['artykul', ARTYKUL], ['dziennik', DZIENNIK], ['akt', AKT], ['paragraf', PARAGRAF]];
 

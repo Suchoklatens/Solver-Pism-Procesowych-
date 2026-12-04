@@ -4,7 +4,8 @@
 // Copyright (c) 2026 Paweł Kwaczyński. Pełna treść licencji: third_party/stillaw/LICENSE.
 //
 // Różnice wobec oryginału: ustawy zmieniające są czytane z PDF przez pdf.js (oryginał: pdftotext -layout),
-// wynik nie ma sumy kontrolnej sha256, nie ma trybu przeglądu wielu ustaw.
+// wynik nie ma sumy kontrolnej sha256, nie ma trybu przeglądu wielu ustaw; nowelizacja ogłoszona tego samego dnia
+// co tekst jednolity, na dalszej pozycji, nie jest pomijana (oryginał porównuje tylko daty).
 //
 // Dla każdej nowelizacji podawane są dwie daty: odczytana przez parser dla artykułu zmieniającego
 // naszą ustawę oraz data z pola entryIntoForce w ELI dla aktu jako całości. Różnią się zasadnie,
@@ -85,7 +86,9 @@ export function utworzSprawdzanieStanu(klient, { tekstNowelizacji = (eli) => kli
       if (!ELI_ID.test(id ?? '')) continue;
       const szczegoly = await klient.meta(id);
       const ogloszono = (szczegoly.promulgation ?? '').slice(0, 10);
-      if (!ogloszono || ogloszono <= od) continue;
+      // Zmiana wobec oryginału: nowelizacja ogłoszona tego samego dnia co tekst jednolity, ale na dalszej pozycji
+      // dziennika (KPC: Dz.U. 2026 poz. 468 i poz. 473, obie z 7 kwietnia 2026 r.), jest po tekście, a nie przed nim.
+      if (!ogloszono || ogloszono < od || (ogloszono === od && klucz(id) <= klucz(rekord.ELI ?? ''))) continue;
       out.push({
         eli: id,
         title: szczegoly.title ?? '',
