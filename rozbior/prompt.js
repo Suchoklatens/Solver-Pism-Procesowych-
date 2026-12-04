@@ -306,7 +306,8 @@ export function opisKontekstu(kontekst) {
 /** Pierwsza wiadomość dla pisma w sprawie: lista węzłów i faktów oraz tekst nowego pisma. */
 export function zbudujWiadomoscWSprawie({ tekst, pismo, kontekst }) {
   return [
-    `Rozłóż nowe pismo w sprawie: id "${pismo.id}", strona: ${pismo.strona}${pismo.typ ? `, typ: ${pismo.typ}` : ''}.`,
+    `Rozłóż nowe pismo w sprawie: id "${pismo.id}", strona: ${pismo.strona}${pismo.typ && !typWlasnymiSlowami(pismo.typ) ? `, typ: ${pismo.typ}` : ''}.`,
+    ...(typWlasnymiSlowami(pismo.typ) ? [OPIS_TYPU_WLASNEGO(pismo.typ)] : []),
     '',
     'Węzły wcześniejszych pism i fakty (identyfikator globalny, rodzaj, strona, treść):',
     opisKontekstu(kontekst),
@@ -320,9 +321,14 @@ export function zbudujWiadomoscWSprawie({ tekst, pismo, kontekst }) {
 }
 
 /** Pierwsza wiadomość użytkownika: typ pisma, lista dokumentów i ich teksty. */
+/** Typ spoza listy identyfikatorów (np. „wniosek o umorzenie egzekucji”): użytkownik opisał go własnymi słowami. */
+const typWlasnymiSlowami = (typ) => !!typ && !/^[a-z0-9_]+$/.test(typ);
+const OPIS_TYPU_WLASNEGO = (typ) => `Rodzaj pisma podał użytkownik własnymi słowami: „${typ}”. Dopasuj do tego opisu pismo.typ (identyfikator małymi literami z podkreśleniami), procedurę i schematy, a rozbiór prowadź tak, jak wymaga pismo tego rodzaju.`;
+
 export function zbudujWiadomosc({ tekst, typ, dokumenty = [] }) {
   const czesci = [];
-  czesci.push(`Rozłóż pismo${typ ? ` (typ: ${typ})` : ''}. Identyfikator pisma: "${ID_PISMA}".`);
+  if (typWlasnymiSlowami(typ)) czesci.push(`Rozłóż pismo. Identyfikator pisma: "${ID_PISMA}".`, OPIS_TYPU_WLASNEGO(typ));
+  else czesci.push(`Rozłóż pismo${typ ? ` (typ: ${typ})` : ''}. Identyfikator pisma: "${ID_PISMA}".`);
   if (dokumenty.length) {
     czesci.push('Dokumenty powiązane:');
     for (const d of dokumenty) {

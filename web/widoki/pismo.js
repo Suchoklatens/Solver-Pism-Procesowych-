@@ -4,7 +4,7 @@ import { A } from '../kontekst.js';
 import {
   MODULY, ROLE, ETYKIETY_ROL, typyPism, tekstZPliku, anonimizacja, przygotujTeksty, Niedostepny, dostawcaZUstawien,
 } from '../moduly.js';
-import { PROCEDURY, nazwaProcedury } from '../typy.js';
+import { PROCEDURY, nazwaProcedury, nazwaTypu } from '../typy.js';
 import { nowyDokument, ROLA_Z_ZLOZYL, ZLOZYL_Z_ROLI } from '../stan.js';
 import { STRONY_PISMA } from '../pojedynek.js';
 import { rozlozModelem, przeszkodaModelu } from './rozbior.js';
@@ -26,8 +26,14 @@ export async function render() {
     for (const t of tej) grupa.append(new Option(t.nazwa, t.id));
     typ.append(grupa);
   }
-  if (s.typ && ![...typ.options].some((o) => o.value === s.typ)) typ.append(new Option(s.typ, s.typ));
-  typ.value = s.typ ?? '';
+  typ.append(new Option('Własne (wpisz, jakie to pismo)…', WLASNE));
+  // typ spoza listy (wpisany własnymi słowami albo z rozbioru modelu) pokazujemy jako „Własne” z polem tekstowym
+  const znany = !s.typ || [...typ.options].some((o) => o.value === s.typ && o.value !== WLASNE);
+  const wlasne = !znany || (wlasneWybrane && !s.typ);
+  typ.value = wlasne ? WLASNE : s.typ ?? '';
+  $('pole-typ-wlasny').hidden = !wlasne;
+  const pw = $('typ-wlasny');
+  if (wlasne && document.activeElement !== pw) pw.value = !s.typ ? '' : /^[a-z0-9_]+$/.test(s.typ) ? nazwaTypu(s.typ) : s.typ;
 
   const tekst = $('tekst-pisma');
   if (tekst.value !== s.tekst) tekst.value = s.tekst;
@@ -93,7 +99,14 @@ function licznik() {
 }
 
 export function podlacz() {
-  $('typ-pisma').addEventListener('change', (e) => { A.sprawa.typ = e.target.value; A.zmiana(); });
+  $('typ-pisma').addEventListener('change', (e) => {
+    wlasneWybrane = e.target.value === WLASNE;
+    $('pole-typ-wlasny').hidden = !wlasneWybrane;
+    A.sprawa.typ = wlasneWybrane ? $('typ-wlasny').value.trim() : e.target.value;
+    A.zmiana();
+    if (wlasneWybrane) $('typ-wlasny').focus();
+  });
+  $('typ-wlasny').addEventListener('input', (e) => { A.sprawa.typ = e.target.value.trim(); A.zmiana(); });
   $('tekst-pisma').addEventListener('input', (e) => {
     A.sprawa.tekst = e.target.value;
     A.zmiana();
@@ -116,6 +129,9 @@ export function podlacz() {
   $('wstaw-przyklad').addEventListener('click', wstawPrzyklad);
   $('sprawdz-pismo').addEventListener('click', sprawdzPismo);
 }
+
+const WLASNE = '__wlasne';
+let wlasneWybrane = false;
 
 /** Jeden przycisk zamiast kroków: rozbiór modelem, w tle kontrola przepisów, potem solver i ekran wyniku. */
 async function sprawdzPismo() {

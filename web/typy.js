@@ -39,6 +39,8 @@ export function nazwaTypu(typ) {
 }
 
 export const proceduraTypu = (typ) => PO_ID.get(typ)?.procedura ?? null;
+/** Czy typ jest na liście (a nie wpisany własnymi słowami). */
+export const znanyTyp = (typ) => PO_ID.has(typ);
 
 export const nazwaProcedury = (p) => PROCEDURY.find(([id]) => id === p)?.[1] ?? (p ? `Procedura: ${p}` : 'Inne');
 
