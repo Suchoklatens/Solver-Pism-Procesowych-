@@ -258,7 +258,6 @@ async function start() {
   try { A.biblioteka = await biblioteka(); } catch { A.biblioteka = null; }
 
   for (const k of Object.values(KROKI)) k.widok.podlacz?.();
-  $('nowa-sprawa').addEventListener('click', () => A.nowaSprawa());
   $('nowa-sprawa-menu').addEventListener('click', () => A.nowaSprawa());
   $('wiecej').addEventListener('click', () => {
     const otwarte = $('menu-wiecej').classList.toggle('otwarte');

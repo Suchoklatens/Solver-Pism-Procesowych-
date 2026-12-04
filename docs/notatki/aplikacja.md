@@ -20,6 +20,14 @@ Pismo, Rozbiór, Zatwierdzanie, Wynik (dolny pasek na telefonie), a obok Przepis
 | `manifest.webmanifest`, `sw.js` | PWA |
 | `narzedzia/test-aplikacji.py` | test w Chromium (Playwright) |
 
+## Przyciski i teksty (4 grudnia 2026)
+
+- Rzędy przycisków to `.grupa-przyciskow` (wzorzec „button group” z GOV.UK Frontend, MIT, `third_party/govuk-frontend/`):
+  główny przycisk pierwszy i wyrównany do lewej, na telefonie przyciski jeden pod drugim na całą szerokość,
+  „Usuń…” jako czerwony odnośnik na końcu grupy (na szerokim ekranie odsunięty w prawo). `.rzad` zostaje dla pól.
+- „Nowa sprawa” tylko w menu (nie w górnym pasku). Opisy pod nagłówkami kroków i „Krok X z 4” usunięte;
+  lista modułów i wersja w zwiniętych „Informacjach technicznych” w ustawieniach.
+
 ## Moduły (druga tura, po scaleniu)
 
 Wszystkie moduły są prawdziwe i ładowane przez `web/moduly.js` (jedyne miejsce z wiedzą o ich interfejsach;

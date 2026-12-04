@@ -105,7 +105,7 @@ function blokOdwolan(r, w) {
       tam.append(el('p', 'cichy maly', `${ETYKIETY_POL[o.pole] ?? o.pole}: ${skad}${c.zatwierdzony ? '' : ', niezatwierdzony'}`), el('p', 'tekst-prawniczy', c.tresc), cytatCelu(c));
     }
     wiersz.append(tu, tam);
-    const akcje = el('div', 'rzad');
+    const akcje = el('div', 'grupa-przyciskow');
     const z = przycisk(o.zatwierdzone ? 'Cofnij zatwierdzenie odwołania' : 'Zatwierdź odwołanie', () => {
       const odwolania = A.sprawa.odwolania ?? {};
       if (o.zatwierdzone) delete odwolania[o.klucz]; else odwolania[o.klucz] = true;
@@ -121,7 +121,7 @@ function blokOdwolan(r, w) {
       } else delete w[o.pole];
       delete A.sprawa.odwolania?.[o.klucz];
       zmienione({ odswiez: true });
-    }, 'przycisk drugorzedny maly niebezpieczny');
+    }, 'przycisk-link niebezpieczny');
     akcje.append(z, u);
     wiersz.append(akcje);
     k.append(wiersz);
@@ -349,7 +349,6 @@ function karta(r, w, bledy) {
 
   const cytat = cytatZOtoczeniem(A.sprawa, w);
   if (cytat) k.append(cytat);
-  else k.append(el('p', 'cichy maly', 'Węzeł nie wskazuje fragmentu tekstu.'));
 
   const tresc = rosnace(el('textarea', 'tekst-prawniczy'));
   tresc.id = `f-${w.id}-tresc`;
@@ -402,7 +401,7 @@ function karta(r, w, bledy) {
   if (odwolaniaWezla) k.append(odwolaniaWezla);
   const czekajace = odwolaniaZewnetrzne(A.sprawa.dane.pisma.find((x) => x.id === A.sprawa.id)).filter((o) => o.wezel === w.id && !o.zatwierdzone).length;
 
-  const akcje = el('div', 'rzad akcje-wezla');
+  const akcje = el('div', 'grupa-przyciskow akcje-wezla');
   const zatw = przycisk(zatwierdzony ? 'Cofnij zatwierdzenie' : 'Zatwierdź', () => {
     if (zatwierdzony) delete A.sprawa.zatwierdzone[w.id]; else A.sprawa.zatwierdzone[w.id] = true;
     A.zmiana();
@@ -416,10 +415,11 @@ function karta(r, w, bledy) {
     zatw.title = 'Najpierw zatwierdź albo usuń odwołania do wcześniejszych pism.';
     k.append(el('p', 'cichy maly', `Najpierw zatwierdź albo usuń ${czekajace} ${odmiana(czekajace, ['odwołanie', 'odwołania', 'odwołań'])} do wcześniejszych pism.`));
   }
-  const usun = przycisk('Usuń', () => usunWezel(r, w), 'przycisk drugorzedny niebezpieczny');
+  const usun = przycisk('Usuń węzeł', () => usunWezel(r, w), 'przycisk-link niebezpieczny');
   usun.id = `f-${w.id}-usun`;
-  akcje.append(zatw, usun);
+  akcje.append(zatw);
   if (A.pokazWPismie && w.fragment) akcje.append(przycisk('Pokaż w piśmie', () => A.pokazWPismie(w.id), 'przycisk drugorzedny'));
+  akcje.append(usun);
   k.append(akcje);
   return k;
 }
@@ -726,7 +726,6 @@ function formularzDodawania(r) {
   });
   dodaj.id = 'dodaj-wezel';
   k.append(
-    el('p', 'opis', 'Nowy węzeł nie ma fragmentu tekstu. Po dodaniu wskaż jego powiązania (np. cel ataku albo przesłanki reguły).'),
     pole('Rodzaj', rodzaj), pole('Dokument', dokument), pole('Treść', tresc), dodaj, status,
   );
   return k;
@@ -745,7 +744,7 @@ function podgladJson(r) {
     const kopiuj = przycisk('Kopiuj JSON', async () => {
       try { await navigator.clipboard.writeText(JSON.stringify(r, null, 2)); komunikat(status, 'Skopiowano.'); } catch { komunikat(status, 'Nie udało się skopiować; zaznacz tekst ręcznie.', true); }
     }, 'przycisk drugorzedny');
-    blok.append(el('p', 'opis', 'Zatwierdzenia nie są częścią rozbioru; trzyma je aplikacja.'), kopiuj, status, pre);
+    blok.append(kopiuj, status, pre);
     k.append(blok);
   });
   return k;

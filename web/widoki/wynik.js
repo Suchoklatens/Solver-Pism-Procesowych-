@@ -205,7 +205,7 @@ function szczegolyUsterki(u, wezly) {
     blok.append(glowa, el('p', 'tekst-prawniczy', dlaCzlowieka(s, w.tresc)));
     const c = cytatZOtoczeniem(s, w);
     if (c) blok.append(c);
-    const rzad = el('div', 'rzad');
+    const rzad = el('div', 'grupa-przyciskow');
     rzad.append(przycisk('Przejdź do węzła', () => A.idz('zatwierdzanie', { wezel: id }), 'przycisk drugorzedny'));
     if (c && A.pokazWPismie) rzad.append(przycisk('Pokaż w piśmie', () => A.pokazWPismie(id), 'przycisk drugorzedny'));
     blok.append(rzad);
@@ -220,7 +220,7 @@ function widokZalozen(w) {
     k.append(el('p', 'opis', 'Wynik nie zależy od żadnej oceny sądu.'));
     return k;
   }
-  k.append(el('p', 'opis', 'Oceny, o których rozstrzyga sąd, a nie logika. Solver liczy dla każdej osobny świat, w którym wypada ona na niekorzyść autora.'));
+  k.append(el('p', 'opis', 'Oceny, o których rozstrzyga sąd, nie logika.'));
   const ul = el('ul', 'lista');
   for (const z of w.zalozenia) {
     const li = el('li', z.rozstrzyga ? 'ostrzezenie' : 'uwaga');
@@ -235,9 +235,9 @@ function widokZalozen(w) {
 function widokScenariuszy(scen, wezly) {
   const s = A.sprawa;
   const k = el('div');
-  k.append(el('p', 'opis', 'Poziom 3: co może odpowiedzieć przeciwnik, nawet gdy wszystkie twierdzenia pisma są prawdziwe. Każdy scenariusz to jeden zarzut z biblioteki podstaw prawnych.'));
+  k.append(el('p', 'opis', 'Co może odpowiedzieć przeciwnik, nawet gdy twierdzenia są prawdziwe.'));
   if (!scen.length) {
-    k.append(el('p', 'opis', 'Brak scenariuszy: żadna reguła żądania nie wskazuje podstawy z biblioteki (pole „Podstawa prawna z biblioteki” przy regule).'));
+    k.append(el('p', 'opis', 'Brak scenariuszy: żadna reguła nie wskazuje podstawy z biblioteki.'));
     return k;
   }
   for (const sc of scen) {

@@ -49,11 +49,10 @@ function renderBiezacy() {
   k.append(
     el('h3', null, 'Bieżący rozbiór'),
     el('p', null, `${r.pismo?.tytul || nazwaTypu(r.pismo?.typ) || r.pismo?.id}: ${n} ${odmiana(n, ['węzeł', 'węzły', 'węzłów'])}${zrodlo ? `, ${zrodlo}` : ''}.`),
-    el('p', 'opis', 'Nowy rozbiór zastąpi bieżący razem z zatwierdzeniami.'),
   );
   const rap = A.sprawa.raportModelu;
   if (rap && A.sprawa.zrodloRozbioru === 'model') k.append(raportModelu(rap));
-  const rzad = el('div', 'rzad');
+  const rzad = el('div', 'grupa-przyciskow');
   rzad.append(przycisk('Przejdź do zatwierdzania', () => A.idz('zatwierdzanie')));
   k.append(rzad);
 }
@@ -94,7 +93,7 @@ function renderModel() {
     return;
   }
   if (d.wymagaKlucza && !u.klucz) {
-    k.append(el('p', 'opis', `Dostawca „${d.nazwa ?? d.host}” wymaga klucza. Wpisujesz go raz; zostaje tylko na tym urządzeniu. Model lokalny (Ollama na komputerze) działa bez klucza.`));
+    k.append(el('p', 'opis', `„${d.nazwa ?? d.host}” wymaga klucza API.`));
     const b = przycisk('Dodaj klucz w ustawieniach', () => A.idz('ustawienia'));
     b.id = 'rozloz';
     k.append(b);
@@ -117,7 +116,7 @@ function renderModel() {
   }
   const ile = s.powiazane.length;
   const opis = trybSprawy()
-    ? 'Model rozłoży to pismo w kontekście sprawy: dostanie jego tekst oraz listę zatwierdzonych węzłów wcześniejszych pism i zatwierdzonych faktów (bez pełnych tekstów wcześniejszych pism) i wskaże, do których się odnosi. Odwołania zatwierdzasz w kroku 3.'
+    ? 'Model rozłoży pismo w kontekście sprawy (wcześniejsze pisma i fakty).'
     : `Model rozłoży pismo${ile ? ` i ${ile} ${odmiana(ile, ['dokument', 'dokumenty', 'dokumentów'])}` : ''} na węzły.`;
   k.append(el('p', 'opis', opis), cel, przyciskModelu, zmien);
 }

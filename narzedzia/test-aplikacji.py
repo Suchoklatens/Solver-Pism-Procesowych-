@@ -1133,7 +1133,8 @@ def test_pwa(przegladarka, url):
     czekaj_na_start(page)
     sprawdz(page.locator('#offline').is_visible(), 'offline: strona się ładuje i pokazuje pasek braku sieci')
     page.goto(url + '#ustawienia')
-    page.wait_for_selector('#lista-modulow li')
+    # lista modułów jest w zwiniętych „Informacjach technicznych”: wystarczy, że jest w dokumencie
+    page.wait_for_selector('#lista-modulow li', state='attached')
     niedostepne = page.locator('#lista-modulow .stan-niezweryfikowane').count()
     sprawdz(niedostepne == len(BRAKUJACE_MODULY), f'offline: wszystkie moduły z repozytorium dostępne z pamięci (niedostępne tylko te, których pliku nie ma: {BRAKUJACE_MODULY})')
     for plik in ('pozew.json', 'typy/skarga-kasacyjna.json'):

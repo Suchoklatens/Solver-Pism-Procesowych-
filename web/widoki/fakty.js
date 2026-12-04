@@ -34,18 +34,18 @@ export function render() {
     model.append(el('p', 'niedostepne', A.dostepne.klientModelu ? MODULY.fakty.niedostepny : MODULY.klientModelu.niedostepny));
   } else if (!zTekstem.length) {
     b.disabled = true;
-    model.append(el('p', 'opis', 'Dodaj dokument z tekstem (umowę, protokół, korespondencję), a model wypisze z niego fakty do Twojego zatwierdzenia.'));
+    model.append(el('p', 'opis', 'Dodaj dokument z tekstem.'));
   } else {
     const d = dostawcaZUstawien(A.ustawienia);
     if (d.wymagaKlucza && !A.ustawienia.klucz) {
       b.disabled = true;
-      const p = el('p', 'opis', `Dostawca „${d.nazwa ?? d.host}” wymaga klucza. `);
+      const p = el('p', 'opis', `„${d.nazwa ?? d.host}” wymaga klucza API. `);
       p.append(przycisk('Dodaj klucz w ustawieniach', () => A.idz('ustawienia'), 'przycisk-link'));
       model.append(p);
     }
     const cel = el('p');
     pokazCel(cel);
-    model.append(el('p', 'opis', `Model przeczyta ${zTekstem.length} ${odmiana(zTekstem.length, ['dokument', 'dokumenty', 'dokumentów'])} i wypisze fakty z cytatem; kod sprawdzi, czy cytat jest w dokumencie. Fakty z modelu czekają na zatwierdzenie.`), cel);
+    model.append(cel);
   }
   model.append(b, status);
   const log = el('ol', 'log');
@@ -144,7 +144,7 @@ function kartaFaktu(f) {
     }
     k.append(fs);
   }
-  const rzad = el('div', 'rzad akcje-wezla');
+  const rzad = el('div', 'grupa-przyciskow akcje-wezla');
   const z = przycisk(f.zatwierdzony ? 'Cofnij zatwierdzenie' : 'Zatwierdź', () => { f.zatwierdzony = !f.zatwierdzony; A.zmiana(); render(); }, f.zatwierdzony ? 'przycisk drugorzedny' : 'przycisk');
   z.id = `fakt-${f.id}-zatwierdz`;
   z.setAttribute('aria-pressed', String(!!f.zatwierdzony));
@@ -153,7 +153,7 @@ function kartaFaktu(f) {
     A.sprawa.fakty = A.sprawa.fakty.filter((x) => x !== f);
     A.zmiana();
     render();
-  }, 'przycisk drugorzedny niebezpieczny');
+  }, 'przycisk-link niebezpieczny');
   u.id = `fakt-${f.id}-usun`;
   rzad.append(z, u);
   k.append(rzad);
