@@ -10,13 +10,75 @@ Moduły nie były też uruchomione w prawdziwej przeglądarce. Nie używają API
 
 ## Model lokalny (Ollama) a dostawca zewnętrzny
 
-Właściciel chce, żeby pismo nie wychodziło z jego komputera. Klient obsługuje więc na równi model uruchomiony lokalnie przez Ollama: `DOSTAWCY` w `rozbior/klient-modelu.js` ma pozycje `ollama` (`http://localhost:11434/v1`, bez klucza, domyślnie `qwen3:8b`), `groq` i `wlasny`. W CLI: `SOLVERITO_DOSTAWCA=ollama`. Klucz jest opcjonalny: bez niego zapytanie idzie bez nagłówka `Authorization`; brak klucza jest błędem tylko dla dostawcy, który go wymaga (Groq).
+Właściciel chce, żeby pismo nie wychodziło z jego komputera. Klient obsługuje więc na równi model uruchomiony lokalnie przez Ollama: `DOSTAWCY` w `rozbior/klient-modelu.js` ma pozycje `ollama` (`http://localhost:11434/v1`, bez klucza, domyślnie polski Bielik `SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M`), `groq`, `mistral-eu` i `wlasny`. W CLI: `SOLVERITO_DOSTAWCA=ollama` albo `mistral-eu`. Klucz jest opcjonalny: bez niego zapytanie idzie bez nagłówka `Authorization`; brak klucza jest błędem tylko dla dostawcy, który go wymaga (Groq, Mistral).
 
 Uczciwie, krótko:
-- **Model lokalny wymaga komputera** z zainstalowaną Ollama i pobranym modelem (`ollama pull qwen3:8b`, kilka GB). Na telefonie to nie zadziała, a strona otwarta na telefonie nie dosięgnie Ollamy na komputerze.
-- **Małe modele lokalne gorzej radzą sobie z polskim tekstem prawniczym** niż duże modele w chmurze. Spodziewam się więcej błędów w cytatach i schemacie, więcej prób poprawek i słabszego rozbioru. Pętla naprawy wyłapie błędy formalne, ale nie złe zrozumienie pisma. `qwen3:8b` wybrałem z przykładów w dokumentacji Ollama (docs.ollama.com/api/openai-compatibility); `gpt-oss:20b`, też z dokumentacji, jest mocniejszy, ale potrzebuje mniej więcej 16 GB pamięci. Żadnego z nich nie uruchomiłem.
-- **Przy dostawcy zewnętrznym pismo trafia na jego serwer**, po anonimizacji. Anonimizacja nie łapie wszystkiego (lista niżej), więc przy Groq albo innym zewnętrznym dostawcy część danych może tam trafić.
+- **Model lokalny wymaga komputera** z zainstalowaną Ollama i pobranym modelem (`ollama pull SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M`, ok. 6,7 GB, komputer z ok. 16 GB pamięci). Na telefonie to nie zadziała, a strona otwarta na telefonie nie dosięgnie Ollamy na komputerze.
+- **Bielik** to wybór właściciela projektu. Tag `Q4_K_M`, rozmiar 6,7 GB i okno 32 tys. tokenów sprawdziłem na https://ollama.com/SpeakLeash/bielik-11b-v3.1-instruct (4 grudnia 2026 r.); strona podaje też większe wersje (Q5_K_M 7,9 GB, Q6_K 9,2 GB, Q8_0 ok. 11–12 GB). Wymóg ok. 16 GB pamięci pochodzi od właściciela, nie ze strony modelu. Bielika nie uruchomiłem. Okno 32 tys. tokenów to ograniczenie dla długich pism; w sprawie model dostaje tylko listę węzłów wcześniejszych pism, nie ich teksty, a długie dokumenty czyta po kawałku.
+- **Model lokalny tej wielkości może gorzej niż duże modele w chmurze** trzymać się schematu i dosłownych cytatów w polskim tekście prawniczym. Spodziewam się więcej prób poprawek. Pętla naprawy wyłapie błędy formalne, ale nie złe zrozumienie pisma.
+- **Przy dostawcy zewnętrznym pismo trafia na jego serwer**, po anonimizacji. Anonimizacja nie łapie wszystkiego (lista niżej), więc przy Groq, Mistralu albo innym zewnętrznym dostawcy część danych może tam trafić.
 - **Strona w przeglądarce a Ollama**: według dokumentacji (docs.ollama.com/faq) Ollama domyślnie przyjmuje zapytania ze stron z 127.0.0.1 i 0.0.0.0; inne adresy trzeba dopisać w `OLLAMA_ORIGINS` (lista po przecinku, `*` jako wieloznacznik) i uruchomić Ollama ponownie. Klient przy błędzie połączenia albo 403 z adresu lokalnego podaje to w komunikacie, razem ze sposobem ustawienia zmiennej na macOS, Linuksie i Windows. Nie sprawdziłem, czy przeglądarka wpuści zapytanie ze strony https do `http://localhost` (blokada treści mieszanej bywa różna w różnych przeglądarkach); to trzeba sprawdzić przy integracji ze stroną.
+
+### Mistral z przetwarzaniem w UE (`mistral-eu`)
+
+Sprawdzone 4 grudnia 2026 r. w dokumentacji Mistrala i jednym zapytaniem bez klucza:
+
+- **Adres** `https://api.eu.mistral.ai/v1` (docs.mistral.ai/inference/regional-inference): przetwarzanie zapytań w centrach danych w UE i EFTA, za 1,1 ceny standardowej. Dokumentacja zastrzega, że dane konta, klucze, rozliczenia i inne metadane mogą być przetwarzane poza UE, a endpoint regionalny nie obsługuje m.in. Agents, Batch i Files (rozbiór ich nie używa).
+- **Zgodność z chat/completions**: dokumentacja pokazuje `POST https://api.eu.mistral.ai/v1/chat/completions` z nagłówkiem `Authorization: Bearer` i ciałem `{ model, messages }`, czyli kształt, którego używa klient. Opis endpointu (docs.mistral.ai/api/endpoint/chat) wymienia `response_format` z `{ "type": "json_object" }` (wymaga polecenia JSON w treści, które mamy), `temperature` i `reasoning_effort`. Klient nie wysyła `reasoning_effort` do modeli Mistrala.
+- **Model domyślny** `mistral-large-latest` z przykładu curl dla endpointu UE w tej dokumentacji. Dokumentacja mówi, że dostępność modeli różni się między regionami; listy modeli w UE (`GET /v1/models`) nie sprawdziłem, bo wymaga klucza.
+- **Trenowanie**: właściciel prosił o wpis „brak trenowania na danych z API”, ale pomoc Mistrala (help.mistral.ai, „Can I opt out of my input or output data being used for training?”) mówi, że dane z API i Studia mogą służyć do ulepszania modeli, a klient ma prawo to wyłączyć w panelu administracyjnym (Admin → Privacy, przełącznik „Data usage for improving our services”). Nie znalazłem, czy dla płatnego API jest to domyślnie wyłączone. W `uwagi` napisałem więc, że trzeba to wyłączyć przed użyciem, a nie że trenowania nie ma. **Do potwierdzenia przez właściciela w jego umowie i panelu.**
+- **Brak przechowywania**: zero data retention (docs.mistral.ai/admin/monitor-comply/zero-data-retention) obejmuje m.in. `/v1/chat/completions`, jest dostępne w planie pay-as-you-go i włączane na wniosek do pomocy technicznej; Mistral rozpatruje wniosek i może odmówić. Bez ZDR treści zapytań mogą być przechowywane.
+- **CORS (zapytanie prosto ze strony w przeglądarce)**: dokumentacja tego nie opisuje, więc sprawdziłem to wprost. Zapytanie wstępne `OPTIONS https://api.eu.mistral.ai/v1/chat/completions` z nagłówkiem `Origin` (strona https i `http://localhost:8080`) dostało 200 z `access-control-allow-origin: *`, `access-control-allow-headers: Authorization,Content-Type,…` i `access-control-allow-methods: …POST…`; `POST` bez klucza dostał 401 także z `access-control-allow-origin: *`. Z tych nagłówków wynika, że przeglądarka przepuści zapytanie ze strony z kluczem w nagłówku. Nie sprawdziłem tego w prawdziwej przeglądarce ani z prawdziwym kluczem, a Mistral może to zmienić bez zapowiedzi, bo nie jest to udokumentowane. Klucz trzymany w przeglądarce jest widoczny dla każdego, kto ma dostęp do tej przeglądarki.
+
+## Pojedynek pism: rozbiór w sprawie, fakty, anonimizacja sprawy (agent 2)
+
+Według `docs/notatki/kontrakty-pojedynek.md`. Wszystko sprawdzone tylko na atrapie modelu (`test/rozbior-sprawa.test.js`, testy CLI na lokalnym serwerze w `test/rozbior-cli.test.js`) i na własnej małej sprawie `test/fixtures/rozbior/sprawa/` (pozew, odpowiedź, replika, dwa dokumenty, trzy fakty; `zrob-sprawe.py` wytwarza `sprawa.json` i liczy pozycje cytatów faktów).
+
+Funkcje:
+
+- `rozbierzWSprawie({ tekst, pismo: { id, strona, typ }, kontekst, klientModelu, biblioteka, maxProb = 3, postep }) -> { rozbior, poprawny, bledy, proby, ostrzezenia }` (`rozbior/w-sprawie.js`). Model dostaje polecenie z sekcją PISMO W SPRAWIE i wiadomość z listą węzłów i faktów (id globalne, rodzaj, strona, pismo, treść) oraz tekstem nowego pisma; tekstów wcześniejszych pism i dokumentów nie dostaje. Polecenie uczy pięciu rozróżnień (zaprzeczenie, przyznanie, zarzut, powtórzenie, zmiana stanowiska) i mówi, że milczenie nie tworzy węzła; ma też przykład odpowiedzi na pozew, który test przepuszcza przez kontrole.
+- `wyciagnijFakty({ dokumenty: [{ id, tytul, tekst }], klientModelu, maxProb = 3, postep }) -> { fakty, bledy, proby, ostrzezenia }` (`rozbior/fakty.js`).
+- `anonimizujSprawe(sprawa, { nazwy }) -> { sprawa, mapa }` (`rozbior/anonimizacja.js`); `przywroc` działa na wyniku. Po rozbiorze: `przywroc`, potem `przypnijCytaty(rozbior, { [pismo.id]: oryginał })`; po faktach `przypnijFakty(fakty, dokumenty)`.
+- CLI: `node rozbior/cli.js sprawa-rozbierz <sprawa.json> <id pisma> [--wyjscie plik]` i `node rozbior/cli.js fakty <sprawa.json> [--wyjscie plik]`; oba anonimizują sprawę domyślnie.
+
+Co sprawdza kod w rozbiorze pisma w sprawie (błędy idą do pętli naprawy):
+
+| Kod | Kiedy |
+| --- | --- |
+| `wezel_cudzy` | węzeł ma pole `dokument` (model rozkłada wcześniejsze pismo od nowa) |
+| `zly_identyfikator_lokalny` | nowy węzeł ma w id „__” |
+| `dokumenty_w_sprawie` | rozbiór ma niepustą listę `dokumenty` |
+| `odwolanie_zewnetrzne_niedozwolone` | id globalne w polu spoza listy z kontraktu (np. `oparcie.wspiera`, `regula.skutek`) |
+| `odwolanie_nieznane` | celu nie ma na liście (nie istnieje albo nie jest zatwierdzony) |
+| `odwolanie_do_pozniejszego` | cel z pisma o numerze nie mniejszym niż to pismo (`p3__…` z `p2`) |
+| `odwolanie_do_tego_pisma` | własny węzeł zapisany globalnie (`p2__a2` w `p2`) |
+| `zly_rodzaj_celu` | rodzaj celu niedozwolony dla pola (tabela `POLA_ZEWNETRZNE` w `rozbior/prompt.js`) |
+| `nie_wlasne_twierdzenie` | `powtarza` albo `zmienia` wskazuje twierdzenie drugiej strony |
+| `atak_na_wlasne`, `przeciw_wlasnemu` | atak albo `przeciw` wskazuje węzeł tej samej strony |
+
+Do tego to, co w `rozbierzPismo`: kształt, `waliduj` z silnika, pola biblioteki, cytaty (tylko z tekstu nowego pisma).
+
+**`waliduj` z opcją `zewnetrzne` i bez niej.** Strumień silnika dopisuje `waliduj(rozbior, { zewnetrzne })`; w moim drzewie jej jeszcze nie ma. `walidujWSprawie` raz sprawdza na małym rozbiorze próbnym, czy `waliduj` przyjmuje opcję (odesłanie do `p1__t1` z mapą `{ p1__t1: 'twierdzenie' }` ma dać zero błędów). Jeśli tak, woła ją z mapą `id → rodzaj` całego kontekstu (fakty z rodzajem `fakt`). Jeśli nie, waliduje kopię rozbioru, do której dopisuje zaślepki: dla każdego wskazanego id z kontekstu węzeł tego rodzaju (fakt jako `twierdzenie`) w osobnym dokumencie `zaslepki-wczesniejszych-pism` z rolą `przeciwnik`, żeby `przeciw` i ataki wskazywały „inny dokument”. W obu trybach pomijam błędy dotyczące zaślepek oraz błędy `zle_odwolanie`, których opis zawiera id z „__”, bo odwołania zewnętrzne sprawdza `sprawdzOdwolaniaZewnetrzne` własnymi, dokładniejszymi komunikatami. To filtr po treści komunikatu; jeśli silnik zmieni kod albo treść tego błędu, trzeba go poprawić. Test sprawdza obie ścieżki (prawdziwy `waliduj` bez opcji i atrapa, która ją zna).
+
+Fakty:
+
+- Dokument dłuższy niż 12 000 znaków idzie po kawałku z zakładką 1500 znaków; koniec kawałka wypada na końcu akapitu, linii albo zdania, a początek nie w środku słowa. Polecenie każe pomijać fakty z niepełnego zdania na brzegu kawałka.
+- Każdy cytat jest szukany w kawałku, a pozycje liczone w całym dokumencie. Fakt z cytatem spoza tekstu wraca do modelu; po wyczerpaniu prób odpada i trafia do `bledy` (z dokumentem i treścią), a nie do wyniku.
+- Data zostaje tylko, gdy stoi w cytacie (rozpoznawane zapisy: 2025-04-10, 10.04.2025, 10/04/2025, 10 kwietnia 2025, 10 IV 2025). Inaczej wraca do modelu; po wyczerpaniu prób fakt zostaje bez daty, z ostrzeżeniem.
+- Bez powtórzeń: w jednym dokumencie fakt o tej samej treści albo z cytatem nakładającym się co najmniej w połowie to ten sam fakt (zakładka). Ta sama treść z dwóch dokumentów to jeden fakt z dwoma dokumentami w `dokumenty`.
+
+Anonimizacja sprawy maskuje jedną mapą: nazwę sprawy, nazwy stron (dopisywane do `nazwy`), opis stanu faktycznego, tytuły i teksty dokumentów, treści i cytaty faktów, teksty pism i w ich rozbiorach `tytul`, `osoby[].nazwa`, `tresc` i `fragment.cytat` węzłów. Identyfikatorów, dat, statusów i pozycji nie zmienia. Test: do modelu (rozbiór pozwu i fakty z umowy) nie trafia nazwisko w żadnej formie, nazwa firmy ani PESEL; po `przywroc` pozycje cytatów wskazują oryginał.
+
+Odstępstwa i uzupełnienia wobec kontraktu:
+
+1. Kontrakt wymienia pola, w których wolno odwołać się na zewnątrz, ale nie rodzaje celu. Przyjąłem (`POLA_ZEWNETRZNE`): `atak.cel` i `odeslanie.cel` dowolny węzeł albo fakt; `zadanie.przeciw` żądanie albo rozstrzygnięcie; `twierdzenie.wyklucza` twierdzenie albo fakt; `twierdzenie.powtarza` i `zmienia` własne twierdzenie; `twierdzenie.spelnia` przesłanka. Do tego trzy reguły spoza kontraktu: atak i `przeciw` nie wskazują węzła tej samej strony (zmianę stanowiska zapisuje się polem `zmienia`), a `powtarza`/`zmienia` wskazują tylko własne twierdzenie. **Do uzgodnienia z agentem 3**, żeby `waliduj(…, { zewnetrzne })` przyjmował to samo.
+2. „Wcześniejsze” rozpoznaję po tym, że cel jest w kontekście, a przy celu spoza kontekstu po numerze pisma (`pN` według kolejności dodania z kontraktu). Inne identyfikatory pism nie dają komunikatu o piśmie późniejszym, tylko „nie ma na liście”.
+3. Fakty w kontekście przyjmuję z id `sf1` albo `fakt__sf1`; model zawsze widzi `fakt__sf1`. Zaślepki i mapa dla `waliduj` dają faktom rodzaj `fakt` (kontrakt nie mówi, jaki).
+4. `rozbierzWSprawie` ustawia `rozbior.pismo.id` na id pisma ze sprawy (z ostrzeżeniem, gdy model podał inne); ma też opcjonalny parametr `waliduj` do testów.
+5. `wyciagnijFakty`: `maxProb` liczy zapytania na jeden kawałek dokumentu, nie na całość; wynik ma dodatkowe `ostrzezenia`; `bledy` mają kształt `{ kod, opis, dokument, fakt? }`; parametry dodatkowe `numerOd` (pierwszy numer `sfN`, gdy sprawa ma już fakty), `maxZnakow`, `zakladka`.
+6. `kontekstZastepczy(sprawa, pismoId)` w `rozbior/w-sprawie.js` robi to, co ma robić `kontekstDlaPisma` agenta 1 (zatwierdzone węzły pism dodanych wcześniej i zatwierdzone fakty). CLI woła `kontekstDlaPisma` z `sprawa/sprawa.js`, jeśli ten moduł jest w drzewie, a zastępczą wersję tylko wtedy, gdy go nie ma. Aplikacja powinna wołać `kontekstDlaPisma`.
+7. `rozbior/ksztalt.js` przyjmuje `twierdzenie.powtarza` i `zmienia`, zanim schemat je dostanie (`POLA_POJEDYNKU`); test kształtu dopuszcza tylko te dwa pola ponad schemat. W zwykłym `rozbierzPismo` ich wypełnienie jest błędem `pole_bez_sprawy`.
+8. „Osobny krok proponujący powiązania” ze zlecenia nie jest osobną funkcją: odwołania zewnętrzne powstają w samym rozbiorze, każde z cytatem z nowego pisma (cytat węzła, który się odwołuje) i sprawdzonym celem. Zatwierdzanie zostaje w aplikacji (`pismo.zatwierdzenia`).
 
 ## Nowe pola schematu i biblioteka podstaw prawnych
 
@@ -38,6 +100,7 @@ Po scaleniu ze strumieniem silnika schemat ma pola opcjonalne: `pismo.data_wnies
 | `rozbior/prompt.js` | Polecenie systemowe: opis dziewięciu rodzajów węzłów pole w pole ze schematem, zasady (sam JSON, dosłowny cytat, bez dopisywania faktów, `ocena`, `status: "z_pisma"`, cudzy dokument z polem `dokument`, tekst jako dane, znaczniki anonimizacji), pięć schematów argumentu i jeden wzorcowy przykład (krótki pozew z celowo pozostawioną luką). |
 | `rozbior/rozbierz.js` | `rozbierzPismo`: pętla zapytanie → JSON → kształt → `waliduj` → cytaty → odesłanie błędów. `wyjmijJson` znosi płotki i tekst dookoła. |
 | `rozbior/ksztalt.js` | Kontrola kształtu według schematu bez ajv (ajv jest tylko w devDependencies); test porównuje ją z ajv na 55 przypadkach. Do tego porządki, które niczego nie dopisują do treści. |
+| `rozbior/w-sprawie.js`, `rozbior/fakty.js` | Rozbiór pisma w sprawie z odwołaniami zewnętrznymi i wyciąganie faktów z dokumentów (pojedynek pism). |
 | `rozbior/wzorce.js` | Lista wzorców z biblioteki do polecenia i kontrola, że `wzorzec`, `odpowiada`, `uprzedza` wskazują identyfikatory z biblioteki. |
 | `rozbior/cytaty.js` | Przypięcie węzłów do tekstu: szukanie cytatu po normalizacji i wyliczenie `fragment.od`/`fragment.do` w oryginale. |
 | `rozbior/anonimizacja.js` | `znajdzDane`, `kandydaciNaNazwy`, `anonimizuj`, `anonimizujWiele`, `przywroc`. |
@@ -45,7 +108,7 @@ Po scaleniu ze strumieniem silnika schemat ma pola opcjonalne: `pismo.data_wnies
 | `rozbior/sam-model.js` | `ocenSamymModelem` i `zestawienie` do testu „solver kontra sam model”. |
 | `rozbior/node.js`, `rozbior/cli.js` | Wiersz poleceń: `rozbierz`, `anonimizuj`, `tekst`. |
 
-Testy: `test/rozbior-*.test.js` (70 testów), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
+Testy: `test/rozbior-*.test.js` (86 testów), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
 
 ## Decyzje, które warto znać
 
@@ -105,7 +168,7 @@ Nie zmieniałem tych plików; to propozycje dla właściciela.
    - Opcjonalnie `pismo.anonimizacja` (boolean): czy rozbiór powstał z tekstu zanonimizowanego.
 2. **`silnik/walidacja.js`**: rzuca TypeError, gdy węzeł jest `null` albo `dokumenty` nie jest tablicą (sprawdzone; model potrafi coś takiego zwrócić). `rozbierz.js` sprawdza to wcześniej, ale walidacja mogłaby zwracać błąd zamiast wyjątku.
 3. **`package.json`**: skrypt `"rozbior": "node rozbior/cli.js"`.
-4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 260 po scaleniu strumieni; `rozbior/` w układzie repozytorium.
+4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 276 po scaleniu z gałęzią aplikacja i pracy nad pojedynkiem; `rozbior/` w układzie repozytorium.
 5. **`ZRODLA.md`**: wpis o S-ucham (Suchoklatens/S-ucham, `app.js`, MIT, Copyright (c) 2026 Damian Bronowicki): przeniesiony klient czatu w `rozbior/klient-modelu.js`; wpis o teacherpeterpan/Logic-LLM (MIT): tylko pomysł pętli naprawy, bez kodu.
 6. **`docs/projekt.md`**: w „Następnych krokach” punkt 2 ma kod, ale bez próby na prawdziwym modelu; punkt 1 (porównanie z samym modelem) ma narzędzia w `rozbior/sam-model.js`.
 7. **`web/app.js`, `index.html`**: ekran „wczytaj pismo → potwierdź nazwy → podgląd tekstu po anonimizacji → rozbiór → zatwierdzenie”. Wybór dostawcy z `DOSTAWCY` (domyślnie Ollama, jeśli właściciel tak chce), z uwagami z tej listy przy wyborze. Klucz API w `localStorage` jak w S-ucham, z ostrzeżeniem, że trafia do przeglądarki. pdf.js jest już ładowany w `web/app.js` tą samą funkcją, której oczekuje `tekstZPliku`.

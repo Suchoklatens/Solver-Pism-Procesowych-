@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { sprawdzKsztalt, uporzadkuj, POLA_WEZLOW, POLA_WSPOLNE } from '../rozbior/ksztalt.js';
+import { sprawdzKsztalt, uporzadkuj, POLA_WEZLOW, POLA_WSPOLNE, POLA_POJEDYNKU } from '../rozbior/ksztalt.js';
 
 const json = async (s) => JSON.parse(await readFile(new URL(s, import.meta.url), 'utf8'));
 const SCHEMAT = await json('../schemat/pismo.schema.json');
@@ -21,7 +21,9 @@ test('kształt: tabela pól odpowiada schematowi', () => {
   for (const rodzaj of rodzajeSchematu) {
     const def = SCHEMAT.$defs[rodzaj];
     const pola = Object.keys(def.properties).filter((p) => p !== 'rodzaj');
-    assert.deepEqual(Object.keys(POLA_WEZLOW[rodzaj].pola).sort(), pola.sort(), rodzaj);
+    // tabela może mieć ponad schemat tylko pola z kontraktu pojedynku, których schemat jeszcze nie dostał
+    const ponad = POLA_POJEDYNKU.filter(([r, p]) => r === rodzaj && !pola.includes(p)).map(([, p]) => p);
+    assert.deepEqual(Object.keys(POLA_WEZLOW[rodzaj].pola).sort(), [...pola, ...ponad].sort(), rodzaj);
     assert.deepEqual([...POLA_WEZLOW[rodzaj].wymagane].sort(), [...(def.required ?? [])].sort(), rodzaj);
   }
 });

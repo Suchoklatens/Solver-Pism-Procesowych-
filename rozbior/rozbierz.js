@@ -80,6 +80,11 @@ export function sprawdzRozbior(rozbior, { tekst, typ, dokumenty = [], biblioteka
       bledy.push({ kod: 'zly_ksztalt', opis: `Walidacja nie mogła odczytać rozbioru: ${e.message}` });
     }
     bledy.push(...sprawdzWzorce(rozbior, biblioteka));
+    for (const w of rozbior.wezly) {
+      for (const pole of ['powtarza', 'zmienia']) {
+        if (w[pole] !== undefined) bledy.push({ kod: 'pole_bez_sprawy', opis: `Pole ${pole} dotyczy tylko pisma w sprawie (odwołanie do wcześniejszego pisma). Usuń je.`, wezel: w.id });
+      }
+    }
     const teksty = new Map(dokumenty.filter((d) => typeof d.tekst === 'string').map((d) => [d.id, d.tekst]));
     if (typeof rozbior.pismo.id === 'string') teksty.set(rozbior.pismo.id, tekst);
     const cytaty = przypnijCytaty(rozbior, teksty);
@@ -116,43 +121,57 @@ function sprawdzWejscie({ tekst, dokumenty, klientModelu, maxProb }) {
  */
 export async function rozbierzPismo({ tekst, typ, dokumenty = [], klientModelu, maxProb = 3, postep, biblioteka = null }) {
   sprawdzWejscie({ tekst, dokumenty, klientModelu, maxProb });
-  const system = zbudujPolecenie({ biblioteka });
-  const wiadomosci = [{ rola: 'user', tresc: zbudujWiadomosc({ tekst, typ, dokumenty }) }];
+  return petlaNaprawy({
+    system: zbudujPolecenie({ biblioteka }),
+    pierwsza: zbudujWiadomosc({ tekst, typ, dokumenty }),
+    sprawdz: (rozbior) => sprawdzRozbior(rozbior, { tekst, typ, dokumenty, biblioteka }),
+    klientModelu,
+    maxProb,
+    postep,
+  });
+}
+
+/**
+ * Wspólna pętla: zapytaj model, wyjmij JSON, sprawdź `sprawdz(obiekt) -> { bledy, ostrzezenia }`, odeślij błędy.
+ * Zwraca najlepszą wersję: obiekt przed nieczytelną odpowiedzią, potem mniej błędów, przy remisie późniejsza.
+ */
+export async function petlaNaprawy({ system, pierwsza, sprawdz, klientModelu, maxProb, postep, nazwa = 'rozbiór' }) {
+  const wiadomosci = [{ rola: 'user', tresc: pierwsza }];
   let najlepsza = null;
   let proby = 0;
 
   while (proby < maxProb) {
     proby += 1;
-    postep?.(proby === 1 ? 'Model rozkłada pismo…' : `Model poprawia rozbiór (próba ${proby} z ${maxProb})…`);
+    postep?.(proby === 1 ? (nazwa === 'rozbiór' ? 'Model rozkłada pismo…' : `Model przygotowuje ${nazwa}…`) : `Model poprawia ${nazwa} (próba ${proby} z ${maxProb})…`);
     const odpowiedz = await klientModelu.zapytaj({ system, wiadomosci, json: true, temperatura: 0 });
 
-    let rozbior = null;
+    let obiekt = null;
     let wynik;
     try {
-      rozbior = wyjmijJson(odpowiedz);
-      postep?.('Sprawdzam rozbiór i cytaty…');
-      wynik = sprawdzRozbior(rozbior, { tekst, typ, dokumenty, biblioteka });
+      obiekt = wyjmijJson(odpowiedz);
+      postep?.(nazwa === 'rozbiór' ? 'Sprawdzam rozbiór i cytaty…' : `Sprawdzam ${nazwa} i cytaty…`);
+      wynik = sprawdz(obiekt);
     } catch (e) {
+      obiekt = null;
       wynik = { bledy: [{ kod: 'zly_json', opis: `${e.message} Zwróć wyłącznie jeden obiekt JSON.` }], ostrzezenia: [] };
     }
 
-    // Lepsza jest wersja, która w ogóle jest obiektem, potem ta z mniejszą liczbą błędów; przy remisie późniejsza.
     const ocena = (w) => (w.rozbior ? 0 : 1e9) + w.bledy.length;
-    const ta = { rozbior, ...wynik, proba: proby };
+    const ta = { rozbior: obiekt, ...wynik, proba: proby };
     if (!najlepsza || ocena(ta) <= ocena(najlepsza)) najlepsza = ta;
 
-    if (rozbior && !wynik.bledy.length) break;
+    if (obiekt && !wynik.bledy.length) break;
     if (proby < maxProb) {
-      postep?.(`Rozbiór ma ${wynik.bledy.length} błędów; odsyłam je modelowi.`);
+      postep?.(`${nazwa[0].toUpperCase()}${nazwa.slice(1)}: ${wynik.bledy.length} błędów; odsyłam je modelowi.`);
       wiadomosci.push({ rola: 'assistant', tresc: odpowiedz }, { rola: 'user', tresc: zbudujProsbeOPoprawke(wynik.bledy) });
     }
   }
 
   const poprawny = Boolean(najlepsza.rozbior) && najlepsza.bledy.length === 0;
-  const ostrzezenia = [...najlepsza.ostrzezenia];
+  const ostrzezenia = [...(najlepsza.ostrzezenia ?? [])];
   if (!poprawny) {
-    ostrzezenia.push(`Po ${proby} próbach rozbiór nadal ma błędy (${najlepsza.bledy.length}). Zwrócono najlepszą wersję (próba ${najlepsza.proba}) bez uzupełnień; wymaga poprawienia przez prawnika.`);
+    ostrzezenia.push(`Po ${proby} próbach ${nazwa} nadal ma błędy (${najlepsza.bledy.length}). Zwrócono najlepszą wersję (próba ${najlepsza.proba}) bez uzupełnień; wymaga poprawienia przez prawnika.`);
   }
-  postep?.(poprawny ? 'Rozbiór gotowy.' : 'Rozbiór ma błędy, których model nie poprawił.');
+  postep?.(poprawny ? `Gotowe: ${nazwa}.` : `${nazwa[0].toUpperCase()}${nazwa.slice(1)} ma błędy, których model nie poprawił.`);
   return { rozbior: najlepsza.rozbior, poprawny, bledy: najlepsza.bledy, proby, ostrzezenia };
 }

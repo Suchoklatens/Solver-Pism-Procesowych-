@@ -127,3 +127,74 @@ test('moduły rozbior/ poza node.js i cli.js nie używają API Node (mają dzia�
     for (const m of kod.matchAll(/from '([^']+)'/g)) assert.match(m[1], /^\.\.?\//, `${p}: ${m[1]}`);
   }
 });
+
+// ---------------------------------------------------------------- sprawa
+
+/** Lokalny serwer API zgodnego z OpenAI; `odpowiedz(zapytanie)` zwraca obiekt, który idzie jako treść odpowiedzi modelu. */
+async function serwerModelu(odpowiedz) {
+  const zapytania = [];
+  const serwer = createServer((req, res) => {
+    let cialo = '';
+    req.on('data', (c) => { cialo += c; });
+    req.on('end', () => {
+      const z = JSON.parse(cialo);
+      zapytania.push(z);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(odpowiedz(z)) }, finish_reason: 'stop' }] }));
+    });
+  });
+  await new Promise((r) => serwer.listen(0, '127.0.0.1', r));
+  return { zapytania, serwer, adres: `http://127.0.0.1:${serwer.address().port}/v1` };
+}
+
+test('cli: sprawa-rozbierz rozkłada replikę z odwołaniami do wcześniejszych pism; fakty wyciąga z dokumentów sprawy', async () => {
+  const SPRAWA = FIX('sprawa/sprawa.json');
+  const sprawa = JSON.parse(await readFile(SPRAWA, 'utf8'));
+  const katalog = await mkdtemp(join(tmpdir(), 'solverito-sprawa-'));
+  const { zapytania, serwer, adres } = await serwerModelu((z) => {
+    const w = z.messages.find((m) => m.role === 'user').content;
+    if (w.includes('TEKST NOWEGO PISMA (id: p3)')) {
+      return {
+        wersja: '0.1',
+        pismo: { id: 'p3', typ: 'replika' },
+        wezly: [
+          { id: 't1', rodzaj: 'twierdzenie', tresc: 'Pozwany odebrał roboty bez zastrzeżeń', powtarza: 'p1__t3', fragment: { cytat: 'Powód podtrzymuje, że pozwany odebrał roboty bez zastrzeżeń' } },
+          { id: 'a1', rodzaj: 'atak', typ: 'zarzut', cel: 'p2__o1', tresc: 'Operat nie opisuje stanu w dniu odbioru', fragment: { cytat: 'nie opisuje stanu robót w dniu odbioru' } },
+        ],
+      };
+    }
+    // fakty: cytat bierzemy z tego, co faktycznie przyszło (tekst po anonimizacji)
+    const linia = (poczatek) => w.split('\n').find((l) => l.startsWith(poczatek)).trim();
+    if (w.includes('Dokument id "d1"')) return { fakty: [{ tresc: 'Umowę zawarto 1 lutego 2025 r.', data: '2025-02-01', cytat: 'zawarta w dniu 1 lutego 2025 r. we Wrocławiu' }] };
+    return { fakty: [{ tresc: 'Protokół podpisali przedstawiciele stron', data: null, cytat: linia('Podpisy:') }] };
+  });
+  try {
+    const env = { SOLVERITO_ADRES: adres, SOLVERITO_MODEL: 'atrapa' };
+    const wyjscie = join(katalog, 'p3.json');
+    const r = await uruchom(['sprawa-rozbierz', SPRAWA, 'p3', '--wyjscie', wyjscie], env);
+    assert.equal(r.kod, 0, r.stderr);
+    assert.match(r.stderr, /Rozbiór poprawny/);
+    const rozbior = JSON.parse(await readFile(wyjscie, 'utf8'));
+    assert.equal(rozbior.wezly[0].powtarza, 'p1__t3');
+    const p3 = sprawa.pisma.find((p) => p.id === 'p3').tekst;
+    assert.equal(p3.slice(rozbior.wezly[0].fragment.od, rozbior.wezly[0].fragment.do), rozbior.wezly[0].fragment.cytat);
+    assert.match(zapytania[0].messages.at(-1).content, /- p2__o1 \[oparcie, strona: przeciwnik, pismo: p2\]/);
+
+    const wyjscieF = join(katalog, 'fakty.json');
+    const f = await uruchom(['fakty', SPRAWA, '--wyjscie', wyjscieF], env);
+    assert.equal(f.kod, 0, f.stderr);
+    const fakty = JSON.parse(await readFile(wyjscieF, 'utf8'));
+    assert.deepEqual(fakty.map((x) => x.id), ['sf4', 'sf5'], 'numeracja po faktach, które sprawa już ma');
+    const d2 = sprawa.stanFaktyczny.dokumenty[1].tekst;
+    assert.equal(fakty[1].fragment.cytat, 'Podpisy: Jan Kowalski; za Budex sp. z o.o.: kierownik budowy.');
+    assert.equal(d2.slice(fakty[1].fragment.od, fakty[1].fragment.do), fakty[1].fragment.cytat);
+
+    const wyslane = JSON.stringify(zapytania);
+    for (const dana of ['Kowalski', 'Kowalskim', 'Budex', '44051401359']) assert.ok(!wyslane.includes(dana), `do modelu poszło: ${dana}`);
+    const z = await uruchom(['sprawa-rozbierz', SPRAWA, 'p9'], env);
+    assert.match(z.stderr, /W sprawie nie ma pisma „p9”/);
+  } finally {
+    serwer.close();
+    await rm(katalog, { recursive: true, force: true });
+  }
+});
