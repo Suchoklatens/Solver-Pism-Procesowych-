@@ -37,7 +37,7 @@
   --cien-arkusza: 0 1px 2px rgba(28, 26, 22, .06), 0 12px 32px rgba(28, 26, 22, .07);
   --promien: 12px;
   --promien-maly: 8px;
-  --krok-nawigacji: 64px;
+  --krok-nawigacji: 68px;
   --ruch: cubic-bezier(.22, 1, .36, 1);
   --czcionka: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --czcionka-tekstu: "Newsreader", "Iowan Old Style", Charter, Georgia, serif;
@@ -201,15 +201,16 @@ main:focus { outline: none; }
   flex-direction: column;
   align-items: center;
   justify-content: flex-start; /* kółka wszystkich pozycji w jednej linii, także „Więcej” bez licznika */
-  gap: 2px;
+  gap: 4px;
   width: 100%;
   min-height: var(--krok-nawigacji);
-  padding: 8px 2px 4px;
+  padding: 8px 2px;
   border: 0;
   background: none;
   color: var(--cichy);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 16px;
   text-decoration: none;
   cursor: pointer;
   position: relative;
@@ -217,15 +218,19 @@ main:focus { outline: none; }
 .nawigacja .nr {
   display: inline-grid;
   place-items: center;
-  width: 24px; height: 24px;
-  border-radius: 6px; /* kwadrat z lekko zaokrąglonymi rogami, jak przycisk motywu */
+  width: 32px; height: 32px;
+  border-radius: 8px; /* kwadrat z lekko zaokrąglonymi rogami, jak przycisk motywu */
   border: 1px solid var(--linia-mocna);
-  font: 500 12px/1 var(--czcionka-kodu);
+  font: 500 15px/1 var(--czcionka-kodu);
   font-variant-numeric: tabular-nums;
   color: var(--cichy);
 }
 .nawigacja .nr.kropki::before { content: "···"; letter-spacing: -1px; line-height: 1; }
 .nawigacja .licznik { font: 400 11px/1 var(--czcionka-kodu); min-height: 1em; font-variant-numeric: tabular-nums; color: var(--wyciszony); }
+/* na telefonie licznik obok kwadratu, nie trzecim wierszem: wszystkie pozycje mają tę samą wysokość */
+@media (max-width: 759px) {
+  .nawigacja .glowne .licznik { position: absolute; top: 10px; left: calc(50% + 20px); min-height: 0; }
+}
 .nawigacja a[aria-current="page"] { color: var(--tekst); font-weight: 500; }
 .nawigacja a[aria-current="page"] .nr { background: var(--tusz); color: var(--na-tuszu); border-color: var(--tusz); }
 .nawigacja .dodatkowe {
@@ -314,6 +319,8 @@ main:focus { outline: none; }
   }
   .nawigacja .dodatkowe a { min-height: 36px; font-size: 14px; color: var(--cichy); }
   .nawigacja .licznik { margin-left: auto; font-size: 12px; }
+  .nawigacja .nr { width: 24px; height: 24px; border-radius: 6px; font-size: 12px; }
+  .nawigacja .nr.nr-sprawa::before { font-size: 14px; }
   .nawigacja a:hover { background: var(--wypukle); color: var(--tekst); }
   .nawigacja a[aria-current="page"], .nawigacja .dodatkowe a[aria-current="page"] {
     background: var(--karta); color: var(--tekst); box-shadow: inset 0 0 0 1px var(--linia);
@@ -856,7 +863,7 @@ p.stan { margin: 4px 0; }
 
 /* ---------------------------------------------------------------- pojedynek: sprawa, stan faktyczny, raport rundy */
 
-.nawigacja .nr.nr-sprawa::before { content: "§"; font-family: var(--czcionka-tekstu); font-size: 14px; }
+.nawigacja .nr.nr-sprawa::before { content: "§"; font-family: var(--czcionka-tekstu); font-size: 17px; }
 .naglowek-pisma { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; }
 .naglowek-pisma:empty { display: none; }
 .znacznik-strony { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; border-radius: 4px; padding: 1px 8px 1px 6px; white-space: nowrap; background: var(--wypukle); color: var(--tekst); }
