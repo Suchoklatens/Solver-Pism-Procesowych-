@@ -236,16 +236,69 @@ export function wierszeCzesci(czesc, pozycje) {
   });
 }
 
-function opisZmiany(z) {
+const STRONA_USTERKI = { moja: 'moja strona', przeciwnik: 'przeciwnik', sad: 'sąd' };
+const tekstDowolnegoStanu = (stan) => (stan === undefined || stan === null ? 'brak' : STANY_ODPOWIEDZI[stan] ?? STANY_ZARZUTU[stan] ?? String(stan).replace(/_/g, ' '));
+
+/** Treści węzłów, które zna raport (odpowiedzi, zarzuty, żądania, nowe węzły z różnicy): id → treść. */
+function tresciRaportu(raport) {
+  const t = new Map();
+  for (const strona of ['moja', 'przeciwnik']) {
+    const c = raport?.perspektywy?.[strona] ?? {};
+    for (const x of [...(c.odpowiedzi ?? []), ...(c.zarzuty ?? [])]) if (x.wezel && x.tresc) t.set(x.wezel, x.tresc);
+    for (const x of c.stanSporu ?? []) if (x.zadanie && x.tresc) t.set(x.zadanie, x.tresc);
+  }
+  for (const pole of ['pojawilo', 'zniknelo']) for (const x of raport?.roznica?.[pole] ?? []) if (x?.rodzaj === 'wezel' && x.tresc) t.set(x.wezel, x.tresc);
+  return t;
+}
+
+function opisZmiany(z, tresci = new Map()) {
   if (typeof z === 'string') return z;
+  const nazwa = (id) => (tresci.get(id) ? `„${tresci.get(id)}” (${id})` : id);
+  if (z?.rodzaj === 'usterka') {
+    // opis usterki skrócony do pierwszego zdania albo dwukropka; pełny jest w „Wadach pism tej strony”
+    const krotki = String(z.opis ?? '').split(/(?<=[^.]{12})[:.](?=\s|$)/)[0].trim();
+    const opis = krotki ? (krotki.length > 160 ? `${krotki.slice(0, 157)}…` : krotki) : String(z.kod ?? 'usterka').replace(/_/g, ' ');
+    const gdzie = opis.includes('„') ? null : (z.wezly ?? []).filter((w) => tresci.has(w)).map((w) => `„${tresci.get(w)}”`)[0];
+    return `${opis}${gdzie ? `: ${gdzie}` : ''} (${STRONA_USTERKI[z.strona] ?? z.strona ?? '?'})`;
+  }
+  if (z?.rodzaj === 'wezel') return `nowy węzeł ${nazwa(z.wezel)}`;
   if (z?.wezel) {
-    const co = `${z.wezel}${z.tresc ? ` „${z.tresc}”` : ''}`;
-    if (z.bylo === undefined && z.jest === undefined) return co;
-    return `${co}: ${String(z.bylo ?? 'brak').replace(/_/g, ' ')} → ${String(z.jest ?? 'brak').replace(/_/g, ' ')}`;
+    if (z.bylo === undefined && z.jest === undefined) return nazwa(z.wezel);
+    if (z.rodzaj === 'stan') return `${nazwa(z.wezel)}: ${tekstDowolnegoStanu(z.jest ?? z.bylo)}`;
+    return `${nazwa(z.wezel)}: ${tekstDowolnegoStanu(z.bylo)} → ${tekstDowolnegoStanu(z.jest)}`;
   }
   return z?.opis ?? z?.tresc ?? z?.kod ?? JSON.stringify(z);
 }
 export const opisElementuRoznicy = opisZmiany;
+
+/**
+ * Różnica rundy jako pozycje do pokazania: [{ jak, tekst }]. Węzły nazwane treścią (identyfikator w nawiasie),
+ * nowy węzeł i jego stan w jednej pozycji, usterka skrótem kodu i stroną (pełny opis jest w „Wadach”).
+ */
+export function pozycjeRoznicy(raport) {
+  const r = raport?.roznica ?? {};
+  const tresci = tresciRaportu(raport);
+  const out = [];
+  const pojawilo = r.pojawilo ?? [];
+  const stanyNowych = new Map(pojawilo.filter((x) => x?.rodzaj === 'stan').map((x) => [x.wezel, x.jest]));
+  const noweWezly = new Set(pojawilo.filter((x) => x?.rodzaj === 'wezel').map((x) => x.wezel));
+  for (const z of pojawilo) {
+    if (z?.rodzaj === 'stan' && noweWezly.has(z.wezel)) continue;
+    if (z?.rodzaj === 'wezel') {
+      const stan = stanyNowych.get(z.wezel);
+      out.push({ jak: 'nowe', tekst: `${opisZmiany(z, tresci).replace(/^nowy węzeł /, '')}${stan !== undefined ? `: ${tekstDowolnegoStanu(stan)}` : ''}` });
+    } else out.push({ jak: z?.rodzaj === 'usterka' ? 'nowa usterka' : 'nowy stan', tekst: opisZmiany(z, tresci) });
+  }
+  for (const z of r.zmienilo ?? []) out.push({ jak: 'zmiana', tekst: opisZmiany(z, tresci) });
+  for (const z of r.zniknelo ?? []) out.push({ jak: z?.rodzaj === 'usterka' ? 'usterka zniknęła' : 'zniknęło', tekst: opisZmiany(z, tresci) });
+  return out;
+}
+
+/** Zastrzeżenia raportu rundy: własne o „przemilczanych” tylko wtedy, gdy silnik nie podał swojego. */
+export function zastrzezeniaRundy(raport) {
+  const zSilnika = raport?.zastrzezenia ?? [];
+  return zSilnika.some((z) => /przemilczan/i.test(z)) ? [...zSilnika] : [ZASTRZEZENIE_PRZEMILCZANIA, ...zSilnika];
+}
 
 /** Raport rundy jako Markdown: obie perspektywy, różnica, zastrzeżenia. */
 export function raportRundyMarkdown(raport, dane) {
@@ -260,8 +313,7 @@ export function raportRundyMarkdown(raport, dane) {
     '## Zastrzeżenia',
     '',
     '- Raport jest pomocą dla prawnika, a nie poradą prawną. Stan faktyczny to wersja użytkownika; aplikacja nie rozstrzyga, kto ma rację co do faktów.',
-    `- ${ZASTRZEZENIE_PRZEMILCZANIA}`,
-    ...(raport.zastrzezenia ?? []).map((z) => `- ${komorka(z)}`),
+    ...zastrzezeniaRundy(raport).map((z) => `- ${komorka(z)}`),
     '',
   ];
   for (const strona of ['moja', 'przeciwnik']) {
@@ -278,14 +330,11 @@ export function raportRundyMarkdown(raport, dane) {
       if (w.length) linie.push('');
     }
   }
-  const r = raport.roznica ?? {};
+  const roznica = pozycjeRoznicy(raport);
   linie.push('## Różnica względem poprzedniej rundy', '');
-  const ile = (r.pojawilo?.length ?? 0) + (r.zniknelo?.length ?? 0) + (r.zmienilo?.length ?? 0);
-  if (!ile) linie.push('Bez zmian albo to pierwsza runda.', '');
-  for (const [pole, tytul] of [['pojawilo', 'Pojawiło się'], ['zniknelo', 'Zniknęło'], ['zmienilo', 'Zmieniło się']]) {
-    for (const z of r[pole] ?? []) linie.push(`- ${tytul}: ${komorka(opisZmiany(z))}`);
-  }
-  if (ile) linie.push('');
+  if (!roznica.length) linie.push('Bez zmian albo to pierwsza runda.', '');
+  for (const z of roznica) linie.push(`- ${z.jak[0].toUpperCase()}${z.jak.slice(1)}: ${komorka(z.tekst)}`);
+  if (roznica.length) linie.push('');
   if (raport.zalozenia?.length) {
     linie.push('## Założenia (oceny sądu)', '');
     for (const z of raport.zalozenia) linie.push(`- ${komorka(z.opis ?? z)}`);

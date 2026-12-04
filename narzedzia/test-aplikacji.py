@@ -649,12 +649,12 @@ def test_model(przegladarka, url, okno, nazwa_okna):
 # prawdziwe. Odpowiedzi modelu mają kształt z test/rozbior-sprawa.test.js i test/fixtures/rozbior/sprawa/.
 
 TEKST_REPLIKI = (
-    'Replika powoda.\n'
+    'Replika powoda Podwykonawca sp. z o.o. przeciwko Generalny Wykonawca S.A.\n'
     'Prezes powoda Jan Kowalski (PESEL 44051401359) wyjaśnia, że uwagi w protokole odbioru dotyczyły drobnych poprawek, które usunięto w lipcu 2026 r.\n'
     'Zarzut wadliwego wykonania robót jest chybiony: odchyłki profilu mieszczą się w tolerancji z dokumentacji projektowej.\n'
     'Dowód: protokół pomiarów z 20 lipca 2026 r.\n'
 )
-TEKST_WEZWANIA = 'Wezwanie do zapłaty z 15 lipca 2026 r. Prezes Jan Kowalski, PESEL 44051401359, wzywa pozwanego do zapłaty 120 000 zł. Termin zapłaty upłynął 31 lipca 2026 r.'
+TEKST_WEZWANIA = 'Wezwanie do zapłaty z 15 lipca 2026 r. Wierzyciel: Podwykonawca sp. z o.o. Prezes Jan Kowalski, PESEL 44051401359, wzywa pozwanego do zapłaty 120 000 zł. Termin zapłaty upłynął 31 lipca 2026 r.'
 
 
 ZNACZNIK_ID = re.compile(r'^- ([a-z][a-z0-9_-]*__[a-z0-9_-]+) \[', re.M)
@@ -685,7 +685,7 @@ def odpowiedz_pojedynku(cialo):
         pismo = re.search(r'<<< TEKST NOWEGO PISMA \(id: ([a-z0-9_-]+)\)', pierwsza).group(1)
         tekst = pierwsza.split(f'<<< TEKST NOWEGO PISMA (id: {pismo})\n', 1)[1].rsplit('\n>>> KONIEC TEKSTU NOWEGO PISMA', 1)[0]
         ids = set(ZNACZNIK_ID.findall(pierwsza.split('<<< TEKST NOWEGO PISMA', 1)[0]))
-        kto = re.search(ZNACZNIK, tekst)
+        kto = re.search(r'(?<=Prezes powoda )' + ZNACZNIK, tekst)
         tresc = {
             'wersja': '0.1',
             'pismo': {'id': pismo, 'typ': 'pismo_procesowe', 'procedura': 'cywilna', 'schematy': ['obrona'], 'tytul': 'Replika'},
@@ -706,6 +706,111 @@ def odpowiedz_pojedynku(cialo):
     else:
         raise ValueError(f'nieznane polecenie systemowe: {system[:80]!r}')
     return {'choices': [{'message': {'role': 'assistant', 'content': json.dumps(tresc, ensure_ascii=False)}, 'finish_reason': 'stop'}]}
+
+
+def raport_jak_cli(r):
+    """Raport rundy wypisany tak jak `node silnik/cli.js pojedynek` (te same wiersze, wcięcia i kolejność)."""
+    out = []
+    w = lambda n, t: out.append(' ' * n + t)
+    out.append(f"Raport po piśmie {r['pismo']} (autor: {r['autor']}, kolejność {r['kolejnosc']})")
+    out.append('')
+    for s, etykieta in (('moja', 'MOJA STRONA'), ('przeciwnik', 'PRZECIWNIK')):
+        c = r['perspektywy'][s]
+        out.append(f'=== {etykieta} ===')
+        out.append('1. Odpowiedzi na twierdzenia:')
+        if not c['odpowiedzi']:
+            w(2, '(brak twierdzeń, na które druga strona mogła już odpowiedzieć)')
+        for o in c['odpowiedzi']:
+            w(2, f"{o['stan'].ljust(26)} „{o['tresc']}” ({o['pismo']})" + (f"  przez: {', '.join(o['przez'])}" if o['przez'] else ''))
+        out.append('2. Zarzuty drugiej strony:')
+        if not c['zarzuty']:
+            w(2, '(brak)')
+        for z in c['zarzuty']:
+            w(2, f"{z['stan'].ljust(16)} „{z['tresc']}” ({z['pismo']})")
+            w(19, z['uzasadnienie'])
+        out.append(f"3. Wady ostatniego pisma ({len(c['wady'])}):")
+        for u in c['wady']:
+            w(2, f"{u['waga'].ljust(12)} {u['opis']}")
+            w(15, f"Poprawka: {u['poprawka']}")
+        out.append('4. Stan sporu:')
+        for z in c['stanSporu']:
+            w(2, f"{z['stan'].ljust(16)} „{z['tresc']}”  ({z['zmiana']}" + (f", było: {z['poprzedni']}" if z.get('poprzedni') else '') + f")  {z['dlaczego']}")
+        out.append('5. Do odpowiedzi:')
+        for d in c['doOdpowiedzi']:
+            w(2, f"{d['waga'].ljust(12)} {d['opis']}")
+            w(15, f"Poprawka: {d['poprawka']}")
+        out.append('')
+    out.append('Różnica względem poprzedniej rundy:')
+    rz = r['roznica']
+    for z in rz['zmienilo']:
+        w(2, f"zmiana  {z['wezel']}: {z['bylo']} → {z['jest']}")
+    for x in rz['pojawilo']:
+        if x['rodzaj'] != 'wezel':
+            w(2, 'nowe    ' + (f"{x['wezel']}: {x['jest']}" if x['rodzaj'] == 'stan' else f"{x['kod']} ({x['strona']})"))
+    for x in rz['zniknelo']:
+        w(2, 'zniknęło ' + (f"{x['wezel']}: {x['bylo']}" if x['rodzaj'] == 'stan' else f"{x['kod']} ({x['strona']})"))
+    if r['zalozenia']:
+        out.append('')
+        out.append('Założenia:')
+        for z in r['zalozenia']:
+            w(2, z['opis'])
+    out.append('')
+    out.append('Zastrzeżenia:')
+    for z in r['zastrzezenia']:
+        w(2, z)
+    return '\n'.join(out) + '\n'
+
+
+def porownaj_runde_z_cli(page, plik_sprawy, pismo, nazwa_okna):
+    """Raport rundy z przeglądarki kontra `node sprawa/cli.js mapa` + `node silnik/cli.js pojedynek` na tej samej mapie."""
+    dane = stan_sprawy(page)['_sprawa']
+    raport = next(p for p in dane['pisma'] if p['id'] == pismo)['raportRundy']
+    mapa_przegladarki = page.evaluate(
+        "async ([d, p]) => (await import(new URL('web/pojedynek.js', location.href).href)).mapaSporu(d, { doPisma: p })", [dane, pismo])
+    mapa_przegladarki.pop('pominiete', None)
+    wyj = subprocess.run(['node', 'sprawa/cli.js', 'mapa', str(plik_sprawy), '--do', pismo], cwd=KORZEN, capture_output=True, text=True, check=True)
+    mapa = json.loads(wyj.stdout)
+    mapa.pop('pominiete', None)
+    sprawdz(mapa == mapa_przegladarki, f'{pismo}: mapa sporu z pliku sprawy (sprawa/cli.js mapa) = mapa, z której liczy przeglądarka')
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
+        json.dump(mapa, f, ensure_ascii=False)
+    try:
+        cli = subprocess.run(['node', 'silnik/cli.js', 'pojedynek', f.name, '--do', pismo], cwd=KORZEN, capture_output=True, text=True, check=True).stdout
+    finally:
+        Path(f.name).unlink(missing_ok=True)
+    moje = raport_jak_cli(raport)
+    if moje != cli:
+        roznice = [f'{a!r} | {b!r}' for a, b in zip(moje.splitlines(), cli.splitlines()) if a != b][:3]
+        print(f'        przeglądarka | cli: {roznice or (len(moje.splitlines()), len(cli.splitlines()))}')
+    sprawdz(moje == cli, f'{pismo}: raport rundy w przeglądarce = node silnik/cli.js pojedynek (wszystkie wiersze)')
+    if ZRZUTY:
+        (ZRZUTY / f'{nazwa_okna}-runda-{pismo}-cli.txt').write_text(cli, encoding='utf-8')
+    return raport
+
+
+def sprawdz_ekran_rundy(page, raport):
+    """Na ekranie rundy: po każdej części tyle pozycji, ile w raporcie, i te same stany."""
+    for strona in ('moja', 'przeciwnik'):
+        sekcja = page.locator(f'#perspektywa-tresc-{strona}')
+        if not sekcja.count():
+            if page.locator(f'#perspektywa-{strona}').count():
+                page.click(f'#perspektywa-{strona}')
+                page.wait_for_selector(f'#perspektywa-tresc-{strona}')
+            sekcja = page.locator(f'#perspektywa-tresc-{strona}')
+        czesci = sekcja.locator('.czesc-raportu')
+        zgodne = True
+        for i, klucz in enumerate(('odpowiedzi', 'zarzuty', 'wady', 'stanSporu', 'doOdpowiedzi')):
+            pozycje = raport['perspektywy'][strona][klucz]
+            na_ekranie = czesci.nth(i).locator('.pozycja-raportu')
+            if na_ekranie.count() != len(pozycje):
+                print(f'        {strona}/{klucz}: na ekranie {na_ekranie.count()}, w raporcie {len(pozycje)}')
+                zgodne = False
+        tekst = sekcja.text_content()
+        for o in raport['perspektywy'][strona]['odpowiedzi'] + raport['perspektywy'][strona]['zarzuty']:
+            if o['tresc'] not in tekst:
+                print(f'        {strona}: brak na ekranie „{o["tresc"]}”')
+                zgodne = False
+        sprawdz(zgodne, f'ekran rundy {raport["pismo"]}, perspektywa {strona}: te same pozycje co raport z silnika')
 
 
 def test_pojedynek(przegladarka, url, okno, nazwa_okna):
@@ -767,6 +872,7 @@ def test_pojedynek(przegladarka, url, okno, nazwa_okna):
     sprawdz(len(zapytania) == 5, f'wyciąganie faktów: zapytanie na każdy dokument i dwie prośby o poprawkę ({len(zapytania)})')
     sprawdz(any('nie ma w dokumencie' in json.loads(c)['messages'][-1]['content'] for c in zapytania), 'kontrola cytatów odsyła błąd modelowi')
     sprawdz(all('Kowalski' not in c and '44051401359' not in c for c in zapytania), 'do modelu nie trafia nazwisko ani PESEL z dokumentów')
+    sprawdz(all('Podwykonawca sp. z o.o.' not in c for c in zapytania) and any('Podwykonawca sp. z o.o.' in d['tekst'] for d in stan_sprawy(page)['_sprawa']['stanFaktyczny']['dokumenty']), 'nazwa strony z dokumentów nie trafia do modelu (anonimizujSprawe)')
     status_faktow = page.locator('#status-faktow').inner_text()
     sprawdz('2 nowe fakty' in status_faktow and 'już je ma: 1' in status_faktow and 'Odrzucone przez kontrolę cytatów: 1' in status_faktow, f'dwa nowe fakty, jeden pominięty jako zapisany, jeden odrzucony przez kontrolę cytatów ({status_faktow})')
     fakty = stan_sprawy(page)['_sprawa']['stanFaktyczny']['fakty']
@@ -846,6 +952,7 @@ def test_pojedynek(przegladarka, url, okno, nazwa_okna):
     lista = set(ZNACZNIK_ID.findall(pierwsza.split('<<< TEKST NOWEGO PISMA', 1)[0]))
     sprawdz('id pisma: "p3", strona: moja' in system and '<<< TEKST NOWEGO PISMA (id: p3)' in pierwsza, 'polecenie rozbioru w sprawie dla p3 (strona moja)')
     sprawdz(all('Kowalski' not in c and '44051401359' not in c for c in wyslane[przed:]), 'rozbiór w sprawie: do modelu nie trafia nazwisko ani PESEL')
+    sprawdz(all('Podwykonawca sp. z o.o.' not in c and 'Generalny Wykonawca' not in c for c in wyslane[przed:]), 'rozbiór w sprawie: nazwy stron też są zanonimizowane (anonimizujSprawe)')
     sprawdz(lista >= {'p1__t2', 'p2__a2', 'fakt__sf4'} and 'fakt__sf3' not in lista, f'model dostał zatwierdzone węzły p1, p2 i zatwierdzone fakty, bez niezatwierdzonego sf3 ({sorted(lista)})')
     teksty = [p['tekst'] for p in json.loads((KORZEN / 'test/fixtures/sprawa/dwa-pisma.json').read_text(encoding='utf-8'))['pisma']]
     sprawdz(not any(t[:60] in pierwsza or t[-60:] in pierwsza for t in teksty), 'model nie dostał pełnych tekstów wcześniejszych pism')
@@ -883,6 +990,16 @@ def test_pojedynek(przegladarka, url, okno, nazwa_okna):
     sprawdz(plik.get('format') == 'solverito-sprawa' and [p['id'] for p in plik['pisma']] == ['p1', 'p2', 'p3'] and len(plik['stanFaktyczny']['fakty']) == 5, 'plik sprawy: format, trzy pisma, pięć faktów')
     sciezka = Path(tempfile.gettempdir()) / f'solverito-test-sprawa-{nazwa_okna}.json'
     sciezka.write_text(json.dumps(plik, ensure_ascii=False), encoding='utf-8')
+    # ta sama mapa i ten sam raport w Node (wiersz poleceń) co w przeglądarce, dla obu rund
+    for pismo in ('p2', 'p3'):
+        raport = porownaj_runde_z_cli(page, sciezka, pismo, nazwa_okna)
+        page.goto(url + '#runda')
+        page.click(f'#runda-przycisk-{pismo}')
+        page.wait_for_selector(f'[id="runda-przycisk-{pismo}"][aria-pressed="true"]')
+        page.wait_for_selector('#raport-rundy', timeout=30000)
+        sprawdz_ekran_rundy(page, raport)
+        zrzut(page, f'{nazwa_okna}-runda-{pismo}-porownanie', caly=True)
+    page.goto(url + '#sprawa')
     page.goto(url + '#ustawienia')
     page.click('#usun-dane')
     page.wait_for_selector('#krok-pismo:not([hidden])')

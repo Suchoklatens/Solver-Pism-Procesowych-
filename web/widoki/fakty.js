@@ -4,7 +4,7 @@ import { $, el, przycisk, pole, wybor, komunikat, rosnace, odmiana } from '../do
 import { A } from '../kontekst.js';
 import { MODULY, Niedostepny, wyciagnijFaktyZDokumentow, dostawcaZUstawien } from '../moduly.js';
 import { nowyFakt, nastepneId } from '../stan.js';
-import { STATUSY_FAKTU } from '../pojedynek.js';
+import { STATUSY_FAKTU, sprawaDlaSilnika } from '../pojedynek.js';
 import { renderDokumenty, dodajDokument, wejscieModelu, pokazCel } from './pismo.js';
 
 let trwa = false;
@@ -200,6 +200,7 @@ async function wyciagnij(status) {
     const pierwszy = Number(nastepneId('sf', s.fakty.map((f) => f.id)).slice(2));
     const wynik = await wyciagnijFaktyZDokumentow({
       ustawienia: A.ustawienia,
+      sprawa: sprawaDlaSilnika(s.dane),
       dokumenty,
       nazwy: wejscie.nazwy,
       anonimizuj: wejscie.anonimizuj,
