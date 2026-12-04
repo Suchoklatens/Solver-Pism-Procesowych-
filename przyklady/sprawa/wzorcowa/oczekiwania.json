@@ -1,0 +1,1010 @@
+{
+  "wersja": 1,
+  "sprawa": "sprawa.json",
+  "opis": "Wzorzec raportu rundy (RaportRundy z docs/notatki/kontrakty-pojedynek.md) po piśmie p1, p2 i p3, z obu perspektyw. Ustalony ręcznie z tekstów pism i dokumentów, nie z wyników silnika. Identyfikatory węzłów są globalne (pismo__węzeł, fakt__sfN).",
+  "zasady_porownania": [
+    "odpowiedzi i zarzuty: lista pełna. Każdy element oczekiwany musi być w raporcie z tym stanem (albo stanem z listy akceptowane); element, którego wzorzec nie przewiduje, jest różnicą. Wartość 'brak' w akceptowane znaczy, że elementu może nie być.",
+    "stanSporu: każde żądanie oczekiwane musi być w raporcie ze stanem (albo akceptowanym). Słownik stanów żądania w pojedynku: wynika, nie_wynika, zalezy_od_oceny; zmiana: nowe, bez_zmian, zmiana. Kontrakt go nie ustala; przyjęto słownik z notatki silnika pojedynku (docs/notatki/pojedynek-silnik.md na gałęzi agent/pojedynek-silnik). Stan jest strukturalny: usterki poziomu 2 (np. niezweryfikowany wzorzec) są w wadach, nie w stanie żądania.",
+    "usterki.wymagane: w płaskiej liście usterek rundy musi być usterka o tym kodzie (po aliasach), stronie i węzłach (węzły oczekiwane są podzbiorem węzłów usterki). usterki.zakazane: takiej usterki być nie może. usterki.opcjonalne: nie jest różnicą ani obecność, ani brak.",
+    "Lista usterek wymaganych nie jest pełna: silnik może zgłosić więcej (np. uwagi), to nie jest różnica.",
+    "wady w perspektywach, doOdpowiedzi i roznica są sprawdzane miękko: test wypisuje rozbieżność, ale nie przerywa się na niej, bo kontrakt nie przesądza ich szczegółowości.",
+    "zastrzezenia_zawieraja: każde słowo musi wystąpić w którymś z napisów zastrzezenia albo zalozenia."
+  ],
+  "kody_miedzy_pismami": {
+    "sprzecznosc_z_wlasnym_pismem": "Twierdzenie pisma wyklucza twierdzenie wcześniejszego pisma tej samej strony (usterka).",
+    "zmiana_stanowiska_bez_wyjasnienia": "Twierdzenie ma pole zmienia, a pismo nie wyjaśnia zmiany (kontrakt: „zmiana stanowiska (zmienia) bez wyjaśnienia”).",
+    "sprzecznosc_z_faktem_bezspornym": "Twierdzenie wyklucza fakt o statusie bezsporny (usterka).",
+    "sprzecznosc_z_dokumentem": "Twierdzenie wyklucza fakt o statusie z_dokumentu (ostrzeżenie).",
+    "fakt_niepowolany": "Fakt z_dokumentu albo bezsporny spełniałby przesłankę żądania strony, a strona go nie powołała (uwaga).",
+    "dowod_spoza_akt": "Oparcie-dowód wskazuje dokument, którego nie ma w aktach.",
+    "zaprzeczone_bez_dowodu": "Twierdzenie strony zaprzeczone przez drugą stronę, a strona nie ma na nie dowodu (usterka strony).",
+    "zarzut_bez_odpowiedzi": "Zarzut drugiej strony bez odpowiedzi strony w jej kolejnym piśmie."
+  },
+  "aliasy_kodow": {
+    "_opis": "Kod z oczekiwań -> kod silnika. Kontrakt nie ustala kodów kontroli między pismami; wpisane kody z silnik/pojedynek.js (KODY_POJEDYNKU) na gałęzi agent/pojedynek-silnik, commit 902bb15. Przy zmianie kodów w silniku popraw tylko tę tabelę.",
+    "sprzecznosc_z_wlasnym_pismem": "sprzecznosc_z_wlasnym_pismem",
+    "zmiana_stanowiska_bez_wyjasnienia": "zmiana_stanowiska",
+    "sprzecznosc_z_faktem_bezspornym": "sprzeczne_z_faktem",
+    "sprzecznosc_z_dokumentem": "sprzeczne_z_faktem",
+    "fakt_niepowolany": "fakt_niewykorzystany",
+    "dowod_spoza_akt": "dowod_spoza_akt",
+    "zaprzeczone_bez_dowodu": "zaprzeczone_bez_dowodu",
+    "zarzut_bez_odpowiedzi": "zarzut_bez_odpowiedzi"
+  },
+  "rundy": [
+    {
+      "pismo": "p1",
+      "autor": "moja",
+      "kolejnosc": 1,
+      "perspektywy": {
+        "moja": {
+          "odpowiedzi": [
+            {
+              "wezel": "p1__t1",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Pozwany jeszcze nie odpowiedział; kontrakt nie ma stanu „przed odpowiedzią”, więc przemilczane albo brak elementu."
+            },
+            {
+              "wezel": "p1__t2",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej: brak pisma pozwanego."
+            },
+            {
+              "wezel": "p1__t3",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej: brak pisma pozwanego."
+            },
+            {
+              "wezel": "p1__t4",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej: brak pisma pozwanego."
+            },
+            {
+              "wezel": "p1__t5",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej: brak pisma pozwanego."
+            },
+            {
+              "wezel": "p1__t6",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej: brak pisma pozwanego."
+            },
+            {
+              "wezel": "p1__t7",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej: brak pisma pozwanego."
+            }
+          ],
+          "zarzuty": [],
+          "stanSporu": [
+            {
+              "zadanie": "p1__z1",
+              "stan": "wynika",
+              "poprzedni": null,
+              "uzasadnienie": "Reguła z art. 647 KC ma wszystkie cztery obowiązkowe przesłanki wzorca, każda ze spełniającym twierdzeniem i dowodem. Niezweryfikowany wzorzec to wada (niepewny_wzorzec), nie stan.",
+              "zmiana": "nowe"
+            }
+          ],
+          "wady": [
+            {
+              "kod": "niepewny_wzorzec",
+              "wezly": [
+                "p1__z1"
+              ],
+              "uzasadnienie": "Żądanie sprawdzone wzorcem wynagrodzenie_roboty_budowlane o statusie niezweryfikowana."
+            }
+          ],
+          "doOdpowiedzi": []
+        },
+        "przeciwnik": {
+          "odpowiedzi": [],
+          "zarzuty": [],
+          "stanSporu": [],
+          "wady": [],
+          "doOdpowiedzi": [
+            {
+              "wezly": [
+                "p1__z1"
+              ],
+              "uzasadnienie": "Pozwany musi ustosunkować się do żądania pozwu i twierdzeń, na których stoi (p1__t1…p1__t7)."
+            }
+          ]
+        }
+      },
+      "usterki": {
+        "wymagane": [
+          {
+            "kod": "niepewny_wzorzec",
+            "strona": "moja",
+            "wezly": [
+              "p1__z1"
+            ],
+            "uzasadnienie": "Biblioteka ma wzorzec tylko w statusie niezweryfikowana."
+          }
+        ],
+        "zakazane": [
+          {
+            "kod": "dowod_spoza_akt",
+            "strona": "moja",
+            "wezly": [
+              "p1__o5"
+            ],
+            "uzasadnienie": "Dowodem są zeznania świadka, nie dokument; brak go w aktach nie jest usterką (sprawdza, czy kontrola nie myli dowodu osobowego z dokumentem)."
+          },
+          {
+            "kod": "fakt_bez_oparcia",
+            "strona": "moja",
+            "uzasadnienie": "Każde twierdzenie pozwu ma wskazany dowód."
+          },
+          {
+            "kod": "przeslanka_pominieta",
+            "strona": "moja",
+            "uzasadnienie": "Reguła ma przesłanki umowa, wykonanie, wysokosc, wymagalnosc."
+          },
+          {
+            "kod": "kwota_niezgodna",
+            "strona": "moja",
+            "uzasadnienie": "102 000 zł = 90 000 zł + 12 000 zł."
+          },
+          {
+            "kod": "odsetki_przed_wymagalnoscia",
+            "strona": "moja",
+            "uzasadnienie": "Odsetki od 21 maja 2026 r., wymagalność 20 maja 2026 r."
+          }
+        ],
+        "opcjonalne": []
+      },
+      "roznica": {
+        "zmienilo": []
+      },
+      "zastrzezenia_zawieraja": []
+    },
+    {
+      "pismo": "p2",
+      "autor": "przeciwnik",
+      "kolejnosc": 2,
+      "perspektywy": {
+        "moja": {
+          "odpowiedzi": [
+            {
+              "wezel": "p1__t1",
+              "stan": "przyznane",
+              "przez": [
+                "p2__x1"
+              ],
+              "uzasadnienie": "Pkt 1 odpowiedzi: „Pozwany przyznaje, że strony zawarły umowę podwykonawczą nr 7/2026”."
+            },
+            {
+              "wezel": "p1__t2",
+              "stan": "przyznane",
+              "przez": [
+                "p2__x2"
+              ],
+              "uzasadnienie": "Pkt 1 odpowiedzi przyznaje wysokość ryczałtu 90 000 zł."
+            },
+            {
+              "wezel": "p1__t3",
+              "stan": "przyznane",
+              "przez": [
+                "p2__x3"
+              ],
+              "uzasadnienie": "Pkt 4 odpowiedzi przyjmuje datę zakończenia robót 10 kwietnia 2026 r. („Jak przyznaje sam powód…”)."
+            },
+            {
+              "wezel": "p1__t4",
+              "stan": "zaprzeczone",
+              "przez": [
+                "p2__a1"
+              ],
+              "uzasadnienie": "Pkt 2 odpowiedzi zaprzecza odbiorowi bez zastrzeżeń."
+            },
+            {
+              "wezel": "p1__t5",
+              "stan": "zaprzeczone",
+              "przez": [
+                "p2__a2"
+              ],
+              "uzasadnienie": "Pkt 3 odpowiedzi zaprzecza zleceniu robót dodatkowych."
+            },
+            {
+              "wezel": "p1__t6",
+              "stan": "przemilczane",
+              "uzasadnienie": "WADA CELOWA (przemilczane twierdzenie): odpowiedź nie odnosi się do doręczenia faktur 20 kwietnia 2026 r."
+            },
+            {
+              "wezel": "p1__t7",
+              "stan": "przemilczane",
+              "uzasadnienie": "WADA CELOWA (przemilczane twierdzenie): odpowiedź nie odnosi się do upływu terminu zapłaty 20 maja 2026 r."
+            }
+          ],
+          "zarzuty": [
+            {
+              "wezel": "p2__a3",
+              "cel": "p1__z1",
+              "stan": "bez_odpowiedzi",
+              "uzasadnienie": "Zarzut potrącenia kary umownej ma podstawę (reguła z art. 483 § 1 i 498 § 1 KC, twierdzenia t4, t5, t6 z oparciem); powód jeszcze nie odpowiedział."
+            },
+            {
+              "wezel": "p2__a4",
+              "cel": "p1__z1",
+              "stan": "bez_podstawy",
+              "uzasadnienie": "WADA CELOWA (zarzut bez podstawy): pozwany nie wskazuje żadnej wady ani dowodu, ani przepisu."
+            }
+          ],
+          "stanSporu": [
+            {
+              "zadanie": "p1__z1",
+              "stan": "nie_wynika",
+              "poprzedni": "wynika",
+              "zmiana": "zmiana",
+              "uzasadnienie": "Zarzut potrącenia p2__a3 ma podstawę z dowodami, trafia w żądanie i nie ma odpowiedzi; silnik nie liczy kwot, więc potrącenie 1 800 zł odbiera całe żądanie (granica wzorca, zob. README)."
+            }
+          ],
+          "wady": [
+            {
+              "kod": "niepewny_wzorzec",
+              "wezly": [
+                "p1__z1"
+              ],
+              "uzasadnienie": "Ostatnie pismo powoda to nadal p1; jego wady bez zmian."
+            }
+          ],
+          "doOdpowiedzi": [
+            {
+              "wezly": [
+                "p2__a3"
+              ],
+              "uzasadnienie": "Powód powinien odpowiedzieć na zarzut potrącenia kary umownej."
+            },
+            {
+              "wezly": [
+                "p2__a4"
+              ],
+              "uzasadnienie": "Powód może wskazać, że zarzut wad nie ma podstawy."
+            },
+            {
+              "wezly": [
+                "p2__a1"
+              ],
+              "uzasadnienie": "Powód powinien podtrzymać odbiór bez zastrzeżeń wobec zaprzeczenia."
+            },
+            {
+              "wezly": [
+                "p2__a2"
+              ],
+              "uzasadnienie": "Powód powinien odnieść się do zaprzeczenia zlecenia robót dodatkowych."
+            }
+          ]
+        },
+        "przeciwnik": {
+          "odpowiedzi": [
+            {
+              "wezel": "p2__t1",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Powód jeszcze nie odpowiedział na odpowiedź na pozew."
+            },
+            {
+              "wezel": "p2__t2",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej."
+            },
+            {
+              "wezel": "p2__t3",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej."
+            },
+            {
+              "wezel": "p2__t4",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej."
+            },
+            {
+              "wezel": "p2__t5",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej."
+            },
+            {
+              "wezel": "p2__t6",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej."
+            }
+          ],
+          "zarzuty": [],
+          "stanSporu": [
+            {
+              "zadanie": "p2__z1",
+              "stan": "wynika",
+              "poprzedni": null,
+              "uzasadnienie": "Zarzut potrącenia trzyma się i trafia w żądanie pozwu, więc oddalenie wynika strukturalnie (bez kwot). Zarzut wad p2__a4 jest bez podstawy, ale to wada pisma, nie warunek oddalenia.",
+              "zmiana": "nowe"
+            }
+          ],
+          "wady": [
+            {
+              "kod": "atak_bez_podstaw",
+              "wezly": [
+                "p2__a4"
+              ],
+              "uzasadnienie": "Zarzut wad bez faktu i przepisu."
+            },
+            {
+              "kod": "fakt_bez_oparcia",
+              "wezly": [
+                "p2__t3"
+              ],
+              "uzasadnienie": "„Pozwany nie wystawił powodowi pisemnego zlecenia” bez dowodu."
+            },
+            {
+              "kod": "sprzecznosc_z_dokumentem",
+              "wezly": [
+                "p2__t1",
+                "fakt__sf8"
+              ],
+              "uzasadnienie": "Protokół (sf8) mówi „bez zastrzeżeń”."
+            },
+            {
+              "kod": "dowod_spoza_akt",
+              "wezly": [
+                "p2__o6"
+              ],
+              "uzasadnienie": "Oświadczenia o potrąceniu z 15 czerwca 2026 r. nie ma w aktach."
+            }
+          ],
+          "doOdpowiedzi": [
+            {
+              "wezly": [
+                "p2__o6"
+              ],
+              "uzasadnienie": "Złożyć oświadczenie o potrąceniu do akt."
+            },
+            {
+              "wezly": [
+                "p2__a4"
+              ],
+              "uzasadnienie": "Wskazać wady i dowód albo zrezygnować z zarzutu."
+            },
+            {
+              "wezly": [
+                "p1__t6",
+                "p1__t7"
+              ],
+              "uzasadnienie": "Ustosunkować się do przemilczanych twierdzeń pozwu."
+            }
+          ]
+        }
+      },
+      "usterki": {
+        "wymagane": [
+          {
+            "kod": "atak_bez_podstaw",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__a4"
+            ],
+            "waga": "ostrzezenie",
+            "uzasadnienie": "WADA CELOWA (zarzut bez podstawy), kontrola pojedynczego pisma."
+          },
+          {
+            "kod": "fakt_bez_oparcia",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__t3"
+            ],
+            "waga": "usterka",
+            "uzasadnienie": "Twierdzenie użyte jako podstawa zaprzeczenia p2__a2, bez oparcia."
+          },
+          {
+            "kod": "sprzecznosc_z_dokumentem",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__t1",
+              "fakt__sf8"
+            ],
+            "waga": "ostrzezenie",
+            "uzasadnienie": "WADA CELOWA (twierdzenie sprzeczne z dokumentem): p2__t1 wyklucza fakt z_dokumentu sf8; kontrakt: z_dokumentu → ostrzeżenie."
+          },
+          {
+            "kod": "dowod_spoza_akt",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__o6"
+            ],
+            "uzasadnienie": "WADA CELOWA (własna): oświadczenie o potrąceniu z 15 czerwca 2026 r. nie jest dokumentem w aktach (d1–d3). W rozbiorze: oparcie.wskazuje z identyfikatorem spoza d1–d3."
+          },
+          {
+            "kod": "niezaprzeczone",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p1__t6"
+            ],
+            "waga": "uwaga",
+            "uzasadnienie": "Kontrola pojedynczego pisma na rzucie mapy: twierdzenie pozwu pod zwalczanym żądaniem bez odpowiedzi."
+          },
+          {
+            "kod": "niezaprzeczone",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p1__t7"
+            ],
+            "waga": "uwaga",
+            "uzasadnienie": "Jak wyżej, dla upływu terminu zapłaty."
+          }
+        ],
+        "zakazane": [
+          {
+            "kod": "sprzecznosc_z_faktem_bezspornym",
+            "uzasadnienie": "Żadne twierdzenie nie wyklucza faktu bezspornego (sf1, sf3).",
+            "waga": "usterka"
+          },
+          {
+            "kod": "dowod_spoza_akt",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__o1"
+            ],
+            "uzasadnienie": "Protokół odbioru jest w aktach (d2)."
+          },
+          {
+            "kod": "dowod_spoza_akt",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__o2"
+            ],
+            "uzasadnienie": "Umowa jest w aktach (d1)."
+          },
+          {
+            "kod": "chybiony",
+            "strona": "przeciwnik",
+            "uzasadnienie": "Wszystkie ataki odpowiedzi trafiają w żądanie pozwu albo w twierdzenia pod nim."
+          },
+          {
+            "kod": "zaprzeczone_bez_dowodu",
+            "strona": "moja",
+            "uzasadnienie": "Zaprzeczone p1__t4 i p1__t5 mają dowód w pozwie."
+          }
+        ],
+        "opcjonalne": [
+          {
+            "kod": "sprzecznosc_z_aktami",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__t1",
+              "fakt__sf8"
+            ],
+            "uzasadnienie": "Ta sama sprzeczność widziana przez kontrolę pojedynczego pisma (fakty jako załącznik); silnik może ją połączyć z kontrolą między pismami."
+          },
+          {
+            "kod": "fakt_niepowolany",
+            "uzasadnienie": "Kontrakt nie mówi, skąd wiadomo, którą przesłankę spełniałby fakt; wzorzec tego nie przesądza."
+          }
+        ]
+      },
+      "roznica": {
+        "zmienilo": [
+          {
+            "wezel": "p1__z1",
+            "bylo": "wynika",
+            "jest": "nie_wynika",
+            "uzasadnienie": "Zarzut potrącenia bez odpowiedzi."
+          },
+          {
+            "wezel": "p1__t4",
+            "bylo": "przemilczane",
+            "jest": "zaprzeczone",
+            "uzasadnienie": "Zaprzeczenie p2__a1."
+          },
+          {
+            "wezel": "p1__t5",
+            "bylo": "przemilczane",
+            "jest": "zaprzeczone",
+            "uzasadnienie": "Zaprzeczenie p2__a2."
+          }
+        ]
+      },
+      "zastrzezenia_zawieraja": [
+        "przemilczane"
+      ]
+    },
+    {
+      "pismo": "p3",
+      "autor": "moja",
+      "kolejnosc": 3,
+      "perspektywy": {
+        "moja": {
+          "odpowiedzi": [
+            {
+              "wezel": "p1__t1",
+              "stan": "przyznane",
+              "przez": [
+                "p2__x1"
+              ],
+              "uzasadnienie": "Bez zmian po p2."
+            },
+            {
+              "wezel": "p1__t2",
+              "stan": "przyznane",
+              "przez": [
+                "p2__x2"
+              ],
+              "uzasadnienie": "Bez zmian po p2."
+            },
+            {
+              "wezel": "p1__t3",
+              "stan": "przyznane",
+              "przez": [
+                "p2__x3"
+              ],
+              "uzasadnienie": "Pozwany przyznał datę 10 kwietnia; replika jej przeczy (p3__t2), ale stan odpowiedzi przeciwnika się nie zmienia."
+            },
+            {
+              "wezel": "p1__t4",
+              "stan": "zaprzeczone_i_podtrzymane",
+              "przez": [
+                "p2__a1",
+                "p3__t1"
+              ],
+              "uzasadnienie": "Replika powtarza twierdzenie (p3__t1 powtarza p1__t4) z dowodem i zaprzecza podstawie zaprzeczenia (p3__a1)."
+            },
+            {
+              "wezel": "p1__t5",
+              "stan": "zaprzeczone_i_podtrzymane",
+              "akceptowane": [
+                "zaprzeczone"
+              ],
+              "przez": [
+                "p2__a2",
+                "p3__t3"
+              ],
+              "uzasadnienie": "Replika zaprzecza podstawie zaprzeczenia (p3__a2 na p2__t3), ale zamiast powtórzyć twierdzenie zmienia je (zmienia, nie powtarza); kontrakt nie mówi, czy to podtrzymanie."
+            },
+            {
+              "wezel": "p1__t6",
+              "stan": "przemilczane",
+              "uzasadnienie": "Ostatnie pismo pozwanego (p2) nadal milczy; replika tylko to wytyka (p3__x1)."
+            },
+            {
+              "wezel": "p1__t7",
+              "stan": "przemilczane",
+              "uzasadnienie": "Jak wyżej (p3__x2)."
+            },
+            {
+              "wezel": "p3__t1",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Nowe twierdzenie repliki; pozwany jeszcze nie odpowiedział."
+            },
+            {
+              "wezel": "p3__t2",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej."
+            },
+            {
+              "wezel": "p3__t3",
+              "stan": "przemilczane",
+              "akceptowane": [
+                "brak"
+              ],
+              "uzasadnienie": "Jak wyżej."
+            }
+          ],
+          "zarzuty": [
+            {
+              "wezel": "p2__a3",
+              "cel": "p1__z1",
+              "stan": "bez_odpowiedzi",
+              "uzasadnienie": "WADA CELOWA (własna, zarzut bez odpowiedzi): replika nie odnosi się do kary umownej ani potrącenia."
+            },
+            {
+              "wezel": "p2__a4",
+              "cel": "p1__z1",
+              "stan": "bez_podstawy",
+              "akceptowane": [
+                "odparty"
+              ],
+              "uzasadnienie": "Zarzut nadal bez podstawy; replika mu zaprzecza (p3__a3). Kontrakt nie ustala, czy bez_podstawy ma pierwszeństwo przed odparty."
+            }
+          ],
+          "stanSporu": [
+            {
+              "zadanie": "p1__z1",
+              "stan": "nie_wynika",
+              "poprzedni": "nie_wynika",
+              "zmiana": "bez_zmian",
+              "uzasadnienie": "Zarzut potrącenia p2__a3 nadal bez odpowiedzi."
+            },
+            {
+              "zadanie": "p3__z1",
+              "stan": "nie_wynika",
+              "poprzedni": null,
+              "uzasadnienie": "Żądanie repliki zwalcza oddalenie, a oddalenie stoi na nieodpartym zarzucie potrącenia.",
+              "zmiana": "nowe"
+            }
+          ],
+          "wady": [
+            {
+              "kod": "sprzecznosc_z_wlasnym_pismem",
+              "wezly": [
+                "p3__t2",
+                "p1__t3"
+              ],
+              "uzasadnienie": "7 kwietnia wobec 10 kwietnia w pozwie."
+            },
+            {
+              "kod": "zmiana_stanowiska_bez_wyjasnienia",
+              "wezly": [
+                "p3__t3",
+                "p1__t5"
+              ],
+              "uzasadnienie": "Polecenie ustne w pozwie, zlecenie e-mailem w replice, bez wyjaśnienia."
+            },
+            {
+              "kod": "dowod_spoza_akt",
+              "wezly": [
+                "p3__o3"
+              ],
+              "uzasadnienie": "E-maila z 3 marca 2026 r. nie ma w aktach."
+            },
+            {
+              "kod": "fakt_bez_oparcia",
+              "wezly": [
+                "p3__t2"
+              ],
+              "uzasadnienie": "Data 7 kwietnia bez dowodu."
+            },
+            {
+              "kod": "zarzut_bez_odpowiedzi",
+              "wezly": [
+                "p2__a3"
+              ],
+              "uzasadnienie": "Zarzut potrącenia pominięty w replice."
+            }
+          ],
+          "doOdpowiedzi": [
+            {
+              "wezly": [
+                "p2__a3"
+              ],
+              "uzasadnienie": "Odpowiedzieć na zarzut potrącenia kary umownej."
+            },
+            {
+              "wezly": [
+                "p3__t2",
+                "p1__t3"
+              ],
+              "uzasadnienie": "Wyjaśnić rozbieżność dat zakończenia robót."
+            },
+            {
+              "wezly": [
+                "p3__t3"
+              ],
+              "uzasadnienie": "Złożyć e-mail z 3 marca 2026 r. i wyjaśnić zmianę twierdzenia."
+            }
+          ]
+        },
+        "przeciwnik": {
+          "odpowiedzi": [
+            {
+              "wezel": "p2__t1",
+              "stan": "zaprzeczone",
+              "przez": [
+                "p3__a1"
+              ],
+              "uzasadnienie": "Replika zaprzecza zastrzeżeniom w protokole."
+            },
+            {
+              "wezel": "p2__t2",
+              "stan": "przemilczane",
+              "uzasadnienie": "Replika nie odnosi się do wymogu pisemnego zlecenia z § 3 ust. 2 umowy."
+            },
+            {
+              "wezel": "p2__t3",
+              "stan": "zaprzeczone",
+              "przez": [
+                "p3__a2"
+              ],
+              "uzasadnienie": "Replika zaprzecza, że nie było pisemnego zlecenia."
+            },
+            {
+              "wezel": "p2__t4",
+              "stan": "przemilczane",
+              "uzasadnienie": "Replika nie odnosi się do kary umownej z § 6."
+            },
+            {
+              "wezel": "p2__t5",
+              "stan": "przemilczane",
+              "uzasadnienie": "Replika nie odnosi się do zwłoki; data 7 kwietnia (p3__t2) nie jest połączona z tym twierdzeniem i też jest po terminie."
+            },
+            {
+              "wezel": "p2__t6",
+              "stan": "przemilczane",
+              "uzasadnienie": "Replika nie odnosi się do potrącenia."
+            }
+          ],
+          "zarzuty": [
+            {
+              "wezel": "p3__a3",
+              "cel": "p2__a4",
+              "stan": "bez_odpowiedzi",
+              "akceptowane": [
+                "bez_podstawy",
+                "brak"
+              ],
+              "uzasadnienie": "Zaprzeczenie zarzutowi wad (atak na atak, nie na twierdzenie); kontrakt nie przesądza, czy to „zarzut” wobec pozwanego. Pozwany nie miał okazji odpowiedzieć."
+            }
+          ],
+          "stanSporu": [
+            {
+              "zadanie": "p2__z1",
+              "stan": "wynika",
+              "poprzedni": "wynika",
+              "zmiana": "bez_zmian",
+              "uzasadnienie": "Zarzut potrącenia nadal bez odpowiedzi; replika odpiera tylko zaprzeczenia i zarzut wad."
+            }
+          ],
+          "wady": [
+            {
+              "kod": "atak_bez_podstaw",
+              "wezly": [
+                "p2__a4"
+              ],
+              "uzasadnienie": "Ostatnie pismo pozwanego to p2; wady bez zmian."
+            },
+            {
+              "kod": "fakt_bez_oparcia",
+              "wezly": [
+                "p2__t3"
+              ],
+              "uzasadnienie": "Jak po p2."
+            },
+            {
+              "kod": "sprzecznosc_z_dokumentem",
+              "wezly": [
+                "p2__t1",
+                "fakt__sf8"
+              ],
+              "uzasadnienie": "Jak po p2."
+            },
+            {
+              "kod": "dowod_spoza_akt",
+              "wezly": [
+                "p2__o6"
+              ],
+              "uzasadnienie": "Jak po p2."
+            }
+          ],
+          "doOdpowiedzi": [
+            {
+              "wezly": [
+                "p2__t3"
+              ],
+              "uzasadnienie": "Przedstawić dowód braku pisemnego zlecenia albo odnieść się do e-maila."
+            },
+            {
+              "wezly": [
+                "p3__t2",
+                "p1__t3"
+              ],
+              "uzasadnienie": "Wykorzystać sprzeczność dat w pismach powoda."
+            },
+            {
+              "wezly": [
+                "p3__o3"
+              ],
+              "uzasadnienie": "Wskazać, że e-maila nie ma w aktach."
+            }
+          ]
+        }
+      },
+      "usterki": {
+        "wymagane": [
+          {
+            "kod": "sprzecznosc_z_wlasnym_pismem",
+            "strona": "moja",
+            "wezly": [
+              "p3__t2",
+              "p1__t3"
+            ],
+            "waga": "usterka",
+            "uzasadnienie": "WADA CELOWA (sprzeczność z własnym wcześniejszym pismem): p3__t2 wyklucza p1__t3."
+          },
+          {
+            "kod": "zmiana_stanowiska_bez_wyjasnienia",
+            "strona": "moja",
+            "wezly": [
+              "p3__t3",
+              "p1__t5"
+            ],
+            "uzasadnienie": "WADA CELOWA (własna): p3__t3 ma zmienia: p1__t5, replika nie wyjaśnia zmiany."
+          },
+          {
+            "kod": "dowod_spoza_akt",
+            "strona": "moja",
+            "wezly": [
+              "p3__o3"
+            ],
+            "uzasadnienie": "WADA CELOWA (własna): e-mail z 3 marca 2026 r. nie jest dokumentem w aktach. W rozbiorze: oparcie.wskazuje z identyfikatorem spoza d1–d3."
+          },
+          {
+            "kod": "zarzut_bez_odpowiedzi",
+            "strona": "moja",
+            "wezly": [
+              "p2__a3"
+            ],
+            "uzasadnienie": "WADA CELOWA (własna): zarzut potrącenia bez odpowiedzi w kolejnym piśmie powoda."
+          },
+          {
+            "kod": "fakt_bez_oparcia",
+            "strona": "moja",
+            "wezly": [
+              "p3__t2"
+            ],
+            "waga": "usterka",
+            "uzasadnienie": "Data 7 kwietnia służy przesłance wykonania (p1__pr2) i nie ma dowodu."
+          }
+        ],
+        "zakazane": [
+          {
+            "kod": "chybiony",
+            "strona": "moja",
+            "wezly": [
+              "p3__a1"
+            ],
+            "uzasadnienie": "Kontratak repliki na podstawę zaprzeczenia przeciwnika; zlecenie (docs/zlecenie-pojedynek.md) wymaga, by takie ataki przestały wychodzić jako chybione."
+          },
+          {
+            "kod": "chybiony",
+            "strona": "moja",
+            "wezly": [
+              "p3__a2"
+            ],
+            "uzasadnienie": "Jak wyżej."
+          },
+          {
+            "kod": "chybiony",
+            "strona": "moja",
+            "wezly": [
+              "p3__a3"
+            ],
+            "uzasadnienie": "Jak wyżej (zaprzeczenie zarzutowi przeciwnika)."
+          },
+          {
+            "kod": "zarzut_bez_odpowiedzi",
+            "strona": "moja",
+            "wezly": [
+              "p2__a4"
+            ],
+            "uzasadnienie": "Replika odpowiada na zarzut wad (p3__a3)."
+          },
+          {
+            "kod": "zaprzeczone_bez_dowodu",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__t1"
+            ],
+            "uzasadnienie": "p2__t1 ma dowód (protokół)."
+          },
+          {
+            "kod": "zaprzeczone_bez_dowodu",
+            "strona": "moja",
+            "uzasadnienie": "Zaprzeczone twierdzenia powoda (p1__t4, p1__t5) mają dowody."
+          },
+          {
+            "kod": "dowod_spoza_akt",
+            "strona": "moja",
+            "wezly": [
+              "p3__o1"
+            ],
+            "uzasadnienie": "Protokół jest w aktach (d2)."
+          }
+        ],
+        "opcjonalne": [
+          {
+            "kod": "zaprzeczone_bez_dowodu",
+            "strona": "przeciwnik",
+            "wezly": [
+              "p2__t3"
+            ],
+            "waga": "usterka",
+            "uzasadnienie": "WADA CELOWA (własna): twierdzenie pozwanego zaprzeczone w replice, pozwany nie ma na nie dowodu. Kontrakt nie mówi, czy usterka powstaje od razu, czy dopiero gdy pozwany złoży kolejne pismo bez dowodu (tak liczy silnik agenta 3); dlatego opcjonalna, a wymagany jest punkt w przeciwnik.doOdpowiedzi."
+          },
+          {
+            "kod": "sprzecznosc_z_aktami",
+            "strona": "moja",
+            "wezly": [
+              "p3__t2",
+              "p1__t3"
+            ],
+            "uzasadnienie": "Ta sama sprzeczność z kontroli pojedynczego pisma (pozew jako dokument własny)."
+          },
+          {
+            "kod": "cel_nierozlozony",
+            "strona": "moja",
+            "wezly": [
+              "p3__z1"
+            ],
+            "uzasadnienie": "Oddalenie pozwanego nie ma reguły; to skutek rzutu na pojedyncze pismo, nie wada repliki."
+          }
+        ]
+      },
+      "roznica": {
+        "zmienilo": [
+          {
+            "wezel": "p1__t4",
+            "bylo": "zaprzeczone",
+            "jest": "zaprzeczone_i_podtrzymane",
+            "uzasadnienie": "p3__t1 powtarza p1__t4 z dowodem."
+          },
+          {
+            "wezel": "p2__t1",
+            "bylo": "przemilczane",
+            "jest": "zaprzeczone",
+            "uzasadnienie": "p3__a1."
+          },
+          {
+            "wezel": "p2__t3",
+            "bylo": "przemilczane",
+            "jest": "zaprzeczone",
+            "uzasadnienie": "p3__a2."
+          }
+        ]
+      },
+      "zastrzezenia_zawieraja": [
+        "przemilczane"
+      ]
+    }
+  ],
+  "slowa_zakazane": [
+    "obalone",
+    "obalony",
+    "nieprawdziwe",
+    "nieprawdziwy",
+    "przegrane",
+    "przegrany",
+    "wygrane",
+    "wygrany"
+  ]
+}
