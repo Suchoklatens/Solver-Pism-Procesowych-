@@ -1,4 +1,4 @@
-// Generator przyklady/sprawa/z-orzeczenia/oczekiwania.json: node test/fixtures/pojedynek-wzorcowa/oczekiwania-z-orzeczenia.js przyklady/sprawa/z-orzeczenia/oczekiwania.json
+// Generator przyklady/sprawa/z-orzeczenia/oczekiwania.json: node przyklady/sprawa/generatory/oczekiwania-z-orzeczenia.js
 // Lista twierdzeń jest składana kodem, stany i uzasadnienia są ręczne (z uzasadnienia wyroku).
 import { writeFile } from 'node:fs/promises';
 const P = (w, stan, u, extra = {}) => ({ wezel: w, stan, ...extra, uzasadnienie: u });
@@ -152,4 +152,4 @@ const oczekiwania = {
   ],
   slowa_zakazane: ['obalone', 'obalony', 'nieprawdziwe', 'nieprawdziwy', 'przegrane', 'przegrany', 'wygrane', 'wygrany'],
 };
-await writeFile(process.argv[2], `${JSON.stringify(oczekiwania, null, 2)}\n`);
+await writeFile(new URL('../z-orzeczenia/oczekiwania.json', import.meta.url), `${JSON.stringify(oczekiwania, null, 2)}\n`);

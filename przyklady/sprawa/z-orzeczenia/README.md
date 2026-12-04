@@ -40,7 +40,7 @@ Przepis nie wymienia wyroków z nazwy. To, że uzasadnienie wyroku jest „urzę
 | --- | --- |
 | `sprawa.json` | Sprawa w wersji 3: d1 (wyrok z uzasadnieniem), 12 faktów z ustaleń faktycznych (11 zatwierdzonych; `sf1` niezatwierdzony celowo), p1 pozew, p2 odpowiedź na pozew, p3 replika, każde jako fragmenty uzasadnienia, z ręcznym rozbiorem |
 | `oczekiwania.json` | Oczekiwany raport po każdej rundzie z obu perspektyw i lista `ocena_sadu`: gdzie sąd ocenił inaczej niż logika pism |
-| `../../../test/fixtures/pojedynek-wzorcowa/zbuduj-z-orzeczenia.js` | Generator `sprawa.json` z tekstu wyroku |
+| `../generatory/zbuduj-z-orzeczenia.js`, `../generatory/oczekiwania-z-orzeczenia.js` | Generatory `sprawa.json` (z tekstu wyroku) i `oczekiwania.json` (lista twierdzeń kodem, stany i uzasadnienia ręcznie) |
 
 Strony: moja = powód (podwykonawca), przeciwnik = pozwany (wykonawca).
 

@@ -1,18 +1,18 @@
 // Generator sprawy odtworzonej z opublikowanego wyroku: przyklady/sprawa/z-orzeczenia/sprawa.json.
 //
-//   node test/fixtures/pojedynek-wzorcowa/zbuduj-z-orzeczenia.js
+//   node przyklady/sprawa/generatory/zbuduj-z-orzeczenia.js
 //
 // Źródło: wyrok Sądu Rejonowego w Bydgoszczy z 31 stycznia 2022 r., VIII GC 1396/21
 // (SAOS: https://www.saos.org.pl/judgments/461561). Tekst wyroku bez składu sądu i podpisu:
-// wyrok-viii-gc-1396-21.txt (ten katalog). Wyrok jest zanonimizowany w źródle; niczego nie uzupełniamy.
+// test/fixtures/pojedynek-wzorcowa/wyrok-viii-gc-1396-21.txt. Wyrok jest zanonimizowany w źródle; niczego nie uzupełniamy.
 //
 // Pisma stron NIE są oryginałami: to fragmenty uzasadnienia wyroku, w których sąd streszcza stanowiska stron,
 // przepisane dosłownie, z nagłówkiem, który to mówi. Cytaty w rozbiorach pochodzą z tych fragmentów,
 // cytaty faktów z tekstu wyroku (dokument d1). Pozycje liczy ten skrypt.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const WYROK = await readFile(new URL('./wyrok-viii-gc-1396-21.txt', import.meta.url), 'utf8');
-const WYJSCIE = new URL('../../../przyklady/sprawa/z-orzeczenia/sprawa.json', import.meta.url);
+const WYROK = await readFile(new URL('../../../test/fixtures/pojedynek-wzorcowa/wyrok-viii-gc-1396-21.txt', import.meta.url), 'utf8');
+const WYJSCIE = new URL('../z-orzeczenia/sprawa.json', import.meta.url);
 const SYGNATURA = 'VIII GC 1396/21';
 const ZRODLO = 'https://www.saos.org.pl/judgments/461561';
 

@@ -6,9 +6,9 @@ Wzorzec do sprawdzania pojedynku pism: sprawa w kształcie z `docs/notatki/kontr
 | --- | --- |
 | `sprawa.json` | Sprawa: strony, 3 dokumenty, 11 faktów (10 zatwierdzonych), 3 pisma z tekstem, rozbiorem i zatwierdzeniami |
 | `oczekiwania.json` | Oczekiwany raport rundy po p1, p2, p3 z obu perspektyw, z uzasadnieniem każdej pozycji |
-| `../../../test/fixtures/pojedynek-wzorcowa/zbuduj-wzorcowa.js` | Generator `sprawa.json`; teksty i rozbiory pisane ręcznie, pozycje cytatów liczy kod |
+| `../generatory/zbuduj-wzorcowa.js` | Generator `sprawa.json`; teksty i rozbiory pisane ręcznie, pozycje cytatów liczy kod |
 
-Zmiana tekstu albo rozbioru: popraw generator, uruchom `node test/fixtures/pojedynek-wzorcowa/zbuduj-wzorcowa.js`, potem `node --test test/pojedynek-wzorcowa.test.js`.
+Zmiana tekstu albo rozbioru: popraw generator, uruchom `node przyklady/sprawa/generatory/zbuduj-wzorcowa.js`, potem `node --test test/pojedynek-wzorcowa.test.js`.
 
 ## Sprawa
 

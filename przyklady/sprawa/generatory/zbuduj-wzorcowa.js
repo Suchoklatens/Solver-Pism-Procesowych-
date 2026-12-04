@@ -2,7 +2,7 @@
 // Teksty i rozbiory są pisane ręcznie; pozycje `fragment.od`/`fragment.do` liczy ten skrypt
 // (tekst.slice(od, do) === cytat, cytat występuje w tekście dokładnie raz).
 //
-//   node test/fixtures/pojedynek-wzorcowa/zbuduj-wzorcowa.js
+//   node przyklady/sprawa/generatory/zbuduj-wzorcowa.js
 //
 // Sprawa jest zmyślona; nazwy stron są zastępcze. Przepisy cytowane w pismach sprawdzono
 // w API Sejmu 2026-12-04 (KC, Dz.U. 2026 poz. 795): art. 6, 483 § 1, 498 § 1, 647.
@@ -12,7 +12,7 @@
 // (np. „oswiadczenie-o-potraceniu”), bo rozbiór nie ma innego sposobu, by go wskazać. Zeznania świadka nie wskazują dokumentu.
 import { writeFile } from 'node:fs/promises';
 
-const WYJSCIE = new URL('../../../przyklady/sprawa/wzorcowa/sprawa.json', import.meta.url);
+const WYJSCIE = new URL('../wzorcowa/sprawa.json', import.meta.url);
 
 // ------------------------------------------------------------------ dokumenty
 
