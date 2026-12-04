@@ -73,7 +73,16 @@ export function podlacz() {
     komunikat($('status-ustawien'), `${zapisano} Sprawdzam połączenie…`, !ok);
     A.zmiana();
     render();
-    sprawdzPolaczenie(nowe, d).then(({ tekst, blad }) => komunikat($('status-ustawien'), `${zapisano} ${tekst}`, blad || !ok));
+    sprawdzPolaczenie(nowe, d).then(({ tekst, blad, ids, wybrany }) => {
+      // lista modeli do podpowiedzi w polu „Model”; gdy pole puste, a domyślnego nie ma, zapisujemy wybrany
+      if (ids?.length) $('modele-dostawcy').replaceChildren(...ids.map((id) => new Option(id, id)));
+      if (wybrany) {
+        A.ustawienia = { ...A.ustawienia, model: wybrany };
+        zapiszUstawienia(A.ustawienia);
+        $('nazwa-modelu').value = wybrany;
+      }
+      komunikat($('status-ustawien'), `${zapisano} ${tekst}`, blad || !ok);
+    });
   });
   $('pokaz-klucz').addEventListener('click', () => {
     const p = $('klucz-modelu');
@@ -93,6 +102,16 @@ export function podlacz() {
   $('usun-dane').addEventListener('click', () => A.nowaSprawa?.());
   $('motyw').addEventListener('change', (e) => ustawMotyw(e.target.value));
   document.addEventListener('motyw', (e) => { $('motyw').value = e.detail; });
+}
+
+/** Najmocniejszy model ogólny z listy dostawcy: large, potem medium, potem small; „-latest”, a bez niego najnowsza wersja. */
+export function najlepszyModel(ids) {
+  for (const rodzina of ['mistral-large', 'mistral-medium', 'mistral-small', 'ministral']) {
+    const tej = ids.filter((id) => id.startsWith(rodzina) && !/vision|pixtral|code|ocr|embed|moderation/.test(id));
+    if (!tej.length) continue;
+    return tej.find((id) => id.endsWith('-latest')) ?? tej.sort().at(-1);
+  }
+  return null;
 }
 
 /** Jak „Zapisz i sprawdź” w S-ucham: GET {adres}/models z kluczem. Mówi, czy klucz działa i czy model jest u dostawcy. */
@@ -115,9 +134,12 @@ async function sprawdzPolaczenie(u, d) {
   let ids = [];
   try { ids = ((await r.json()).data ?? []).map((x) => x.id); } catch { /* lista modeli nieczytelna: klucz i tak działa */ }
   if (model && ids.length && !ids.includes(model)) {
-    return { tekst: `Klucz działa, ale modelu „${model}” nie ma u dostawcy. Dostępne np.: ${ids.slice(0, 5).join(', ')}.`, blad: true };
+    // pole „Model” puste, a domyślnego modelu nie ma (np. w regionie UE Mistrala): bierzemy najlepszy z listy
+    const zastepczy = !u.model && najlepszyModel(ids);
+    if (zastepczy) return { tekst: `Działa. Ustawiono model „${zastepczy}” (domyślnego „${model}” ten dostawca nie ma).`, blad: false, ids, wybrany: zastepczy };
+    return { tekst: `Klucz działa, ale modelu „${model}” nie ma u dostawcy. Wybierz inny z podpowiedzi w polu „Model”.`, blad: true, ids };
   }
-  return { tekst: 'Działa. Klucz i model są w porządku.', blad: false };
+  return { tekst: 'Działa. Klucz i model są w porządku.', blad: false, ids };
 }
 
 function renderModuly() {
