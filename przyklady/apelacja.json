@@ -21,8 +21,8 @@
     { "id": "w-p2", "rodzaj": "przeslanka", "dokument": "wyrok", "tresc": "Wysokość roszczenia nie została wykazana" },
     { "id": "w-t2", "rodzaj": "twierdzenie", "dokument": "wyrok", "tresc": "Powód nie przedstawił kosztorysu powykonawczego", "spelnia": ["w-p2"] },
 
-    { "id": "a-z1", "rodzaj": "zadanie", "tresc": "Zmiana wyroku i zasądzenie dochodzonej kwoty", "przeciw": "w-roz" },
-    { "id": "a-a1", "rodzaj": "atak", "typ": "uchybienie", "prawo": "procesowe", "cel": "w-t1", "tresc": "Sąd pominął protokół odbioru złożony do akt" },
+    { "id": "a-z1", "rodzaj": "zadanie", "tresc": "Zmiana wyroku i zasądzenie dochodzonej kwoty", "przeciw": "w-roz", "wniosek": "zmiana" },
+    { "id": "a-a1", "rodzaj": "atak", "typ": "uchybienie", "prawo": "procesowe", "cel": "w-t1", "uzasadnia": ["zmiana"], "tresc": "Sąd pominął protokół odbioru złożony do akt" },
     { "id": "a-t1", "rodzaj": "twierdzenie", "tresc": "Protokół odbioru został złożony jako załącznik do pozwu", "spelnia": ["a-a1"] },
     { "id": "a-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Załącznik nr 4 do pozwu", "wspiera": ["a-t1"] },
     { "id": "a-oc1", "rodzaj": "ocena", "dotyczy": "a-t1", "tresc": "Czy dokument powołany w apelacji jest protokołem odbioru końcowego." }

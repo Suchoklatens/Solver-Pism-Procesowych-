@@ -17,23 +17,34 @@ export function fakty(rozbior) {
       case 'zadanie':
         if (w.przeciw !== undefined) f('przeciw', q(w.id), q(w.przeciw));
         if (w.ewentualne_wobec !== undefined) f('ewentualne', q(w.id), q(w.ewentualne_wobec));
+        for (const o of lista(w.od_kogo)) f('od_kogo', q(w.id), q(o));
+        if (w.wniosek !== undefined) f('wniosek', q(w.id), w.wniosek);
         break;
       case 'regula':
         f('regula_skutek', q(w.id), q(w.skutek));
         for (const p of lista(w.przeslanki)) f('regula_przeslanka', q(w.id), q(p));
         if (w.status === 'niezweryfikowana') f('niezweryfikowana', q(w.id));
+        for (const o of lista(w.zobowiazany)) f('zobowiazany', q(w.id), q(o));
+        break;
+      case 'przeslanka':
+        for (const p of lista(w.odpowiada)) f('odpowiada', q(w.id), q(p));
         break;
       case 'twierdzenie':
         for (const p of lista(w.spelnia)) f('spelnia', q(w.id), q(p));
         for (const t of lista(w.wyklucza)) f('wyklucza', q(w.id), q(t));
+        for (const o of lista(w.zobowiazany)) f('zobowiazany', q(w.id), q(o));
+        for (const x of lista(w.uprzedza)) f('uprzedza', q(w.id), q(x));
         break;
       case 'oparcie':
         for (const t of lista(w.wspiera)) f('wspiera', q(w.id), q(t));
+        f('oparcie_typ', q(w.id), w.typ);
         break;
       case 'atak':
         f('atak_cel', q(w.id), q(w.cel));
         f('atak_typ', q(w.id), w.typ);
         if (w.typ === 'uchybienie' && w.prawo === 'procesowe' && w.wplyw_na_wynik !== true) f('bez_wplywu', q(w.id));
+        for (const x of lista(w.uzasadnia)) f('uzasadnia', q(w.id), x);
+        if (w.podstawa_uchylenia !== undefined) f('podstawa_uchylenia', q(w.id), w.podstawa_uchylenia);
         break;
       case 'ocena':
         f('ocena_dot', q(w.id), q(w.dotyczy));
