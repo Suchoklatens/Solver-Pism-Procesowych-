@@ -17,7 +17,7 @@ import { zbudujWynik, posortujUsterki } from './wynik.js';
 import { przygotujBiblioteke, faktyBiblioteki } from './biblioteka.js';
 import { sprawdzOdpornosc } from './poziom3.js';
 
-export const PLIKI_REGUL = ['poziom1.lp', 'poziom2.lp', 'poziom3.lp'];
+export const PLIKI_REGUL = ['poziom1.lp', 'poziom2.lp', 'poziom3.lp', 'pojedynek.lp'];
 
 function plikiRegul(reguly) {
   if (typeof reguly === 'string') return { 'poziom1.lp': reguly };

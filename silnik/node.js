@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import clingo from 'clingo-wasm';
 import { sprawdz, atomyZModelu } from './sprawdz.js';
 import { wczytajZasobyZ } from './zasoby.js';
+import { sprawdzMape } from './pojedynek.js';
 
 /** Reguły i biblioteka z dysku, względem katalogu silnik/ (biblioteka leży w ../biblioteka/). */
 export async function wczytajZasoby({ baza = new URL('./', import.meta.url) } = {}) {
@@ -21,4 +22,11 @@ export async function sprawdzPismo(rozbior, opcje = {}) {
   zasoby ??= wczytajZasoby();
   const { reguly, biblioteka } = await zasoby;
   return sprawdz(rozbior, { reguly, biblioteka: 'biblioteka' in opcje ? opcje.biblioteka : biblioteka, uruchom });
+}
+
+/** Raport rundy pojedynku dla mapy sporu (silnik/pojedynek.js), z reguły i biblioteką z dysku. */
+export async function sprawdzPojedynek(mapa, opcje = {}) {
+  zasoby ??= wczytajZasoby();
+  const { reguly, biblioteka } = await zasoby;
+  return sprawdzMape(mapa, { reguly, biblioteka: 'biblioteka' in opcje ? opcje.biblioteka : biblioteka, uruchom, doPisma: opcje.doPisma });
 }
