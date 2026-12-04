@@ -32,10 +32,13 @@ pisal_po(S,K) :- pismo_s(_,S,K2), strona_sporu(S), kolejnosc(K), K2 > K.
 
 wycofane(T) :- zmienia(_,T).
 twierdzenie_s(T,S) :- twierdzenie(T), strona_n(T,S), strona_sporu(S), not wycofane(T).
+% twierdzenie_o: także twierdzenia zmienione później przez autora; stanowisko drugiej strony wobec nich
+% dalej się liczy i jest widoczne w odpowiedziach (kontrola między pismami zgłasza samą zmianę).
+twierdzenie_o(T,S) :- twierdzenie(T), strona_n(T,S), strona_sporu(S).
 
-stanowisko(T,zaprzecza,X,K) :- twierdzenie_s(T,S), druga(S,O), strona_n(X,O), atak_cel(X,T), kolejnosc_n(X,K).
-stanowisko(T,zaprzecza,X,K) :- twierdzenie_s(T,S), druga(S,O), strona_n(X,O), wyklucza(X,T), kolejnosc_n(X,K).
-stanowisko(T,przyznaje,X,K) :- twierdzenie_s(T,S), druga(S,O), strona_n(X,O), odeslanie_cel(X,T), odeslanie_typ(X,przyznanie), kolejnosc_n(X,K).
+stanowisko(T,zaprzecza,X,K) :- twierdzenie_o(T,S), druga(S,O), strona_n(X,O), atak_cel(X,T), kolejnosc_n(X,K).
+stanowisko(T,zaprzecza,X,K) :- twierdzenie_o(T,S), druga(S,O), strona_n(X,O), wyklucza(X,T), kolejnosc_n(X,K).
+stanowisko(T,przyznaje,X,K) :- twierdzenie_o(T,S), druga(S,O), strona_n(X,O), odeslanie_cel(X,T), odeslanie_typ(X,przyznanie), kolejnosc_n(X,K).
 ma_stanowisko(T) :- stanowisko(T,_,_,_).
 
 % liczy się stanowisko z najpóźniejszego pisma; zaprzeczenie i przyznanie w tym samym piśmie: zaprzeczone
@@ -45,15 +48,15 @@ zaprzeczone(T)   :- biezace(T,zaprzecza,_,_).
 przyznane(T)     :- biezace(T,przyznaje,_,_), not zaprzeczone(T).
 
 % autor po zaprzeczeniu powtarza twierdzenie albo atakuje zaprzeczenie
-podtrzymuje(T,Y) :- biezace(T,zaprzecza,X,K), twierdzenie_s(T,S), strona_n(Y,S), kolejnosc_n(Y,KY), KY > K, powtarza(Y,T).
-podtrzymuje(T,Y) :- biezace(T,zaprzecza,X,K), twierdzenie_s(T,S), strona_n(Y,S), kolejnosc_n(Y,KY), KY > K, atak_cel(Y,X).
-podtrzymuje(T,Y) :- biezace(T,zaprzecza,X,K), twierdzenie_s(T,S), strona_n(Y,S), kolejnosc_n(Y,KY), KY > K, wyklucza(Y,X).
+podtrzymuje(T,Y) :- biezace(T,zaprzecza,X,K), twierdzenie_o(T,S), strona_n(Y,S), kolejnosc_n(Y,KY), KY > K, powtarza(Y,T).
+podtrzymuje(T,Y) :- biezace(T,zaprzecza,X,K), twierdzenie_o(T,S), strona_n(Y,S), kolejnosc_n(Y,KY), KY > K, atak_cel(Y,X).
+podtrzymuje(T,Y) :- biezace(T,zaprzecza,X,K), twierdzenie_o(T,S), strona_n(Y,S), kolejnosc_n(Y,KY), KY > K, wyklucza(Y,X).
 
 stan_twierdzenia(T,zaprzeczone_i_podtrzymane) :- zaprzeczone(T), podtrzymuje(T,_).
 stan_twierdzenia(T,zaprzeczone)               :- zaprzeczone(T), not podtrzymuje(T,_).
 stan_twierdzenia(T,przyznane)                 :- przyznane(T).
 % przemilczane tylko wtedy, gdy druga strona napisała coś po tym twierdzeniu
-stan_twierdzenia(T,przemilczane) :- twierdzenie_s(T,S), druga(S,O), not ma_stanowisko(T), kolejnosc_n(T,K), pisal_po(O,K).
+stan_twierdzenia(T,przemilczane) :- twierdzenie_o(T,S), druga(S,O), not ma_stanowisko(T), kolejnosc_n(T,K), pisal_po(O,K).
 
 przez(T,X) :- biezace(T,_,X,_).
 przez(T,Y) :- podtrzymuje(T,Y).
@@ -119,6 +122,8 @@ sprzecznosc_wlasna(T,T0) :- wyklucza(T,T0), strona_n(T,S), strona_n(T0,S), stron
                             kolejnosc_n(T,K), kolejnosc_n(T0,K0), K0 < K, not zmienia(T,T0).
 % zmiana stanowiska, której pismo nie popiera żadnym oparciem
 zmiana_bez_wyjasnienia(T,T0) :- zmienia(T,T0), strona_n(T,S), strona_sporu(S), not wspiera(_,T).
+% zmiana stanowiska z dowodem nowej wersji: solver nie widzi, czy pismo wyjaśnia samą zmianę
+zmiana_z_dowodem(T,T0) :- zmienia(T,T0), strona_n(T,S), strona_sporu(S), wspiera(_,T).
 % twierdzenie sprzeczne z faktem bezspornym albo wynikającym z dokumentu
 istotny_status(bezsporny).
 istotny_status(z_dokumentu).
@@ -150,6 +155,7 @@ fakt_uzyty(F) :- fakt_status(F,_), powtarza(_,F).
 #show oparte_dowodem/1.
 #show sprzecznosc_wlasna/2.
 #show zmiana_bez_wyjasnienia/2.
+#show zmiana_z_dowodem/2.
 #show sprzeczne_z_faktem/3.
 #show dowod_spoza_akt/2.
 #show zaprzeczone_bez_dowodu/2.

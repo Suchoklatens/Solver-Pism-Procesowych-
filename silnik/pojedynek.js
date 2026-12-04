@@ -151,6 +151,11 @@ async function policzRunde(mapa, pismoId, { reguly, biblioteka, uruchom, pamiec 
       `Twierdzenie ${t(x)} zmienia wcześniejsze stanowisko ${t(x0)} (pismo ${gdzie(x0)}), a pismo nie wskazuje dowodu ani okoliczności, która zmianę wyjaśnia.`,
       `Wskaż, dlaczego stanowisko wobec ${t(x0)} się zmieniło (np. nowy dokument albo okoliczność), i powołaj na to dowód.`);
   }
+  for (const [x, x0] of atomy('zmiana_z_dowodem')) {
+    dodaj('uwaga', 'zmiana_stanowiska', [x, x0], wezly.get(x).strona, gdzie(x),
+      `Twierdzenie ${t(x)} zmienia wcześniejsze stanowisko ${t(x0)} (pismo ${gdzie(x0)}). Pismo wskazuje dowód nowej wersji, ale solver nie widzi, czy wyjaśnia, skąd zmiana.`,
+      `Sprawdź, czy pismo wyjaśnia, dlaczego stanowisko wobec ${t(x0)} się zmieniło; jeśli nie, dopisz to wyjaśnienie, bo druga strona może wykorzystać rozbieżność.`);
+  }
   for (const [x, f, status] of atomy('sprzeczne_z_faktem')) {
     const bezsporny = status === 'bezsporny';
     dodaj(bezsporny ? 'usterka' : 'ostrzezenie', 'sprzeczne_z_faktem', [x, f], wezly.get(x).strona, gdzie(x),

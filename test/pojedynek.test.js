@@ -170,6 +170,8 @@ test('trzy pisma, runda 3 (replika): podtrzymanie, odparcie, kontrole między pi
   const moja = r.perspektywy.moja;
   assert.deepEqual(stany(moja.odpowiedzi), {
     p1__t1: 'przyznane', p1__t2: 'zaprzeczone_i_podtrzymane', p1__t3: 'zaprzeczone', p1__t5: 'zaprzeczone',
+    // twierdzenie zmienione w replice (p3__t3 zmienia p1__t4) zostaje w odpowiedziach ze stanowiskiem drugiej strony
+    p1__t4: 'przemilczane',
   });
   assert.deepEqual(moja.odpowiedzi.find((o) => o.wezel === 'p1__t2').przez, ['p2__a1', 'p3__t1']);
   assert.deepEqual(stany(moja.zarzuty), {
@@ -196,7 +198,6 @@ test('trzy pisma, runda 3 (replika): podtrzymanie, odparcie, kontrole między pi
     { wezel: 'p1__t2', bylo: 'zaprzeczone', jest: 'zaprzeczone_i_podtrzymane' },
     { wezel: 'p2__a4', bylo: 'bez_podstawy', jest: 'odparty' },
   ]);
-  assert.ok(r.roznica.zniknelo.some((z) => z.rodzaj === 'stan' && z.wezel === 'p1__t4'));
   assert.ok(r.roznica.pojawilo.some((z) => z.rodzaj === 'wezel' && z.wezel === 'p3__t1'));
   assert.ok(r.roznica.pojawilo.some((z) => z.rodzaj === 'usterka' && z.kod === 'zmiana_stanowiska'));
   // usterki wcześniejszych pism nie znikają przez to, że strona napisała nowe pismo
