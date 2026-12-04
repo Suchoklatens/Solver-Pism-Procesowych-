@@ -778,6 +778,29 @@ def porownaj_runde_z_cli(page, plik_sprawy, pismo, nazwa_okna):
         cli = subprocess.run(['node', 'silnik/cli.js', 'pojedynek', f.name, '--do', pismo], cwd=KORZEN, capture_output=True, text=True, check=True).stdout
     finally:
         Path(f.name).unlink(missing_ok=True)
+    wynik = next(p for p in dane['pisma'] if p['id'] == pismo).get('wynik')
+    if wynik and wynik.get('stany') is not None:
+        # wynik pisma z ekranu „Wynik” (rzutNaPismo aplikacji) kontra rozbiorDlaPisma z silnika na tej samej mapie
+        lok = lambda i: i[len(pismo) + 2:] if isinstance(i, str) and i.startswith(f'{pismo}__') else i
+        kod = (
+            f"import {{ rozbiorDlaPisma }} from {json.dumps((KORZEN / 'silnik' / 'pojedynek.js').as_uri())};"
+            f"import {{ sprawdzPismo }} from {json.dumps((KORZEN / 'silnik' / 'node.js').as_uri())};"
+            "let d = ''; for await (const k of process.stdin) d += k; const { mapa, pismo } = JSON.parse(d);"
+            "const w = await sprawdzPismo(rozbiorDlaPisma(mapa, pismo));"
+            "console.log(JSON.stringify({ stany: w.stany, usterki: w.usterki.map((u) => [u.kod, u.wezly ?? []]) }));"
+        )
+        with tempfile.NamedTemporaryFile('w', suffix='.mjs', delete=False) as g:
+            g.write(kod)
+        try:
+            silnik = json.loads(subprocess.run(['node', g.name], input=json.dumps({'mapa': mapa, 'pismo': pismo}), capture_output=True, text=True, check=True).stdout)
+        finally:
+            Path(g.name).unlink(missing_ok=True)
+        stany_s = {lok(k): v for k, v in silnik['stany'].items()}
+        usterki_s = sorted(f"{k}:{','.join(lok(x) for x in w)}" for k, w in silnik['usterki'])
+        usterki_p = sorted(f"{u['kod']}:{','.join(u.get('wezly') or [])}" for u in wynik['usterki'])
+        if stany_s != wynik['stany'] or usterki_s != usterki_p:
+            print(f'        przeglądarka: {wynik["stany"]} {usterki_p}\n        silnik:       {stany_s} {usterki_s}')
+        sprawdz(stany_s == wynik['stany'] and usterki_s == usterki_p, f'{pismo}: wynik pisma z rzutu aplikacji = rozbiorDlaPisma z silnika (stany żądań, kody usterek)')
     moje = raport_jak_cli(raport)
     if moje != cli:
         roznice = [f'{a!r} | {b!r}' for a, b in zip(moje.splitlines(), cli.splitlines()) if a != b][:3]
