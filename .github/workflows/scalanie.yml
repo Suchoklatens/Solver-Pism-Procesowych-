@@ -1,0 +1,41 @@
+# Samo scala pull request do main, gdy przejdą testy, i wystawia nową wersję strony.
+# Decyzja właściciela z 4 grudnia 2026 r.: zmiany z gałęzi tego repozytorium trafiają do main bez ręcznego
+# kliknięcia „Merge”. Pull requesty z forków (cudzych kopii) nie są scalane: warunek head.repo == to repozytorium.
+# Wyłączenie: usuń ten plik albo wyłącz workflow w zakładce Actions.
+name: Scalanie
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: scalanie-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  scal:
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node narzedzia/lista-plikow.js --sprawdz
+      - name: Scalenie do main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr merge ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --merge
+      # scalenie tokenem Actions nie uruchamia workflow „Strona” samo, więc wywołujemy je wprost
+      - name: Wystawienie strony
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run strona.yml --repo ${{ github.repository }} --ref main
