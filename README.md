@@ -7,7 +7,7 @@ Opis projektu: [docs/projekt.md](docs/projekt.md). Wszystko działa lokalnie, w 
 ## Co działa
 
 - **Aplikacja** (`index.html`, `web/`). Instalowalna strona (PWA), działa bez sieci po pierwszym otwarciu. Kroki: pismo, rozbiór, zatwierdzanie, wynik, a obok przepisy, kontrole formalne, raport, biblioteka podstaw, ustawienia. Sprawa jest zapisywana na urządzeniu (IndexedDB).
-- **Rozbiór przez model** (`rozbior/`). Klient zgodny z OpenAI: Ollama na własnym komputerze (domyślnie, model Bielik 11B), Groq, Mistral (serwery w UE) albo własny adres. Każdy węzeł rozbioru musi cytować fragment pisma; rozbiór z błędami wraca do modelu do poprawki. Anonimizacja zamienia dane osób, adresy i numery na znaczniki i przywraca je po rozbiorze.
+- **Rozbiór przez model** (`rozbior/`). Klient zgodny z OpenAI: Ollama na własnym komputerze (domyślnie, model Bielik 11B), Gemini (darmowy limit, domyślnie na telefonie), Groq, Mistral (serwery w UE, płatny) albo własny adres. Każdy węzeł rozbioru musi cytować fragment pisma; rozbiór z błędami wraca do modelu do poprawki. Anonimizacja zamienia dane osób, adresy i numery na znaczniki i przywraca je po rozbiorze.
 - **Silnik** (`silnik/`). Trzy poziomy:
   - poziom 1: czy żądanie wynika z tego, co pismo samo twierdzi (kompletność, spójność, kwoty, odsetki, osoba zobowiązana, wniosek apelacyjny a zarzuty);
   - poziom 2: czy reguła w piśmie ma wszystkie przesłanki przepisu, dla podstaw z biblioteki (`biblioteka/`);

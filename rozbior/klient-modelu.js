@@ -4,7 +4,7 @@
 // Pochodzenie: sposób wywołania, obsługa błędów i limitów oraz domyślny model są przeniesione z aplikacji
 // właściciela projektu, Suchoklatens/S-ucham, app.js (funkcje api, waitFromMsg, baseOk, tuneBody, chatInner),
 // licencja MIT, Copyright (c) 2026 Damian Bronowicki. Zmiany: moduł bez stanu globalnego, komunikaty pod
-// rozbiór pisma, tryb JSON, podmienialne fetch i usypianie (testy). Pominięte: łańcuch modeli zapasowych,
+// rozbiór pisma, tryb JSON, podmienialne fetch i usypianie (testy), dostawca Gemini. Pominięte: łańcuch modeli zapasowych,
 // własne odmierzanie tokenów na minutę i zrzuty ekranu.
 //
 // UWAGA: ten moduł był sprawdzany wyłącznie na atrapie fetch (test/rozbior-klient.test.js).
@@ -25,6 +25,12 @@ export const MODEL_OLLAMA = 'SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M';
 export const ADRES_MISTRAL_EU = 'https://api.eu.mistral.ai/v1';
 export const MODEL_MISTRAL_EU = 'mistral-large-latest';
 
+// Gemini (Google AI Studio) przez warstwę zgodną z OpenAI: adres i model z ai.google.dev/gemini-api/docs/openai (5 grudnia 2026 r.).
+// Sprawdzone 5 grudnia 2026 r.: zapytanie wstępne (OPTIONS) z adresu strony aplikacji dostaje zgodę CORS.
+// NIE sprawdzone: prawdziwe zapytanie z kluczem (przy pisaniu nie było klucza), więc także nazwy modeli na liście konta.
+export const ADRES_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/openai';
+export const MODEL_GEMINI = 'gemini-3.8-flash';
+
 /** Dostawcy do wyboru w ustawieniach. Pismo nie wychodzi z komputera tylko przy dostawcy lokalnym. */
 export const DOSTAWCY = [
   {
@@ -40,22 +46,37 @@ export const DOSTAWCY = [
       + 'Model lokalny tej wielkości może gorzej niż duże modele w chmurze trzymać się schematu i dosłownych cytatów; pętla poprawek to wyłapuje, ale kosztuje czas.',
   },
   {
+    id: 'gemini',
+    nazwa: 'Gemini, Google (serwer zewnętrzny, darmowy limit)',
+    adres: ADRES_GEMINI,
+    wymagaKlucza: true,
+    lokalny: false,
+    model: MODEL_GEMINI,
+    uwagi: 'Pismo po anonimizacji trafia na serwery Google. Klucz API jest darmowy i bez karty: aistudio.google.com → „Get API key”. '
+      + 'Darmowy limit obejmuje modele Flash i jest ustalany dla konta (widać go w AI Studio, zakładka limitów); zwykle to od kilkunastu do kilkuset zapytań dziennie, '
+      + 'a jedno pismo to 1 do 3 zapytań. Dane: według regulaminu Gemini API dla kont z EOG, Szwajcarii i Wielkiej Brytanii obowiązują zasady usługi płatnej '
+      + 'także przy darmowym limicie, czyli Google nie używa treści do ulepszania modeli; przechowuje je przez ograniczony czas do wykrywania nadużyć. '
+      + 'Ten sam regulamin wymaga usługi płatnej, gdy aplikację udostępnia się innym użytkownikom w EOG.',
+  },
+  {
     id: 'groq',
     nazwa: 'Groq (serwer zewnętrzny)',
     adres: ADRES_DOMYSLNY,
     wymagaKlucza: true,
     lokalny: false,
     model: MODEL_DOMYSLNY,
-    uwagi: 'Pismo po anonimizacji trafia na serwer Groq. Potrzebny klucz API z konsoli Groq; darmowe konto ma niskie limity zapytań i tokenów.',
+    uwagi: 'Pismo po anonimizacji trafia na serwer Groq. Potrzebny klucz API z konsoli Groq. Darmowe konto ma limit 8 tys. tokenów na minutę, '
+      + 'a samo polecenie rozbioru zajmuje ok. 5 tys., więc na darmowym koncie przejdzie tylko bardzo krótkie pismo.',
   },
   {
     id: 'mistral-eu',
-    nazwa: 'Mistral, przetwarzanie w UE (serwer zewnętrzny)',
+    nazwa: 'Mistral, przetwarzanie w UE (serwer zewnętrzny, płatny)',
     adres: ADRES_MISTRAL_EU,
     wymagaKlucza: true,
     lokalny: false,
     model: MODEL_MISTRAL_EU,
-    uwagi: 'Pismo po anonimizacji trafia na serwer Mistrala; endpoint api.eu.mistral.ai przetwarza zapytania w centrach danych w UE i EFTA '
+    uwagi: 'Płatny: od listopada 2026 r. darmowy plan Mistrala nie obejmuje API (błąd 402 bez doładowania albo planu z API). '
+      + 'Pismo po anonimizacji trafia na serwer Mistrala; endpoint api.eu.mistral.ai przetwarza zapytania w centrach danych w UE i EFTA '
       + '(dane konta, klucze i rozliczenia mogą być przetwarzane poza UE), za 1,1 ceny standardowej. Potrzebny klucz API Mistrala. '
       + 'Trenowanie: dane z API mogą służyć do ulepszania modeli Mistrala, dopóki administrator nie wyłączy tego w panelu (Admin → Privacy); '
       + 'wyłącz to przed użyciem. Brak przechowywania (zero data retention) jest na wniosek do Mistrala, który go rozpatruje i może odmówić.',
@@ -83,7 +104,7 @@ export class BladModelu extends Error {
 
 /** Ile sekund czekać według komunikatu Groq „try again in 1m2.5s”. */
 export function czasZKomunikatu(msg) {
-  const m = String(msg || '').match(/try again in\s*((?:\d+(?:\.\d+)?h)?(?:\d+(?:\.\d+)?m(?!s))?(?:\d+(?:\.\d+)?s)?(?:\d+(?:\.\d+)?ms)?)/i);
+  const m = String(msg || '').match(/(?:try again|retry) in\s*((?:\d+(?:\.\d+)?h)?(?:\d+(?:\.\d+)?m(?!s))?(?:\d+(?:\.\d+)?s)?(?:\d+(?:\.\d+)?ms)?)/i);
   if (!m || !m[1]) return 0;
   let t = 0;
   const g = (re, k) => { const x = m[1].match(re); if (x) t += parseFloat(x[1]) * k; };
@@ -151,7 +172,8 @@ export function utworzKlientaModelu({
 } = {}) {
   const baza = String(adres || '').replace(/\/+$/, '');
   const naTymKomputerze = czyLokalny(baza);
-  model ||= naTymKomputerze ? MODEL_OLLAMA : MODEL_DOMYSLNY;
+  // puste pole modelu: model domyślny dostawcy rozpoznanego po adresie (Gemini, Mistral), inaczej lokalny albo Groq
+  model ||= DOSTAWCY.find((d) => d.adres && d.adres.replace(/\/+$/, '') === baza)?.model || (naTymKomputerze ? MODEL_OLLAMA : MODEL_DOMYSLNY);
   // Bez klucza nie da się użyć dostawcy, który go wymaga (Groq); inne adresy mogą działać bez klucza.
   const wymagaKlucza = DOSTAWCY.some((d) => d.wymagaKlucza && d.adres.replace(/\/+$/, '') === baza);
 
@@ -177,11 +199,19 @@ export function utworzKlientaModelu({
     }
     if (!odp.ok) {
       let msg = '';
-      try { const j = await odp.json(); msg = (j.error && (j.error.message || j.error)) || JSON.stringify(j).slice(0, 200); } catch { /* treść błędu bywa pusta */ }
-      msg = String(msg).slice(0, 220);
+      let caly = '';
+      try {
+        let j = await odp.json();
+        caly = JSON.stringify(j);
+        if (Array.isArray(j)) j = j[0] ?? {}; // Gemini zwraca błąd w tablicy
+        msg = (j.error && (j.error.message || j.error)) || caly.slice(0, 200);
+      } catch { /* treść błędu bywa pusta */ }
+      const dlugi = String(msg);
+      msg = dlugi.slice(0, 220);
       const e = new BladModelu(`Błąd API ${odp.status}${msg ? `: ${msg}` : ''}`, { status: odp.status });
-      e.czekaj = parseFloat(odp.headers?.get?.('retry-after')) || czasZKomunikatu(msg);
-      e.dzienny = /per day|\(TPD\)|\(RPD\)|\(ASD\)/i.test(msg);
+      e.czekaj = parseFloat(odp.headers?.get?.('retry-after')) || czasZKomunikatu(dlugi);
+      // Gemini podaje rodzaj limitu w szczegółach błędu (quotaId …PerDay…), nie w komunikacie
+      e.dzienny = /per day|\(TPD\)|\(RPD\)|\(ASD\)/i.test(dlugi) || /PerDay/.test(caly);
       e.msg = msg;
       throw e;
     }
