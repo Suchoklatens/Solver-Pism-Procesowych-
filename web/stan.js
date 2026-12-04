@@ -354,7 +354,10 @@ export function czytajUstawienia() {
     const zapisane = JSON.parse(localStorage.getItem(KLUCZ_USTAWIEN) ?? '{}') ?? {};
     // ustawienia sprzed listy dostawców: dostawcę ustali adres
     if (zapisane.adres && !('dostawca' in zapisane)) zapisane.dostawca = '';
-    return { ...DOMYSLNE_USTAWIENIA, ...zapisane };
+    // na telefonie model lokalny (Ollama) nie zadziała: bez zapisanych ustawień domyślny jest Mistral w UE
+    const telefon = !('dostawca' in zapisane) && globalThis.matchMedia?.('(pointer: coarse) and (hover: none)').matches;
+    const domyslne = telefon ? { ...DOMYSLNE_USTAWIENIA, dostawca: 'mistral-eu', adres: 'https://api.eu.mistral.ai/v1' } : DOMYSLNE_USTAWIENIA;
+    return { ...domyslne, ...zapisane };
   } catch {
     return { ...DOMYSLNE_USTAWIENIA };
   }

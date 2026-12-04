@@ -1,0 +1,12 @@
+{
+  "opis": "Przykładowe pismo do wypróbowania modelu: apelacja z wyrokiem, dane fikcyjne (z test/fixtures/rozbior/).",
+  "typ": "apelacja",
+  "tekst": "Wrocław, dnia 4 grudnia 2026 r.\n\nSąd Okręgowy we Wrocławiu\nza pośrednictwem Sądu Rejonowego dla Wrocławia-Fabrycznej\nsygn. akt I C 1234/25\n\nPowód: Jan Kowalski, PESEL 44051401359, ul. Długa 12/4, 50-001 Wrocław\nPozwany: Budex sp. z o.o., NIP 123-456-32-18\n\nAPELACJA POWODA\nod wyroku Sądu Rejonowego oddalającego powództwo\n(przykład schematyczny, dane fikcyjne)\n\nZaskarżam wyrok w całości i wnoszę o zmianę wyroku i zasądzenie od pozwanego dochodzonej kwoty.\n\nWyrokowi zarzucam naruszenie przepisów postępowania: sąd pominął protokół odbioru złożony do akt i przez to błędnie przyjął, że strony nie podpisały protokołu odbioru.\n\nUZASADNIENIE\n\nProtokół odbioru podpisany przez Jana Kowalskiego i prezesa Budex sp. z o.o. został złożony jako załącznik do pozwu. Dowód: załącznik nr 4 do pozwu.\n\nSąd w ogóle nie odniósł się do tego dokumentu. Pozwany kwestionował, że dokument ten jest protokołem odbioru końcowego, ale sąd tej kwestii nie rozważył.\n\nJan Kowalski\n",
+  "dokumenty": [
+    {
+      "tytul": "Wyrok sądu pierwszej instancji z uzasadnieniem",
+      "zlozyl": "sad",
+      "tekst": "WYROK\nSąd Rejonowy oddala powództwo.\n\nUZASADNIENIE\nPowód domagał się zapłaty wynagrodzenia za roboty budowlane wykonane na rzecz pozwanego.\nSąd ustalił, że strony nie podpisały protokołu odbioru robót.\nWynagrodzenie za roboty nie jest wymagalne przed ich odbiorem. Skoro strony nie podpisały protokołu, roboty nie zostały odebrane, a roszczenie nie jest wymagalne.\nNiezależnie od tego powód musi wykazać wysokość dochodzonego wynagrodzenia. Powód nie przedstawił kosztorysu powykonawczego, zatem wysokość roszczenia nie została wykazana.\nZ tych przyczyn powództwo podlegało oddaleniu.\n"
+    }
+  ]
+}
