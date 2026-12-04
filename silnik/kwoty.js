@@ -28,7 +28,9 @@ export function sprawdzKwoty(rozbior) {
         waga: 'usterka',
         kod: 'kwota_niezgodna',
         wezly: [w.id],
+        poziom: 1,
         opis: `Żądanie opiewa na ${zlote(zadane)}, a składniki wskazane w uzasadnieniu dają ${zlote(suma)}. Różnica: ${zlote(zadane - suma)}.`,
+        poprawka: `Ujednolić kwotę żądania (${zlote(zadane)}) z sumą składników (${zlote(suma)}): popraw kwotę żądania albo dopisz lub popraw składnik odpowiadający różnicy ${zlote(zadane - suma)}.`,
       });
     }
   }

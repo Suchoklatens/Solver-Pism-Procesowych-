@@ -1,0 +1,768 @@
+{
+  "wersja": "0.1",
+  "id": "wynagrodzenie_roboty_budowlane",
+  "nazwa": "Roszczenie wykonawcy o wynagrodzenie z umowy o roboty budowlane",
+  "status": "niezweryfikowana",
+  "opis": "Wykonawca (także podwykonawca wobec swojego kontrahenta) żąda od drugiej strony umowy o roboty budowlane zapłaty wynagrodzenia. Nie obejmuje solidarnej odpowiedzialności inwestora wobec podwykonawcy (art. 647[1] KC), która jest osobną podstawą.",
+  "strony": {
+    "dochodzacy": "wykonawca",
+    "zobowiazany": "inwestor (druga strona umowy)"
+  },
+  "przeslanki": [
+    {
+      "id": "umowa",
+      "tresc": "Strony łączy umowa o roboty budowlane: wykonawca zobowiązał się oddać obiekt, a druga strona zapłacić umówione wynagrodzenie.",
+      "zrodla": [
+        "kc_647"
+      ],
+      "ciezar_dowodu": "dochodzacy",
+      "obowiazkowa": true
+    },
+    {
+      "id": "wykonanie",
+      "tresc": "Wykonawca wykonał roboty i oddał obiekt, albo tę jego część, za którą należy się część wynagrodzenia.",
+      "zrodla": [
+        "kc_647",
+        "kc_654"
+      ],
+      "ciezar_dowodu": "dochodzacy",
+      "obowiazkowa": true
+    },
+    {
+      "id": "wysokosc",
+      "tresc": "Wysokość należnego wynagrodzenia wynika z umowy (ryczałt, kosztorys albo inny umówiony sposób ustalenia).",
+      "zrodla": [
+        "kc_647"
+      ],
+      "ciezar_dowodu": "dochodzacy",
+      "obowiazkowa": true
+    },
+    {
+      "id": "wymagalnosc",
+      "tresc": "Wynagrodzenie jest wymagalne: upłynął termin zapłaty z umowy, a w jego braku zaszło zdarzenie, od którego zapłata się należy (zob. ocena wymagalnosc_bez_terminu).",
+      "zrodla": [
+        "kc_455",
+        "kc_120_1"
+      ],
+      "ciezar_dowodu": "dochodzacy",
+      "obowiazkowa": true
+    },
+    {
+      "id": "brak_zaplaty",
+      "tresc": "Zobowiązany nie zapłacił wynagrodzenia.",
+      "zrodla": [
+        "kc_6"
+      ],
+      "ciezar_dowodu": "zobowiazany",
+      "obowiazkowa": false
+    }
+  ],
+  "zarzuty": [
+    {
+      "id": "przedawnienie",
+      "nazwa": "Przedawnienie roszczenia",
+      "opis": "Po upływie terminu przedawnienia zobowiązany może uchylić się od zaspokojenia roszczenia. Wobec konsumenta skutek następuje bez zarzutu (art. 117 § 2[1] KC).",
+      "skutek": "oddalenie",
+      "ciezar_dowodu": "zobowiazany",
+      "zrodla": [
+        "kc_117_2",
+        "kc_118",
+        "kc_120_1"
+      ],
+      "przeslanki": [
+        {
+          "id": "uplyw_terminu",
+          "tresc": "Termin przedawnienia, liczony od dnia wymagalności, upłynął przed czynnością przerywającą bieg (np. wniesieniem pozwu).",
+          "zrodla": [
+            "kc_118",
+            "kc_120_1",
+            "kc_123_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "podniesienie",
+          "tresc": "Zobowiązany uchyla się od zaspokojenia, czyli podnosi zarzut i się go nie zrzekł (wobec konsumenta zarzut nie jest potrzebny).",
+          "zrodla": [
+            "kc_117_2",
+            "kc_117_2_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        }
+      ],
+      "uprzedzenie": {
+        "tresc": "Twierdzenie o przerwaniu biegu przedawnienia (czynność przed sądem, uznanie roszczenia) albo o zrzeczeniu się zarzutu po upływie terminu.",
+        "zrodla": [
+          "kc_123_1",
+          "kc_124",
+          "kc_117_2"
+        ]
+      },
+      "przedawnienie": {
+        "liczenie": {
+          "tresc": "Bieg od dnia wymagalności (albo oddania dzieła dla art. 646 KC); koniec terminu w latach według art. 112 zd. 1 KC; przy art. 118 KC przesunięcie na ostatni dzień roku kalendarzowego.",
+          "zrodla": [
+            "kc_112",
+            "kc_118",
+            "kc_120_1"
+          ]
+        },
+        "warianty": [
+          {
+            "id": "art118_dzialalnosc",
+            "nazwa": "art. 118 KC, roszczenie związane z prowadzeniem działalności gospodarczej",
+            "kwalifikacja": "Roszczenie związane z prowadzeniem działalności gospodarczej (trzy lata).",
+            "lata": 3,
+            "poczatek": "wymagalnosc",
+            "koniec_roku": "tak",
+            "zrodla": [
+              "kc_118",
+              "kc_120_1",
+              "kc_112"
+            ]
+          },
+          {
+            "id": "art118_ogolny",
+            "nazwa": "art. 118 KC, termin ogólny",
+            "kwalifikacja": "Roszczenie niezwiązane z prowadzeniem działalności gospodarczej i nie o świadczenie okresowe (sześć lat).",
+            "lata": 6,
+            "poczatek": "wymagalnosc",
+            "koniec_roku": "tak",
+            "zrodla": [
+              "kc_118",
+              "kc_120_1",
+              "kc_112"
+            ]
+          },
+          {
+            "id": "art646",
+            "nazwa": "art. 646 KC, umowa o dzieło",
+            "kwalifikacja": "Umowa zakwalifikowana jako umowa o dzieło, a nie o roboty budowlane (dwa lata od oddania dzieła).",
+            "lata": 2,
+            "poczatek": "oddanie",
+            "koniec_roku": "sporne",
+            "zrodla": [
+              "kc_646",
+              "kc_112",
+              "kc_118"
+            ]
+          }
+        ],
+        "oceny": [
+          "kwalifikacja_umowy",
+          "zwiazek_z_dzialalnoscia",
+          "koniec_roku_a_art646",
+          "art115_a_przedawnienie"
+        ],
+        "poza_obliczeniem": [
+          {
+            "tresc": "Przerwanie biegu przedawnienia przed wniesieniem pisma (art. 123 § 1 KC), np. uznanie, wcześniejsza czynność przed sądem. Silnik bierze je pod uwagę tylko wtedy, gdy pismo uprzedza zarzut polem uprzedza.",
+            "zrodla": [
+              "kc_123_1",
+              "kc_124"
+            ]
+          },
+          {
+            "tresc": "Roszczenia powstałe przed 9 lipca 2018 r.: przepisy przejściowe ustawy z 13 kwietnia 2018 r. Silnik nie liczy terminu, gdy wymagalność przypada przed tym dniem.",
+            "zrodla": [
+              "du_2018_1104_5"
+            ]
+          },
+          {
+            "tresc": "Przesunięcie końca terminu przypadającego na dzień wolny od pracy lub sobotę (art. 115 KC). Silnik zaznacza tylko, że koniec przypada w sobotę albo niedzielę; świąt nie zna.",
+            "zrodla": [
+              "kc_115"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "potracenie",
+      "nazwa": "Potrącenie wzajemnej wierzytelności",
+      "opis": "Zobowiązany potrąca własną wierzytelność pieniężną wobec dochodzącego; obie umarzają się do wysokości niższej.",
+      "skutek": "czesciowe_oddalenie",
+      "ciezar_dowodu": "zobowiazany",
+      "zrodla": [
+        "kc_498_1",
+        "kc_498_2",
+        "kc_499",
+        "kpc_203_1_1"
+      ],
+      "przeslanki": [
+        {
+          "id": "wzajemnosc",
+          "tresc": "Strony są jednocześnie względem siebie dłużnikami i wierzycielami.",
+          "zrodla": [
+            "kc_498_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "jednorodzajowosc",
+          "tresc": "Przedmiotem obu wierzytelności są pieniądze lub rzeczy tej samej jakości oznaczone tylko co do gatunku.",
+          "zrodla": [
+            "kc_498_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "wymagalnosc_i_zaskarzalnosc",
+          "tresc": "Obie wierzytelności są wymagalne i mogą być dochodzone przed sądem.",
+          "zrodla": [
+            "kc_498_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "oswiadczenie",
+          "tresc": "Zobowiązany złożył drugiej stronie oświadczenie o potrąceniu.",
+          "zrodla": [
+            "kc_499"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "dopuszczalnosc_w_procesie",
+          "tresc": "W procesie: wierzytelność pozwanego pochodzi z tego samego stosunku prawnego albo jest niesporna lub stwierdzona w sposób wskazany w art. 203[1] § 1 KPC, a zarzut podniesiono w piśmie procesowym w terminie z art. 203[1] § 2 KPC.",
+          "zrodla": [
+            "kpc_203_1_1",
+            "kpc_203_1_2",
+            "kpc_203_1_3"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        }
+      ],
+      "uprzedzenie": {
+        "tresc": "Twierdzenie, że wierzytelność zobowiązanego nie istnieje, nie jest wymagalna albo nie może być podstawą zarzutu w procesie.",
+        "zrodla": [
+          "kc_498_1",
+          "kpc_203_1_1",
+          "kpc_203_1_2"
+        ]
+      }
+    },
+    {
+      "id": "kara_umowna",
+      "nazwa": "Potrącenie kary umownej",
+      "opis": "Zobowiązany potrąca karę umowną za niewykonanie albo nienależyte wykonanie zobowiązania niepieniężnego wykonawcy (np. opóźnienie w oddaniu obiektu).",
+      "skutek": "czesciowe_oddalenie",
+      "ciezar_dowodu": "zobowiazany",
+      "zrodla": [
+        "kc_483_1",
+        "kc_484_1",
+        "kc_498_1",
+        "kc_499"
+      ],
+      "przeslanki": [
+        {
+          "id": "zastrzezenie",
+          "tresc": "Umowa zastrzega karę umowną na wypadek niewykonania lub nienależytego wykonania zobowiązania niepieniężnego wykonawcy.",
+          "zrodla": [
+            "kc_483_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "niewykonanie",
+          "tresc": "Wykonawca nie wykonał albo nienależycie wykonał to zobowiązanie.",
+          "zrodla": [
+            "kc_484_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "potracenie",
+          "tresc": "Spełnione są przesłanki potrącenia, w tym oświadczenie o potrąceniu (zob. zarzut potracenie).",
+          "zrodla": [
+            "kc_498_1",
+            "kc_499",
+            "kpc_203_1_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        }
+      ],
+      "uprzedzenie": {
+        "tresc": "Twierdzenie, że kara nie należy się, albo żądanie jej zmniejszenia, gdy zobowiązanie wykonano w znacznej części lub kara jest rażąco wygórowana.",
+        "zrodla": [
+          "kc_484_2"
+        ]
+      }
+    },
+    {
+      "id": "obnizenie_wynagrodzenia",
+      "nazwa": "Obniżenie wynagrodzenia z powodu wad obiektu (rękojmia)",
+      "opis": "Inwestor składa oświadczenie o obniżeniu wynagrodzenia z powodu wad wykonanego obiektu. Do rękojmi za wady obiektu art. 656 § 1 KC odsyła do przepisów o dziele, a art. 638 § 1 KC do przepisów o rękojmi przy sprzedaży.",
+      "skutek": "czesciowe_oddalenie",
+      "ciezar_dowodu": "zobowiazany",
+      "zrodla": [
+        "kc_656_1",
+        "kc_638_1",
+        "kc_560_1",
+        "kc_560_3"
+      ],
+      "przeslanki": [
+        {
+          "id": "wada",
+          "tresc": "Obiekt ma wadę, czyli jest niezgodny z umową.",
+          "zrodla": [
+            "kc_656_1",
+            "kc_638_1",
+            "kc_556",
+            "kc_556_1_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "oswiadczenie",
+          "tresc": "Inwestor złożył oświadczenie o obniżeniu wynagrodzenia.",
+          "zrodla": [
+            "kc_560_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "proporcja",
+          "tresc": "Obniżenie odpowiada stosunkowi wartości obiektu z wadą do wartości obiektu bez wady.",
+          "zrodla": [
+            "kc_560_3"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        }
+      ],
+      "uprzedzenie": {
+        "tresc": "Twierdzenie, że wada powstała z przyczyny tkwiącej w materiale dostarczonym przez inwestora, albo że wykonawca niezwłocznie usunął wadę.",
+        "zrodla": [
+          "kc_638_1",
+          "kc_560_1"
+        ]
+      }
+    }
+  ],
+  "oceny": [
+    {
+      "id": "kwalifikacja_umowy",
+      "tresc": "Czy umowa (także podwykonawcza) jest umową o roboty budowlane, czy umową o dzieło. Od tego zależy termin przedawnienia (art. 118 albo art. 646 KC). Art. 656 § 1 KC odsyła do przepisów o dziele tylko w wymienionych w nim sprawach; nie wymienia wynagrodzenia ani przedawnienia.",
+      "dotyczy": [
+        "przeslanka:umowa",
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_647",
+        "kc_627",
+        "kc_656_1",
+        "kc_646"
+      ]
+    },
+    {
+      "id": "zwiazek_z_dzialalnoscia",
+      "tresc": "Czy roszczenie jest związane z prowadzeniem działalności gospodarczej (trzy lata), czy nie (sześć lat).",
+      "dotyczy": [
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_118"
+      ]
+    },
+    {
+      "id": "koniec_roku_a_art646",
+      "tresc": "Czy zasada z art. 118 zd. 2 KC (koniec terminu przedawnienia na ostatni dzień roku kalendarzowego) dotyczy dwuletniego terminu z art. 646 KC.",
+      "dotyczy": [
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_118",
+        "kc_646"
+      ]
+    },
+    {
+      "id": "art115_a_przedawnienie",
+      "tresc": "Czy art. 115 KC (przesunięcie końca terminu z dnia wolnego od pracy lub soboty) stosuje się do końca terminu przedawnienia; przepis mówi o terminie „do wykonania czynności”.",
+      "dotyczy": [
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_115"
+      ]
+    },
+    {
+      "id": "wymagalnosc_bez_terminu",
+      "tresc": "Kiedy wynagrodzenie jest wymagalne, gdy umowa nie oznacza terminu zapłaty: niezwłocznie po wezwaniu (art. 455 KC) czy z chwilą oddania obiektu (art. 642 § 1 KC, do którego art. 656 § 1 KC nie odsyła); czy wymagalność zależy od odbioru, czy od samego oddania obiektu. Jeśli od czynności uprawnionego, bieg przedawnienia liczy się według art. 120 § 1 zd. 2 KC.",
+      "dotyczy": [
+        "przeslanka:wymagalnosc",
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_455",
+        "kc_642_1",
+        "kc_656_1",
+        "kc_647",
+        "kc_120_1"
+      ]
+    },
+    {
+      "id": "wysokosc_bez_umowy",
+      "tresc": "Jak ustalić wysokość wynagrodzenia, gdy strony jej nie określiły. Art. 647 KC mówi o „umówionym wynagrodzeniu”; czy stosuje się art. 628 § 1 KC, do którego art. 656 § 1 KC nie odsyła.",
+      "dotyczy": [
+        "przeslanka:wysokosc"
+      ],
+      "zrodla": [
+        "kc_647",
+        "kc_628_1",
+        "kc_656_1"
+      ]
+    },
+    {
+      "id": "ciezar_dowodu_zaplaty",
+      "tresc": "Biblioteka przyjmuje, że zapłatę (spełnienie świadczenia) dowodzi zobowiązany, bo to on wywodzi z niej skutek prawny (art. 6 KC). Brak zapłaty nie jest więc przesłanką, której dowód obciąża dochodzącego.",
+      "dotyczy": [
+        "przeslanka:brak_zaplaty"
+      ],
+      "zrodla": [
+        "kc_6"
+      ]
+    },
+    {
+      "id": "ciezar_dowodu_przerwania",
+      "tresc": "Biblioteka przyjmuje, że przerwanie biegu przedawnienia dowodzi dochodzący, bo to on wywodzi z niego skutek prawny (art. 6 KC).",
+      "dotyczy": [
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_6",
+        "kc_123_1"
+      ]
+    },
+    {
+      "id": "wysokosc_obnizenia",
+      "tresc": "Wysokość obniżenia wynagrodzenia wymaga ustalenia wartości obiektu z wadą i bez wady (art. 560 § 3 KC).",
+      "dotyczy": [
+        "zarzut:obnizenie_wynagrodzenia"
+      ],
+      "zrodla": [
+        "kc_560_3"
+      ]
+    },
+    {
+      "id": "zmniejszenie_kary",
+      "tresc": "Czy karę umowną należy zmniejszyć (wykonanie w znacznej części, rażące wygórowanie).",
+      "dotyczy": [
+        "zarzut:kara_umowna"
+      ],
+      "zrodla": [
+        "kc_484_2"
+      ]
+    },
+    {
+      "id": "podwykonawca_a_inwestor",
+      "tresc": "Roszczenie podwykonawcy wobec inwestora opiera się na art. 647[1] KC (odpowiedzialność solidarna z wykonawcą) i ma inne przesłanki (zgłoszenie robót, brak sprzeciwu); ta podstawa go nie obejmuje.",
+      "dotyczy": [
+        "przeslanka:umowa"
+      ],
+      "zrodla": [
+        "kc_647_1_1"
+      ]
+    }
+  ],
+  "zrodla": {
+    "du_2018_1104_5": {
+      "akt": "DU/2018/1104",
+      "tekst_jednolity": "Dz.U. 2018 poz. 1104 (tekst ogłoszony)",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2018/1104/text.pdf",
+      "jednostka": "art. 5 ust. 1 i 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "1. Do roszczeń powstałych przed dniem wejścia w życie niniejszej ustawy i w tym dniu jeszcze nieprzedawnionych stosuje się od dnia wejścia w życie niniejszej ustawy przepisy ustawy zmienianej w art. 1, w brzmieniu nadanym niniejszą ustawą. 2. Jeżeli zgodnie z ustawą zmienianą w art. 1, w brzmieniu nadanym niniejszą ustawą, termin przedawnienia jest krótszy niż według przepisów dotychczasowych, bieg terminu przedawnienia rozpoczyna się z dniem wejścia w życie niniejszej ustawy. […]"
+    },
+    "kc_112": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 112 zd. 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Termin oznaczony w tygodniach, miesiącach lub latach kończy się z upływem dnia, który nazwą lub datą odpowiada początkowemu dniowi terminu, a gdyby takiego dnia w ostatnim miesiącu nie było – w ostatnim dniu tego miesiąca."
+    },
+    "kc_115": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 115",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli koniec terminu do wykonania czynności przypada na dzień uznany ustawowo za wolny od pracy lub na sobotę, termin upływa następnego dnia, który nie jest dniem wolnym od pracy ani sobotą."
+    },
+    "kc_117_2": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 117 § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Po upływie terminu przedawnienia ten, przeciwko komu przysługuje roszczenie, może uchylić się od jego zaspokojenia, chyba że zrzeka się korzystania z zarzutu przedawnienia. Jednakże zrzeczenie się zarzutu przedawnienia przed upływem terminu jest nieważne."
+    },
+    "kc_117_2_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 117 § 2[1]",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Po upływie terminu przedawnienia nie można domagać się zaspokojenia roszczenia przysługującego przeciwko konsumentowi."
+    },
+    "kc_118": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 118",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli przepis szczególny nie stanowi inaczej, termin przedawnienia wynosi sześć lat, a dla roszczeń o świadczenia okresowe oraz roszczeń związanych z prowadzeniem działalności gospodarczej – trzy lata. Jednakże koniec terminu przedawnienia przypada na ostatni dzień roku kalendarzowego, chyba że termin przedawnienia jest krótszy niż dwa lata."
+    },
+    "kc_120_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 120 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Bieg przedawnienia rozpoczyna się od dnia, w którym roszczenie stało się wymagalne. Jeżeli wymagalność roszczenia zależy od podjęcia określonej czynności przez uprawnionego, bieg terminu rozpoczyna się od dnia, w którym roszczenie stałoby się wymagalne, gdyby uprawniony podjął czynność w najwcześniej możliwym terminie."
+    },
+    "kc_123_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 18,
+      "jednostka": "art. 123 § 1 pkt 1 i 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Bieg przedawnienia przerywa się: 1) przez każdą czynność przed sądem lub innym organem powołanym do rozpoznawania spraw lub egzekwowania roszczeń danego rodzaju albo przed sądem polubownym, przedsięwziętą bezpośrednio w celu dochodzenia lub ustalenia albo zaspokojenia lub zabezpieczenia roszczenia; 2) przez uznanie roszczenia przez osobę, przeciwko której roszczenie przysługuje;"
+    },
+    "kc_124": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 18,
+      "jednostka": "art. 124 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Po każdym przerwaniu przedawnienia biegnie ono na nowo."
+    },
+    "kc_455": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 47,
+      "jednostka": "art. 455",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli termin spełnienia świadczenia nie jest oznaczony ani nie wynika z właściwości zobowiązania, świadczenie powinno być spełnione niezwłocznie po wezwaniu dłużnika do wykonania."
+    },
+    "kc_483_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 50,
+      "jednostka": "art. 483 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Można zastrzec w umowie, że naprawienie szkody wynikłej z niewykonania lub nienależytego wykonania zobowiązania niepieniężnego nastąpi przez zapłatę określonej sumy (kara umowna)."
+    },
+    "kc_484_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 50,
+      "jednostka": "art. 484 § 1 zd. 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "W razie niewykonania lub nienależytego wykonania zobowiązania kara umowna należy się wierzycielowi w zastrzeżonej na ten wypadek wysokości bez względu na wysokość poniesionej szkody."
+    },
+    "kc_484_2": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 50,
+      "jednostka": "art. 484 § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli zobowiązanie zostało w znacznej części wykonane, dłużnik może żądać zmniejszenia kary umownej; to samo dotyczy wypadku, gdy kara umowna jest rażąco wygórowana."
+    },
+    "kc_498_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 52,
+      "jednostka": "art. 498 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Gdy dwie osoby są jednocześnie względem siebie dłużnikami i wierzycielami, każda z nich może potrącić swoją wierzytelność z wierzytelności drugiej strony, jeżeli przedmiotem obu wierzytelności są pieniądze lub rzeczy tej samej jakości oznaczone tylko co do gatunku, a obie wierzytelności są wymagalne i mogą być dochodzone przed sądem lub przed innym organem państwowym."
+    },
+    "kc_498_2": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 52,
+      "jednostka": "art. 498 § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Wskutek potrącenia obie wierzytelności umarzają się nawzajem do wysokości wierzytelności niższej."
+    },
+    "kc_499": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 52,
+      "jednostka": "art. 499",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Potrącenia dokonywa się przez oświadczenie złożone drugiej stronie. Oświadczenie ma moc wsteczną od chwili, kiedy potrącenie stało się możliwe."
+    },
+    "kc_556": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 57,
+      "jednostka": "art. 556",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Sprzedawca jest odpowiedzialny względem kupującego, jeżeli rzecz sprzedana ma wadę (rękojmia)."
+    },
+    "kc_556_1_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 57,
+      "jednostka": "art. 556[1] § 1 zd. 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Wada polega na niezgodności rzeczy sprzedanej z umową."
+    },
+    "kc_560_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 58,
+      "jednostka": "art. 560 § 1 zd. 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli rzecz sprzedana ma wadę, kupujący może złożyć oświadczenie o obniżeniu ceny albo odstąpieniu od umowy, chyba że sprzedawca niezwłocznie i bez nadmiernych niedogodności dla kupującego wymieni rzecz wadliwą na wolną od wad albo wadę usunie."
+    },
+    "kc_560_3": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 58,
+      "jednostka": "art. 560 § 3",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Obniżona cena powinna pozostawać w takiej proporcji do ceny wynikającej z umowy, w jakiej wartość rzeczy z wadą pozostaje do wartości rzeczy bez wady."
+    },
+    "kc_6": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 3,
+      "jednostka": "art. 6",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Ciężar udowodnienia faktu spoczywa na osobie, która z faktu tego wywodzi skutki prawne."
+    },
+    "kc_627": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 66,
+      "jednostka": "art. 627",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Przez umowę o dzieło przyjmujący zamówienie zobowiązuje się do wykonania oznaczonego dzieła, a zamawiający do zapłaty wynagrodzenia."
+    },
+    "kc_628_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 66,
+      "jednostka": "art. 628 § 1 zd. 1 i 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Wysokość wynagrodzenia za wykonanie dzieła można określić przez wskazanie podstaw do jego ustalenia. Jeżeli strony nie określiły wysokości wynagrodzenia ani nie wskazały podstaw do jego ustalenia, poczytuje się w razie wątpliwości, że strony miały na myśli zwykłe wynagrodzenie za dzieło tego rodzaju."
+    },
+    "kc_638_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 67,
+      "jednostka": "art. 638 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Do odpowiedzialności za wady dzieła stosuje się odpowiednio przepisy o rękojmi przy sprzedaży. Odpowiedzialność przyjmującego zamówienie jest wyłączona, jeżeli wada dzieła powstała z przyczyny tkwiącej w materiale dostarczonym przez zamawiającego."
+    },
+    "kc_642_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 67,
+      "jednostka": "art. 642 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "W braku odmiennej umowy przyjmującemu zamówienie należy się wynagrodzenie w chwili oddania dzieła."
+    },
+    "kc_646": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 67,
+      "jednostka": "art. 646",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Roszczenia wynikające z umowy o dzieło przedawniają się z upływem lat dwóch od dnia oddania dzieła, a jeżeli dzieło nie zostało oddane – od dnia, w którym zgodnie z treścią umowy miało być oddane."
+    },
+    "kc_647": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 68,
+      "jednostka": "art. 647",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Przez umowę o roboty budowlane wykonawca zobowiązuje się do oddania przewidzianego w umowie obiektu, wykonanego zgodnie z projektem i z zasadami wiedzy technicznej, a inwestor zobowiązuje się do dokonania wymaganych przez właściwe przepisy czynności związanych z przygotowaniem robót, w szczególności do przekazania terenu budowy i dostarczenia projektu, oraz do odebrania obiektu i zapłaty umówionego wynagrodzenia."
+    },
+    "kc_647_1_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 68,
+      "jednostka": "art. 647[1] § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Inwestor odpowiada solidarnie z wykonawcą (generalnym wykonawcą) za zapłatę wynagrodzenia należnego podwykonawcy z tytułu wykonanych przez niego robót budowlanych, których szczegółowy przedmiot został zgłoszony inwestorowi przez wykonawcę lub podwykonawcę przed przystąpieniem do wykonywania tych robót, chyba że inwestor złożył podwykonawcy i wykonawcy sprzeciw wobec wykonywania tych robót przez podwykonawcę."
+    },
+    "kc_654": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 69,
+      "jednostka": "art. 654",
+      "sprawdzono": "2026-12-04",
+      "fragment": "W braku odmiennego postanowienia umowy inwestor obowiązany jest na żądanie wykonawcy przyjmować wykonane roboty częściowo, w miarę ich ukończenia, za zapłatą odpowiedniej części wynagrodzenia."
+    },
+    "kc_656_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 69,
+      "jednostka": "art. 656 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Do skutków opóźnienia się przez wykonawcę z rozpoczęciem robót lub wykończeniem obiektu albo wykonywania przez wykonawcę robót w sposób wadliwy lub sprzeczny z umową, do rękojmi za wady wykonanego obiektu, jak również do uprawnienia inwestora do odstąpienia od umowy przed ukończeniem obiektu stosuje się odpowiednio przepisy o umowie o dzieło."
+    },
+    "kpc_203_1_1": {
+      "akt": "DU/1964/296",
+      "tekst_jednolity": "Dz.U. 2026 poz. 468",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/468/text.pdf",
+      "zmiany": "Tekst jednolity zmieniony ustawami Dz.U. 2026 poz. 473, 830, 1003, 1046 i 1296; żadna z nich nie zmienia tej jednostki (przeszukano ich tekst 2026-12-04).",
+      "strona": 47,
+      "jednostka": "art. 203[1] § 1 pkt 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Podstawą zarzutu potrącenia może być tylko wierzytelność: 1) pozwanego z tego samego stosunku prawnego co wierzytelność dochodzona przez powoda, chyba że wierzytelność ta jest niesporna, stwierdzona prawomocnym orzeczeniem sądu, orzeczeniem sądu polubownego, ugodą zawartą przed sądem albo sądem polubownym, zatwierdzoną przez sąd ugodą zawartą przed mediatorem, lub uprawdopodobniona dokumentem potwierdzającym jej uznanie przez powoda;"
+    },
+    "kpc_203_1_2": {
+      "akt": "DU/1964/296",
+      "tekst_jednolity": "Dz.U. 2026 poz. 468",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/468/text.pdf",
+      "zmiany": "Tekst jednolity zmieniony ustawami Dz.U. 2026 poz. 473, 830, 1003, 1046 i 1296; żadna z nich nie zmienia tej jednostki (przeszukano ich tekst 2026-12-04).",
+      "strona": 47,
+      "jednostka": "art. 203[1] § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Pozwany może podnieść zarzut potrącenia niepóźniej niż przy wdaniu się w spór co do istoty sprawy albo w terminie dwóch tygodni od dnia, gdy jego wierzytelność stała się wymagalna."
+    },
+    "kpc_203_1_3": {
+      "akt": "DU/1964/296",
+      "tekst_jednolity": "Dz.U. 2026 poz. 468",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/468/text.pdf",
+      "zmiany": "Tekst jednolity zmieniony ustawami Dz.U. 2026 poz. 473, 830, 1003, 1046 i 1296; żadna z nich nie zmienia tej jednostki (przeszukano ich tekst 2026-12-04).",
+      "strona": 47,
+      "jednostka": "art. 203[1] § 3 zd. 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Zarzut potrącenia może zostać podniesiony tylko w piśmie procesowym."
+    }
+  }
+}

@@ -1,0 +1,534 @@
+{
+  "wersja": "0.1",
+  "id": "zaplata_z_umowy",
+  "nazwa": "Roszczenie o zapłatę świadczenia pieniężnego z umowy (ogólne)",
+  "status": "niezweryfikowana",
+  "opis": "Wierzyciel żąda od dłużnika zapłaty kwoty, do której dłużnik zobowiązał się w umowie. Podstawa ogólna, gdy nie ma szczególnej (np. umowy o roboty budowlane).",
+  "strony": {
+    "dochodzacy": "wierzyciel",
+    "zobowiazany": "dłużnik"
+  },
+  "przeslanki": [
+    {
+      "id": "zobowiazanie",
+      "tresc": "Strony łączy umowa, z której wynika obowiązek dłużnika zapłaty pieniędzy wierzycielowi.",
+      "zrodla": [
+        "kc_353_1"
+      ],
+      "ciezar_dowodu": "dochodzacy",
+      "obowiazkowa": true
+    },
+    {
+      "id": "wysokosc",
+      "tresc": "Wysokość świadczenia wynika z treści zobowiązania.",
+      "zrodla": [
+        "kc_353_1",
+        "kc_354_1"
+      ],
+      "ciezar_dowodu": "dochodzacy",
+      "obowiazkowa": true
+    },
+    {
+      "id": "wymagalnosc",
+      "tresc": "Świadczenie jest wymagalne: upłynął termin z umowy albo, gdy terminu nie oznaczono ani nie wynika on z właściwości zobowiązania, dłużnik został wezwany do zapłaty.",
+      "zrodla": [
+        "kc_455",
+        "kc_120_1"
+      ],
+      "ciezar_dowodu": "dochodzacy",
+      "obowiazkowa": true
+    },
+    {
+      "id": "brak_zaplaty",
+      "tresc": "Dłużnik nie zapłacił.",
+      "zrodla": [
+        "kc_6"
+      ],
+      "ciezar_dowodu": "zobowiazany",
+      "obowiazkowa": false
+    }
+  ],
+  "zarzuty": [
+    {
+      "id": "przedawnienie",
+      "nazwa": "Przedawnienie roszczenia",
+      "opis": "Po upływie terminu przedawnienia zobowiązany może uchylić się od zaspokojenia roszczenia. Wobec konsumenta skutek następuje bez zarzutu (art. 117 § 2[1] KC).",
+      "skutek": "oddalenie",
+      "ciezar_dowodu": "zobowiazany",
+      "zrodla": [
+        "kc_117_2",
+        "kc_118",
+        "kc_120_1"
+      ],
+      "przeslanki": [
+        {
+          "id": "uplyw_terminu",
+          "tresc": "Termin przedawnienia, liczony od dnia wymagalności, upłynął przed czynnością przerywającą bieg (np. wniesieniem pozwu).",
+          "zrodla": [
+            "kc_118",
+            "kc_120_1",
+            "kc_123_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "podniesienie",
+          "tresc": "Zobowiązany uchyla się od zaspokojenia, czyli podnosi zarzut i się go nie zrzekł (wobec konsumenta zarzut nie jest potrzebny).",
+          "zrodla": [
+            "kc_117_2",
+            "kc_117_2_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        }
+      ],
+      "uprzedzenie": {
+        "tresc": "Twierdzenie o przerwaniu biegu przedawnienia (czynność przed sądem, uznanie roszczenia) albo o zrzeczeniu się zarzutu po upływie terminu.",
+        "zrodla": [
+          "kc_123_1",
+          "kc_124",
+          "kc_117_2"
+        ]
+      },
+      "przedawnienie": {
+        "liczenie": {
+          "tresc": "Bieg od dnia wymagalności (albo oddania dzieła dla art. 646 KC); koniec terminu w latach według art. 112 zd. 1 KC; przy art. 118 KC przesunięcie na ostatni dzień roku kalendarzowego.",
+          "zrodla": [
+            "kc_112",
+            "kc_118",
+            "kc_120_1"
+          ]
+        },
+        "warianty": [
+          {
+            "id": "art118_dzialalnosc",
+            "nazwa": "art. 118 KC, roszczenie związane z prowadzeniem działalności gospodarczej",
+            "kwalifikacja": "Roszczenie związane z prowadzeniem działalności gospodarczej (trzy lata).",
+            "lata": 3,
+            "poczatek": "wymagalnosc",
+            "koniec_roku": "tak",
+            "zrodla": [
+              "kc_118",
+              "kc_120_1",
+              "kc_112"
+            ]
+          },
+          {
+            "id": "art118_ogolny",
+            "nazwa": "art. 118 KC, termin ogólny",
+            "kwalifikacja": "Roszczenie niezwiązane z prowadzeniem działalności gospodarczej i nie o świadczenie okresowe (sześć lat).",
+            "lata": 6,
+            "poczatek": "wymagalnosc",
+            "koniec_roku": "tak",
+            "zrodla": [
+              "kc_118",
+              "kc_120_1",
+              "kc_112"
+            ]
+          }
+        ],
+        "oceny": [
+          "zwiazek_z_dzialalnoscia",
+          "art115_a_przedawnienie"
+        ],
+        "poza_obliczeniem": [
+          {
+            "tresc": "Przerwanie biegu przedawnienia przed wniesieniem pisma (art. 123 § 1 KC), np. uznanie, wcześniejsza czynność przed sądem. Silnik bierze je pod uwagę tylko wtedy, gdy pismo uprzedza zarzut polem uprzedza.",
+            "zrodla": [
+              "kc_123_1",
+              "kc_124"
+            ]
+          },
+          {
+            "tresc": "Roszczenia powstałe przed 9 lipca 2018 r.: przepisy przejściowe ustawy z 13 kwietnia 2018 r. Silnik nie liczy terminu, gdy wymagalność przypada przed tym dniem.",
+            "zrodla": [
+              "du_2018_1104_5"
+            ]
+          },
+          {
+            "tresc": "Przesunięcie końca terminu przypadającego na dzień wolny od pracy lub sobotę (art. 115 KC). Silnik zaznacza tylko, że koniec przypada w sobotę albo niedzielę; świąt nie zna.",
+            "zrodla": [
+              "kc_115"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "potracenie",
+      "nazwa": "Potrącenie wzajemnej wierzytelności",
+      "opis": "Zobowiązany potrąca własną wierzytelność pieniężną wobec dochodzącego; obie umarzają się do wysokości niższej.",
+      "skutek": "czesciowe_oddalenie",
+      "ciezar_dowodu": "zobowiazany",
+      "zrodla": [
+        "kc_498_1",
+        "kc_498_2",
+        "kc_499",
+        "kpc_203_1_1"
+      ],
+      "przeslanki": [
+        {
+          "id": "wzajemnosc",
+          "tresc": "Strony są jednocześnie względem siebie dłużnikami i wierzycielami.",
+          "zrodla": [
+            "kc_498_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "jednorodzajowosc",
+          "tresc": "Przedmiotem obu wierzytelności są pieniądze lub rzeczy tej samej jakości oznaczone tylko co do gatunku.",
+          "zrodla": [
+            "kc_498_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "wymagalnosc_i_zaskarzalnosc",
+          "tresc": "Obie wierzytelności są wymagalne i mogą być dochodzone przed sądem.",
+          "zrodla": [
+            "kc_498_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "oswiadczenie",
+          "tresc": "Zobowiązany złożył drugiej stronie oświadczenie o potrąceniu.",
+          "zrodla": [
+            "kc_499"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "dopuszczalnosc_w_procesie",
+          "tresc": "W procesie: wierzytelność pozwanego pochodzi z tego samego stosunku prawnego albo jest niesporna lub stwierdzona w sposób wskazany w art. 203[1] § 1 KPC, a zarzut podniesiono w piśmie procesowym w terminie z art. 203[1] § 2 KPC.",
+          "zrodla": [
+            "kpc_203_1_1",
+            "kpc_203_1_2",
+            "kpc_203_1_3"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        }
+      ],
+      "uprzedzenie": {
+        "tresc": "Twierdzenie, że wierzytelność zobowiązanego nie istnieje, nie jest wymagalna albo nie może być podstawą zarzutu w procesie.",
+        "zrodla": [
+          "kc_498_1",
+          "kpc_203_1_1",
+          "kpc_203_1_2"
+        ]
+      }
+    },
+    {
+      "id": "powstrzymanie_sie",
+      "nazwa": "Powstrzymanie się ze świadczeniem w umowie wzajemnej",
+      "opis": "Dłużnik powstrzymuje się z zapłatą, dopóki wierzyciel nie zaofiaruje świadczenia wzajemnego.",
+      "skutek": "zalezy_od_oceny",
+      "ciezar_dowodu": "zobowiazany",
+      "zrodla": [
+        "kc_487_2",
+        "kc_488_1",
+        "kc_488_2"
+      ],
+      "przeslanki": [
+        {
+          "id": "umowa_wzajemna",
+          "tresc": "Umowa jest wzajemna.",
+          "zrodla": [
+            "kc_487_2"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "jednoczesnosc",
+          "tresc": "Świadczenia mają być spełnione jednocześnie (żadna ze stron nie jest obowiązana do wcześniejszego świadczenia).",
+          "zrodla": [
+            "kc_488_1"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        },
+        {
+          "id": "brak_zaofiarowania",
+          "tresc": "Wierzyciel nie zaofiarował świadczenia wzajemnego.",
+          "zrodla": [
+            "kc_488_2"
+          ],
+          "ciezar_dowodu": "zobowiazany"
+        }
+      ],
+      "uprzedzenie": {
+        "tresc": "Twierdzenie, że wierzyciel spełnił albo zaofiarował świadczenie wzajemne, albo że dłużnik był obowiązany świadczyć wcześniej.",
+        "zrodla": [
+          "kc_488_1",
+          "kc_488_2"
+        ]
+      }
+    }
+  ],
+  "oceny": [
+    {
+      "id": "zwiazek_z_dzialalnoscia",
+      "tresc": "Czy roszczenie jest związane z prowadzeniem działalności gospodarczej (trzy lata), czy nie (sześć lat).",
+      "dotyczy": [
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_118"
+      ]
+    },
+    {
+      "id": "art115_a_przedawnienie",
+      "tresc": "Czy art. 115 KC (przesunięcie końca terminu z dnia wolnego od pracy lub soboty) stosuje się do końca terminu przedawnienia; przepis mówi o terminie „do wykonania czynności”.",
+      "dotyczy": [
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_115"
+      ]
+    },
+    {
+      "id": "niezwlocznie",
+      "tresc": "Gdy termin nie jest oznaczony, świadczenie ma być spełnione „niezwłocznie po wezwaniu” (art. 455 KC); dzień wymagalności po wezwaniu wymaga oceny.",
+      "dotyczy": [
+        "przeslanka:wymagalnosc",
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_455",
+        "kc_120_1"
+      ]
+    },
+    {
+      "id": "skutek_powstrzymania",
+      "tresc": "Jaki skutek procesowy ma powstrzymanie się ze świadczeniem (art. 488 § 2 KC); biblioteka nie przesądza, czy powództwo upada, czy świadczenie zasądza się za świadczeniem wzajemnym.",
+      "dotyczy": [
+        "zarzut:powstrzymanie_sie"
+      ],
+      "zrodla": [
+        "kc_488_2"
+      ]
+    },
+    {
+      "id": "ciezar_dowodu_zaplaty",
+      "tresc": "Biblioteka przyjmuje, że zapłatę (spełnienie świadczenia) dowodzi zobowiązany, bo to on wywodzi z niej skutek prawny (art. 6 KC). Brak zapłaty nie jest więc przesłanką, której dowód obciąża dochodzącego.",
+      "dotyczy": [
+        "przeslanka:brak_zaplaty"
+      ],
+      "zrodla": [
+        "kc_6"
+      ]
+    },
+    {
+      "id": "ciezar_dowodu_przerwania",
+      "tresc": "Biblioteka przyjmuje, że przerwanie biegu przedawnienia dowodzi dochodzący, bo to on wywodzi z niego skutek prawny (art. 6 KC).",
+      "dotyczy": [
+        "zarzut:przedawnienie"
+      ],
+      "zrodla": [
+        "kc_6",
+        "kc_123_1"
+      ]
+    }
+  ],
+  "zrodla": {
+    "du_2018_1104_5": {
+      "akt": "DU/2018/1104",
+      "tekst_jednolity": "Dz.U. 2018 poz. 1104 (tekst ogłoszony)",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2018/1104/text.pdf",
+      "jednostka": "art. 5 ust. 1 i 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "1. Do roszczeń powstałych przed dniem wejścia w życie niniejszej ustawy i w tym dniu jeszcze nieprzedawnionych stosuje się od dnia wejścia w życie niniejszej ustawy przepisy ustawy zmienianej w art. 1, w brzmieniu nadanym niniejszą ustawą. 2. Jeżeli zgodnie z ustawą zmienianą w art. 1, w brzmieniu nadanym niniejszą ustawą, termin przedawnienia jest krótszy niż według przepisów dotychczasowych, bieg terminu przedawnienia rozpoczyna się z dniem wejścia w życie niniejszej ustawy. […]"
+    },
+    "kc_112": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 112 zd. 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Termin oznaczony w tygodniach, miesiącach lub latach kończy się z upływem dnia, który nazwą lub datą odpowiada początkowemu dniowi terminu, a gdyby takiego dnia w ostatnim miesiącu nie było – w ostatnim dniu tego miesiąca."
+    },
+    "kc_115": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 115",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli koniec terminu do wykonania czynności przypada na dzień uznany ustawowo za wolny od pracy lub na sobotę, termin upływa następnego dnia, który nie jest dniem wolnym od pracy ani sobotą."
+    },
+    "kc_117_2": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 117 § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Po upływie terminu przedawnienia ten, przeciwko komu przysługuje roszczenie, może uchylić się od jego zaspokojenia, chyba że zrzeka się korzystania z zarzutu przedawnienia. Jednakże zrzeczenie się zarzutu przedawnienia przed upływem terminu jest nieważne."
+    },
+    "kc_117_2_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 117 § 2[1]",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Po upływie terminu przedawnienia nie można domagać się zaspokojenia roszczenia przysługującego przeciwko konsumentowi."
+    },
+    "kc_118": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 118",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli przepis szczególny nie stanowi inaczej, termin przedawnienia wynosi sześć lat, a dla roszczeń o świadczenia okresowe oraz roszczeń związanych z prowadzeniem działalności gospodarczej – trzy lata. Jednakże koniec terminu przedawnienia przypada na ostatni dzień roku kalendarzowego, chyba że termin przedawnienia jest krótszy niż dwa lata."
+    },
+    "kc_120_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 17,
+      "jednostka": "art. 120 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Bieg przedawnienia rozpoczyna się od dnia, w którym roszczenie stało się wymagalne. Jeżeli wymagalność roszczenia zależy od podjęcia określonej czynności przez uprawnionego, bieg terminu rozpoczyna się od dnia, w którym roszczenie stałoby się wymagalne, gdyby uprawniony podjął czynność w najwcześniej możliwym terminie."
+    },
+    "kc_123_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 18,
+      "jednostka": "art. 123 § 1 pkt 1 i 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Bieg przedawnienia przerywa się: 1) przez każdą czynność przed sądem lub innym organem powołanym do rozpoznawania spraw lub egzekwowania roszczeń danego rodzaju albo przed sądem polubownym, przedsięwziętą bezpośrednio w celu dochodzenia lub ustalenia albo zaspokojenia lub zabezpieczenia roszczenia; 2) przez uznanie roszczenia przez osobę, przeciwko której roszczenie przysługuje;"
+    },
+    "kc_124": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 18,
+      "jednostka": "art. 124 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Po każdym przerwaniu przedawnienia biegnie ono na nowo."
+    },
+    "kc_353_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 35,
+      "jednostka": "art. 353 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Zobowiązanie polega na tym, że wierzyciel może żądać od dłużnika świadczenia, a dłużnik powinien świadczenie spełnić."
+    },
+    "kc_354_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 35,
+      "jednostka": "art. 354 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Dłużnik powinien wykonać zobowiązanie zgodnie z jego treścią i w sposób odpowiadający jego celowi społeczno-gospodarczemu oraz zasadom współżycia społecznego, a jeżeli istnieją w tym zakresie ustalone zwyczaje – także w sposób odpowiadający tym zwyczajom."
+    },
+    "kc_455": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 47,
+      "jednostka": "art. 455",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli termin spełnienia świadczenia nie jest oznaczony ani nie wynika z właściwości zobowiązania, świadczenie powinno być spełnione niezwłocznie po wezwaniu dłużnika do wykonania."
+    },
+    "kc_487_2": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 50,
+      "jednostka": "art. 487 § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Umowa jest wzajemna, gdy obie strony zobowiązują się w taki sposób, że świadczenie jednej z nich ma być odpowiednikiem świadczenia drugiej."
+    },
+    "kc_488_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 50,
+      "jednostka": "art. 488 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Świadczenia będące przedmiotem zobowiązań z umów wzajemnych (świadczenia wzajemne) powinny być spełnione jednocześnie, chyba że z umowy, z ustawy albo z orzeczenia sądu lub decyzji innego właściwego organu wynika, iż jedna ze stron obowiązana jest do wcześniejszego świadczenia."
+    },
+    "kc_488_2": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 50,
+      "jednostka": "art. 488 § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Jeżeli świadczenia wzajemne powinny być spełnione jednocześnie, każda ze stron może powstrzymać się ze spełnieniem świadczenia, dopóki druga strona nie zaofiaruje świadczenia wzajemnego."
+    },
+    "kc_498_1": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 52,
+      "jednostka": "art. 498 § 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Gdy dwie osoby są jednocześnie względem siebie dłużnikami i wierzycielami, każda z nich może potrącić swoją wierzytelność z wierzytelności drugiej strony, jeżeli przedmiotem obu wierzytelności są pieniądze lub rzeczy tej samej jakości oznaczone tylko co do gatunku, a obie wierzytelności są wymagalne i mogą być dochodzone przed sądem lub przed innym organem państwowym."
+    },
+    "kc_498_2": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 52,
+      "jednostka": "art. 498 § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Wskutek potrącenia obie wierzytelności umarzają się nawzajem do wysokości wierzytelności niższej."
+    },
+    "kc_499": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 52,
+      "jednostka": "art. 499",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Potrącenia dokonywa się przez oświadczenie złożone drugiej stronie. Oświadczenie ma moc wsteczną od chwili, kiedy potrącenie stało się możliwe."
+    },
+    "kc_6": {
+      "akt": "DU/1964/93",
+      "tekst_jednolity": "Dz.U. 2026 poz. 795",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/795/text.pdf",
+      "strona": 3,
+      "jednostka": "art. 6",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Ciężar udowodnienia faktu spoczywa na osobie, która z faktu tego wywodzi skutki prawne."
+    },
+    "kpc_203_1_1": {
+      "akt": "DU/1964/296",
+      "tekst_jednolity": "Dz.U. 2026 poz. 468",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/468/text.pdf",
+      "zmiany": "Tekst jednolity zmieniony ustawami Dz.U. 2026 poz. 473, 830, 1003, 1046 i 1296; żadna z nich nie zmienia tej jednostki (przeszukano ich tekst 2026-12-04).",
+      "strona": 47,
+      "jednostka": "art. 203[1] § 1 pkt 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Podstawą zarzutu potrącenia może być tylko wierzytelność: 1) pozwanego z tego samego stosunku prawnego co wierzytelność dochodzona przez powoda, chyba że wierzytelność ta jest niesporna, stwierdzona prawomocnym orzeczeniem sądu, orzeczeniem sądu polubownego, ugodą zawartą przed sądem albo sądem polubownym, zatwierdzoną przez sąd ugodą zawartą przed mediatorem, lub uprawdopodobniona dokumentem potwierdzającym jej uznanie przez powoda;"
+    },
+    "kpc_203_1_2": {
+      "akt": "DU/1964/296",
+      "tekst_jednolity": "Dz.U. 2026 poz. 468",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/468/text.pdf",
+      "zmiany": "Tekst jednolity zmieniony ustawami Dz.U. 2026 poz. 473, 830, 1003, 1046 i 1296; żadna z nich nie zmienia tej jednostki (przeszukano ich tekst 2026-12-04).",
+      "strona": 47,
+      "jednostka": "art. 203[1] § 2",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Pozwany może podnieść zarzut potrącenia niepóźniej niż przy wdaniu się w spór co do istoty sprawy albo w terminie dwóch tygodni od dnia, gdy jego wierzytelność stała się wymagalna."
+    },
+    "kpc_203_1_3": {
+      "akt": "DU/1964/296",
+      "tekst_jednolity": "Dz.U. 2026 poz. 468",
+      "adres": "https://api.sejm.gov.pl/eli/acts/DU/2026/468/text.pdf",
+      "zmiany": "Tekst jednolity zmieniony ustawami Dz.U. 2026 poz. 473, 830, 1003, 1046 i 1296; żadna z nich nie zmienia tej jednostki (przeszukano ich tekst 2026-12-04).",
+      "strona": 47,
+      "jednostka": "art. 203[1] § 3 zd. 1",
+      "sprawdzono": "2026-12-04",
+      "fragment": "Zarzut potrącenia może zostać podniesiony tylko w piśmie procesowym."
+    }
+  }
+}

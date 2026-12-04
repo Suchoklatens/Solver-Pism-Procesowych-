@@ -1,8 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { sprawdzPismo } from '../silnik/node.js';
+import { sprawdzPismo as sprawdzZBiblioteka } from '../silnik/node.js';
 import { waliduj } from '../silnik/walidacja.js';
+
+// Te testy dotyczą poziomu 1, więc sprawdzają rozbiór bez biblioteki podstaw prawnych.
+// Poziomy 2 i 3 na tych samych przykładach: test/poziom2.test.js i test/poziom3.test.js.
+const sprawdzPismo = (rozbior) => sprawdzZBiblioteka(rozbior, { biblioteka: null });
 
 const wczytaj = async (nazwa) => JSON.parse(await readFile(new URL(`../przyklady/${nazwa}.json`, import.meta.url), 'utf8'));
 const kody = (wynik) => wynik.usterki.map((u) => `${u.kod}:${u.wezly.join(',')}`).sort();
@@ -161,4 +165,127 @@ test('walidacja: nieistniejące odwołanie, powtórzony identyfikator i cykl', a
   assert.ok(waliduj(cykl).some((b) => b.kod === 'cykl'));
   const wynik = await sprawdzPismo(cykl);
   assert.equal(wynik.poprawny, false);
+});
+
+// ---------------------------------------------------------------- wniosek a zarzuty (apelacja)
+
+test('apelacja: wniosek o zmianę jest uzasadniony zarzutem oznaczonym jako uzasadniający zmianę', async () => {
+  const wynik = await sprawdzPismo(await wczytaj('apelacja'));
+  assert.ok(!kody(wynik).some((k) => k.startsWith('wniosek_bez_zarzutu')));
+});
+
+test('apelacja: wniosek o uchylenie i przekazanie bez zarzutu, który go uzasadnia, jest usterką', async () => {
+  const rozbior = zmien(await wczytaj('apelacja'), 'a-z1', { wniosek: 'uchylenie_i_przekazanie' });
+  const wynik = await sprawdzPismo(rozbior);
+  assert.ok(kody(wynik).includes('wniosek_bez_zarzutu:a-z1'));
+  const u = wynik.usterki.find((x) => x.kod === 'wniosek_bez_zarzutu');
+  assert.equal(u.poziom, 1);
+  assert.ok(u.zrodlo.some((z) => z.jednostka === 'art. 386 § 4' && z.fragment.includes('nierozpoznania przez sąd pierwszej instancji istoty sprawy')));
+  assert.deepEqual(wynik.stany, { 'a-z1': 'otwarte' });
+});
+
+test('apelacja: zarzut uzasadniający uchylenie musi wskazać sytuację z art. 386 § 2–4 KPC', async () => {
+  let rozbior = zmien(await wczytaj('apelacja'), 'a-z1', { wniosek: 'uchylenie_i_przekazanie' });
+  rozbior = zmien(rozbior, 'a-a1', { uzasadnia: ['uchylenie_i_przekazanie'] });
+  let wynik = await sprawdzPismo(rozbior);
+  assert.ok(!kody(wynik).includes('wniosek_bez_zarzutu:a-z1'));
+  assert.ok(kody(wynik).includes('uchylenie_bez_przeslanki:a-a1'));
+  // podstawa właściwa dla innego wniosku (art. 386 § 3) nie wystarcza
+  wynik = await sprawdzPismo(zmien(rozbior, 'a-a1', { podstawa_uchylenia: 'odrzucenie_pozwu' }));
+  assert.ok(kody(wynik).includes('uchylenie_bez_przeslanki:a-a1'));
+  wynik = await sprawdzPismo(zmien(rozbior, 'a-a1', { podstawa_uchylenia: 'nierozpoznanie_istoty_sprawy' }));
+  assert.ok(!kody(wynik).some((k) => k.startsWith('uchylenie_bez_przeslanki')));
+});
+
+test('apelacja: zarzut uzasadniający wniosek musi służyć żądaniu; chybiony zarzut go nie uzasadnia', async () => {
+  let rozbior = zmien(await wczytaj('apelacja'), 'a-a1', { uzasadnia: undefined });
+  rozbior = dodaj(
+    rozbior,
+    { id: 'w-t9', rodzaj: 'twierdzenie', dokument: 'wyrok', tresc: 'Strony prowadziły korespondencję mailową' },
+    { id: 'a-a9', rodzaj: 'atak', typ: 'zaprzeczenie', cel: 'w-t9', uzasadnia: ['zmiana'], tresc: 'Strony nie prowadziły korespondencji mailowej' },
+  );
+  const wynik = await sprawdzPismo(rozbior);
+  assert.ok(kody(wynik).includes('wniosek_bez_zarzutu:a-z1'));
+  assert.ok(kody(wynik).includes('chybiony:a-a9'));
+});
+
+test('wpływ uchybienia: brak_wplywu działa także przy zarzucie z nowymi polami', async () => {
+  let rozbior = zmien(await wczytaj('apelacja'), 'a-a1', { uzasadnia: ['uchylenie_i_przekazanie'], podstawa_uchylenia: 'postepowanie_dowodowe_w_calosci' });
+  rozbior = zmien(rozbior, 'a-z1', { wniosek: 'uchylenie_i_przekazanie' });
+  let wynik = await sprawdzPismo(rozbior);
+  assert.ok(kody(wynik).includes('brak_wplywu:a-a1'));
+  wynik = await sprawdzPismo(zmien(rozbior, 'a-a1', { wplyw_na_wynik: true }));
+  assert.ok(!kody(wynik).includes('brak_wplywu:a-a1'));
+});
+
+// ---------------------------------------------------------------- osoba zobowiązana
+
+test('pozew: żądanie dochodzone od osoby, którą wskazują reguła i twierdzenia, jest zgodne', async () => {
+  const wynik = await sprawdzPismo(await wczytaj('pozew'));
+  assert.ok(!kody(wynik).some((k) => k.startsWith('osoba_')));
+});
+
+test('pozew: żądanie od innej osoby niż zobowiązana z reguły jest usterką', async () => {
+  let rozbior = await wczytaj('pozew');
+  rozbior = { ...rozbior, osoby: [...rozbior.osoby, { id: 'inwestor', nazwa: 'Inwestor' }] };
+  const wynik = await sprawdzPismo(zmien(rozbior, 'p-z1', { od_kogo: ['inwestor'] }));
+  assert.ok(kody(wynik).includes('osoba_niezgodna:p-z1,p-r1'));
+  assert.ok(!kody(wynik).some((k) => k.startsWith('osoba_bez_podstawy')));
+  assert.equal(wynik.stany['p-z1'], 'otwarte');
+});
+
+test('pozew: twierdzenie wskazujące inną osobę zobowiązaną jest usterką', async () => {
+  let rozbior = await wczytaj('pozew');
+  rozbior = { ...rozbior, osoby: [...rozbior.osoby, { id: 'inwestor', nazwa: 'Inwestor' }] };
+  const wynik = await sprawdzPismo(zmien(rozbior, 'p-t1', { zobowiazany: ['inwestor'] }));
+  assert.ok(kody(wynik).includes('osoba_niezgodna:p-z1,p-t1'));
+});
+
+test('pozew: druga osoba w od_kogo bez podstawy odpowiedzialności', async () => {
+  let rozbior = await wczytaj('pozew');
+  rozbior = { ...rozbior, osoby: [...rozbior.osoby, { id: 'inwestor', nazwa: 'Inwestor' }] };
+  const wynik = await sprawdzPismo(zmien(rozbior, 'p-z1', { od_kogo: ['pozwany', 'inwestor'] }));
+  assert.ok(kody(wynik).includes('osoba_bez_podstawy:p-z1'));
+  assert.match(wynik.usterki.find((u) => u.kod === 'osoba_bez_podstawy').opis, /Inwestor/);
+});
+
+test('walidacja: od_kogo wskazujące osobę spoza listy osoby', async () => {
+  const bledy = waliduj(zmien(await wczytaj('pozew'), 'p-z1', { od_kogo: ['nikt'] }));
+  assert.ok(bledy.some((b) => b.kod === 'zle_odwolanie' && b.wezel === 'p-z1'));
+});
+
+// ---------------------------------------------------------------- odsetki a wymagalność
+
+test('pozew: odsetki od dnia po wymagalności każdego składnika są zgodne', async () => {
+  const wynik = await sprawdzPismo(await wczytaj('pozew'));
+  assert.ok(!kody(wynik).some((k) => k.startsWith('odsetki_')));
+});
+
+test('pozew: odsetki od dnia wcześniejszego niż wymagalność składnika są usterką', async () => {
+  const pozew = await wczytaj('pozew');
+  const z1 = pozew.wezly.find((w) => w.id === 'p-z1');
+  const skladniki = [{ ...z1.skladniki[0], odsetki_od: '2026-03-01' }, z1.skladniki[1]];
+  const wynik = await sprawdzPismo(zmien(pozew, 'p-z1', { skladniki }));
+  const u = wynik.usterki.filter((x) => x.kod === 'odsetki_przed_wymagalnoscia');
+  assert.equal(u.length, 1);
+  assert.match(u[0].opis, /Faktura nr 1.*2026-03-01.*2026-03-15/);
+  assert.match(u[0].poprawka, /2026-03-15/);
+  assert.equal(u[0].zrodlo[0].jednostka, 'art. 481 § 1');
+});
+
+test('odsetki od całego żądania porównywane z datą wymagalności z twierdzenia; ten sam dzień to uwaga', async () => {
+  let rozbior = zmien(await wczytaj('pozew'), 'p-z1', { skladniki: undefined, kwota: undefined, odsetki_od: '2026-04-01' });
+  let wynik = await sprawdzPismo(rozbior);
+  assert.ok(kody(wynik).includes('odsetki_przed_wymagalnoscia:p-z1,p-t4'));
+  wynik = await sprawdzPismo(zmien(rozbior, 'p-z1', { odsetki_od: '2026-04-30' }));
+  assert.ok(kody(wynik).includes('odsetki_od_dnia_wymagalnosci:p-z1,p-t4'));
+  assert.equal(wynik.usterki.find((u) => u.kod === 'odsetki_od_dnia_wymagalnosci').waga, 'uwaga');
+  // data wymagalności podana w żądaniu ma pierwszeństwo przed twierdzeniem
+  wynik = await sprawdzPismo(zmien(rozbior, 'p-z1', { odsetki_od: '2026-04-01', data_wymagalnosci: '2026-03-20' }));
+  assert.ok(!kody(wynik).some((k) => k.startsWith('odsetki_')));
+});
+
+test('walidacja: zła data jest błędem rozbioru', async () => {
+  const bledy = waliduj(zmien(await wczytaj('pozew'), 'p-z1', { odsetki_od: '2026-02-30' }));
+  assert.ok(bledy.some((b) => b.kod === 'zla_data'));
 });

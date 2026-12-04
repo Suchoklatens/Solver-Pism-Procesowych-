@@ -18,6 +18,28 @@
 %   ewentualne(Z1,Z2)      żądanie Z1 jest ewentualne wobec Z2
 %   wyklucza(T1,T2)        twierdzenia nie mogą być jednocześnie prawdziwe
 %   niezweryfikowana(R)    reguła sformalizowana z przepisu, jeszcze niezatwierdzona
+%   wniosek(Z,X)           żądanie Z jest wnioskiem środka zaskarżenia rodzaju X
+%   uzasadnia(A,X)         zarzut A uzasadnia wniosek rodzaju X
+%   podstawa_uchylenia(A,P) zarzut A wskazuje sytuację P z art. 386 § 2–4 KPC
+%   od_kogo(Z,O)           żądanie Z jest dochodzone od osoby O
+%   zobowiazany(N,O)       reguła albo twierdzenie N wskazuje O jako zobowiązanego
+%   uprzedza(T,X)          twierdzenie T uprzedza zarzut X z biblioteki
+%   oparcie_typ(O,Typ)     dowod, przyznanie, brak_zaprzeczenia, domniemanie, fakt_powszechnie_znany
+%
+% Predykaty uzupełniane przez poziom2.lp, gdy jest biblioteka podstaw prawnych:
+%   dowod_obciaza_przeciwnika(T)  twierdzenie T dotyczy faktu, którego dowód obciąża przeciwnika
+%   niepewny_wzorzec(W,Z)         żądanie Z sprawdzono wzorcem W, którego prawnik nie zatwierdził
+
+#defined dowod_obciaza_przeciwnika/1.
+#defined niepewny_wzorzec/2.
+#defined odpowiada/2.
+#defined oparcie_typ/2.
+#defined wniosek/2.
+#defined uzasadnia/2.
+#defined podstawa_uchylenia/2.
+#defined od_kogo/2.
+#defined zobowiazany/2.
+#defined uprzedza/2.
 
 % ---------------------------------------------------------------- rodzaje węzłów
 
@@ -89,10 +111,11 @@ wynika(Z,W) :- zadanie_pisma(Z), przeciw(Z,C), rozlozona(C), ma_atak(Z), swiat(W
 % ---------------------------------------------------------------- kontrola: kompletność
 
 uzyte(T) :- spelnia(T,_).
+uzyte(T) :- uprzedza(T,_).
 
 luka(zadanie_bez_podstawy,Z)  :- zadanie_pisma(Z), not regula_skutek(_,Z), not ma_atak(Z).
 luka(przeslanka_bez_faktu,P)  :- przeslanka(P), w_pismie(P), not spelnia(_,P), not regula_skutek(_,P).
-luka(fakt_bez_oparcia,T)      :- twierdzenie(T), w_pismie(T), uzyte(T), not wspiera(_,T).
+luka(fakt_bez_oparcia,T)      :- twierdzenie(T), w_pismie(T), uzyte(T), not wspiera(_,T), not dowod_obciaza_przeciwnika(T).
 luka(atak_bez_podstaw,A)      :- atak(A), w_pismie(A), not atak_typ(A,zaprzeczenie), not ma_podstawe(A).
 luka(cel_nierozlozony,Z)      :- zadanie_pisma(Z), przeciw(Z,C), not rozlozona(C).
 
@@ -104,6 +127,38 @@ nie_obala(Z,C,R) :- zadanie_pisma(Z), przeciw(Z,C), ma_atak(Z), regula_skutek(R,
 chybiony(A)      :- atak(A), w_pismie(A), not sluzy(A).
 sluzy(A)         :- atak(A), pod(A,Z), zadanie_pisma(Z).
 brak_wplywu(A)   :- bez_wplywu(A), w_pismie(A).
+
+% ---------------------------------------------------------------- kontrola: wniosek a zarzuty
+% Kontrola strukturalna: wniosek rodzaju X wymaga zarzutu, który służy żądaniu i jest oznaczony
+% jako uzasadniający X. Czy zarzut rzeczywiście mieści się w art. 386 KPC, ocenia sąd;
+% silnik sprawdza tylko, czy pismo wskazało jedną z sytuacji wymienionych w tym przepisie.
+
+dopuszcza(uchylenie_i_przekazanie,niewaznosc_postepowania).               % art. 386 § 2 KPC
+dopuszcza(uchylenie_i_przekazanie,nierozpoznanie_istoty_sprawy).          % art. 386 § 4 KPC
+dopuszcza(uchylenie_i_przekazanie,postepowanie_dowodowe_w_calosci).       % art. 386 § 4 KPC
+dopuszcza(uchylenie_i_odrzucenie_lub_umorzenie,odrzucenie_pozwu).         % art. 386 § 3 KPC
+dopuszcza(uchylenie_i_odrzucenie_lub_umorzenie,umorzenie_postepowania).   % art. 386 § 3 KPC
+wymaga_podstawy(X) :- dopuszcza(X,_).
+
+uzasadniony(Z,X) :- wniosek(Z,X), pod(A,Z), atak(A), w_pismie(A), uzasadnia(A,X).
+% żądanie bez żadnego zarzutu zgłasza już zadanie_bez_podstawy
+wniosek_bez_zarzutu(Z,X)    :- wniosek(Z,X), zadanie_pisma(Z), ma_atak(Z), not uzasadniony(Z,X).
+luka(wniosek_bez_zarzutu,Z) :- wniosek_bez_zarzutu(Z,_).
+
+ma_podstawe_uchylenia(A,X) :- uzasadnia(A,X), podstawa_uchylenia(A,P), dopuszcza(X,P).
+uchylenie_bez_przeslanki(A,X) :- uzasadnia(A,X), atak(A), w_pismie(A), wymaga_podstawy(X), not ma_podstawe_uchylenia(A,X).
+
+% ---------------------------------------------------------------- kontrola: zgodność żądania z uzasadnieniem co do osoby
+% Żądanie dochodzone od O, a reguły i twierdzenia pod nim wskazują zobowiązanych i żaden z nich to nie O.
+
+wskazuje_osobe(N)   :- zobowiazany(N,_).
+wskazanie_pod(Z,N)  :- zadanie_pisma(Z), od_kogo(Z,_), nizej(N,Z), w_pismie(N), wskazuje_osobe(N).
+wspolna_osoba(Z,N)  :- wskazanie_pod(Z,N), od_kogo(Z,O), zobowiazany(N,O).
+osoba_niezgodna(Z,N) :- wskazanie_pod(Z,N), not wspolna_osoba(Z,N).
+wskazana(Z,O)       :- od_kogo(Z,O), wskazanie_pod(Z,N), zobowiazany(N,O).
+osoba_bez_podstawy(Z,O) :- od_kogo(Z,O), wskazanie_pod(Z,_), not wskazana(Z,O), not osoba_niezgodna(Z,_).
+luka(osoba_niezgodna,Z) :- osoba_niezgodna(Z,_).
+luka(osoba_niezgodna,Z) :- osoba_bez_podstawy(Z,_).
 
 % ---------------------------------------------------------------- kontrola: spójność
 
@@ -124,7 +179,7 @@ sprzecznosc_z_aktami(T,T0) :- sprz(T,T0), w_pismie(T), z_akt(T0), uzyte(T).
 
 % ---------------------------------------------------------------- kontrola: zbędne elementy
 
-zbedny(T) :- twierdzenie(T), w_pismie(T), not spelnia(T,_).
+zbedny(T) :- twierdzenie(T), w_pismie(T), not spelnia(T,_), not uprzedza(T,_).
 zbedny(O) :- oparcie(O), w_pismie(O), not wspiera(O,_).
 zbedny(R) :- regula(R), w_pismie(R), not regula_skutek(R,_).
 
@@ -143,6 +198,8 @@ zalozenie(O,Z) :- ocena_dot(O,Z), zadanie_pisma(Z).
 krytyczne(O,Z) :- zalozenie(O,Z), wynika(Z,baza), not wynika(Z,bez(O)).
 
 niepewna_regula(R,Z) :- niezweryfikowana(R), zadanie_pisma(Z), nizej(R,Z).
+niepewne(Z) :- niepewna_regula(_,Z).
+niepewne(Z) :- niepewny_wzorzec(_,Z).
 
 luka_pod(Z) :- luka(_,Z), zadanie_pisma(Z).
 luka_pod(Z) :- luka(_,N), nizej(N,Z), zadanie_pisma(Z).
@@ -152,8 +209,8 @@ otwarte(Z) :- luka_pod(Z).
 
 stan(Z,otwarte)          :- otwarte(Z).
 stan(Z,zalezy_od_oceny)  :- zadanie_pisma(Z), not otwarte(Z), krytyczne(_,Z).
-stan(Z,niezweryfikowane) :- zadanie_pisma(Z), not otwarte(Z), not krytyczne(_,Z), niepewna_regula(_,Z).
-stan(Z,zamkniete)        :- zadanie_pisma(Z), not otwarte(Z), not krytyczne(_,Z), not niepewna_regula(_,Z).
+stan(Z,niezweryfikowane) :- zadanie_pisma(Z), not otwarte(Z), not krytyczne(_,Z), niepewne(Z).
+stan(Z,zamkniete)        :- zadanie_pisma(Z), not otwarte(Z), not krytyczne(_,Z), not niepewne(Z).
 
 % stan pojedynczych węzłów, dla widoku drzewa
 wezel_otwarty(N)   :- luka(_,N).
@@ -166,6 +223,10 @@ wezel_upada(N)     :- wezel(N,_,D), not pismo(D), not twierdzenie(N), not trzyma
 #show nie_obala/3.
 #show chybiony/1.
 #show brak_wplywu/1.
+#show wniosek_bez_zarzutu/2.
+#show uchylenie_bez_przeslanki/2.
+#show osoba_niezgodna/2.
+#show osoba_bez_podstawy/2.
 #show sprzecznosc/2.
 #show sprzecznosc_z_aktami/2.
 #show zbedny/1.

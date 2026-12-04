@@ -1,0 +1,17 @@
+{
+  "wersja": "0.1",
+  "podstawy": [
+    {
+      "id": "wynagrodzenie_roboty_budowlane",
+      "plik": "wynagrodzenie-roboty-budowlane.json",
+      "nazwa": "Roszczenie wykonawcy o wynagrodzenie z umowy o roboty budowlane",
+      "status": "niezweryfikowana"
+    },
+    {
+      "id": "zaplata_z_umowy",
+      "plik": "zaplata-z-umowy.json",
+      "nazwa": "Roszczenie o zapłatę świadczenia pieniężnego z umowy (ogólne)",
+      "status": "niezweryfikowana"
+    }
+  ]
+}
