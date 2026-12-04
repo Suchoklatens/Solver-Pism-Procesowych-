@@ -25,6 +25,7 @@ export function fakty(rozbior) {
         for (const p of lista(w.przeslanki)) f('regula_przeslanka', q(w.id), q(p));
         if (w.status === 'niezweryfikowana') f('niezweryfikowana', q(w.id));
         for (const o of lista(w.zobowiazany)) f('zobowiazany', q(w.id), q(o));
+        if (w.rola === 'dopuszczalnosc') f('dopuszczalnosc', q(w.id));
         break;
       case 'przeslanka':
         for (const p of lista(w.odpowiada)) f('odpowiada', q(w.id), q(p));
@@ -34,10 +35,13 @@ export function fakty(rozbior) {
         for (const t of lista(w.wyklucza)) f('wyklucza', q(w.id), q(t));
         for (const o of lista(w.zobowiazany)) f('zobowiazany', q(w.id), q(o));
         for (const x of lista(w.uprzedza)) f('uprzedza', q(w.id), q(x));
+        if (w.powtarza !== undefined) f('powtarza', q(w.id), q(w.powtarza));
+        if (w.zmienia !== undefined) f('zmienia', q(w.id), q(w.zmienia));
         break;
       case 'oparcie':
         for (const t of lista(w.wspiera)) f('wspiera', q(w.id), q(t));
         f('oparcie_typ', q(w.id), w.typ);
+        for (const d of lista(w.wskazuje)) f('wskazuje', q(w.id), q(d));
         break;
       case 'atak':
         f('atak_cel', q(w.id), q(w.cel));
@@ -51,6 +55,7 @@ export function fakty(rozbior) {
         break;
       case 'odeslanie':
         f('odeslanie_cel', q(w.id), q(w.cel));
+        if (w.typ !== undefined) f('odeslanie_typ', q(w.id), w.typ);
         break;
       default:
         break;

@@ -1,0 +1,467 @@
+{
+ "wersja": 1,
+ "strony": {
+  "moja": {
+   "nazwa": "Powód (podwykonawca)",
+   "rola": "powod"
+  },
+  "przeciwnik": {
+   "nazwa": "Pozwany (generalny wykonawca)",
+   "rola": "pozwany"
+  }
+ },
+ "pisma": [
+  {
+   "id": "p1",
+   "strona": "moja",
+   "typ": "pozew",
+   "data": "2026-09-01",
+   "kolejnosc": 1
+  },
+  {
+   "id": "p2",
+   "strona": "przeciwnik",
+   "typ": "odpowiedz_na_pozew",
+   "data": "2026-10-15",
+   "kolejnosc": 2
+  },
+  {
+   "id": "p3",
+   "strona": "moja",
+   "typ": "replika",
+   "data": "2026-11-20",
+   "kolejnosc": 3
+  }
+ ],
+ "wezly": [
+  {
+   "id": "p1__z1",
+   "rodzaj": "zadanie",
+   "tresc": "Zasądzenie od pozwanego 90 000 zł wynagrodzenia",
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__r1",
+   "rodzaj": "regula",
+   "tresc": "Wykonawcy należy się wynagrodzenie za wykonane roboty",
+   "przeslanki": [
+    "p1__p1",
+    "p1__p2",
+    "p1__p3",
+    "p1__p4"
+   ],
+   "skutek": "p1__z1",
+   "status": "z_pisma",
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__p1",
+   "rodzaj": "przeslanka",
+   "tresc": "Strony łączyła umowa o roboty budowlane",
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__p2",
+   "rodzaj": "przeslanka",
+   "tresc": "Powód wykonał roboty",
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__p3",
+   "rodzaj": "przeslanka",
+   "tresc": "Termin zapłaty upłynął",
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__p4",
+   "rodzaj": "przeslanka",
+   "tresc": "Wynagrodzenie umówiono w określonej wysokości",
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__t1",
+   "rodzaj": "twierdzenie",
+   "tresc": "Strony zawarły umowę podwykonawczą",
+   "spelnia": [
+    "p1__p1"
+   ],
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__o1",
+   "rodzaj": "oparcie",
+   "typ": "dowod",
+   "tresc": "Umowa podwykonawcza",
+   "wspiera": [
+    "p1__t1"
+   ],
+   "wskazuje": [
+    "d1"
+   ],
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__t2",
+   "rodzaj": "twierdzenie",
+   "tresc": "Powód wykonał roboty w całości",
+   "spelnia": [
+    "p1__p2"
+   ],
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__o2",
+   "rodzaj": "oparcie",
+   "typ": "dowod",
+   "tresc": "Protokół odbioru",
+   "wspiera": [
+    "p1__t2"
+   ],
+   "wskazuje": [
+    "d2"
+   ],
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__t3",
+   "rodzaj": "twierdzenie",
+   "tresc": "Termin płatności faktury upłynął 31 lipca 2026 r.",
+   "spelnia": [
+    "p1__p3"
+   ],
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__t4",
+   "rodzaj": "twierdzenie",
+   "tresc": "Roboty wykonano bez wad",
+   "spelnia": [
+    "p1__p2"
+   ],
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p1__t5",
+   "rodzaj": "twierdzenie",
+   "tresc": "Powód ma siedzibę w Krakowie",
+   "pismo": "p1",
+   "strona": "moja"
+  },
+  {
+   "id": "p2__z1",
+   "rodzaj": "zadanie",
+   "tresc": "Oddalenie powództwa",
+   "przeciw": "p1__z1",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__x1",
+   "rodzaj": "odeslanie",
+   "typ": "przyznanie",
+   "cel": "p1__t1",
+   "tresc": "Pozwany przyznaje zawarcie umowy",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a1",
+   "rodzaj": "atak",
+   "typ": "zaprzeczenie",
+   "cel": "p1__t2",
+   "tresc": "Pozwany zaprzecza, by roboty wykonano w całości",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a2",
+   "rodzaj": "atak",
+   "typ": "zaprzeczenie",
+   "cel": "p1__t3",
+   "tresc": "Pozwany zaprzecza, by termin płatności upłynął",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a3",
+   "rodzaj": "atak",
+   "typ": "zarzut",
+   "cel": "p1__p2",
+   "tresc": "Pozwany potrąca karę umowną za opóźnienie",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__t5",
+   "rodzaj": "twierdzenie",
+   "tresc": "Powód opóźnił się z oddaniem robót o 30 dni",
+   "spelnia": [
+    "p2__a3"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__o5",
+   "rodzaj": "oparcie",
+   "typ": "dowod",
+   "tresc": "Dziennik budowy",
+   "wspiera": [
+    "p2__t5"
+   ],
+   "wskazuje": [
+    "d9"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a4",
+   "rodzaj": "atak",
+   "typ": "zarzut",
+   "cel": "p1__p2",
+   "tresc": "Roboty mają wady obniżające wynagrodzenie",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__t6",
+   "rodzaj": "twierdzenie",
+   "tresc": "Nawierzchnia ma spękania",
+   "spelnia": [
+    "p2__a4"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a5",
+   "rodzaj": "atak",
+   "typ": "zarzut",
+   "cel": "p1__p3",
+   "tresc": "Roszczenie jest przedwczesne",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a6",
+   "rodzaj": "atak",
+   "typ": "zarzut",
+   "cel": "p1__t5",
+   "tresc": "Powód nie ma siedziby w Krakowie",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__t7",
+   "rodzaj": "twierdzenie",
+   "tresc": "Powód przeniósł siedzibę do Wrocławia",
+   "spelnia": [
+    "p2__a6"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__o7",
+   "rodzaj": "oparcie",
+   "typ": "dowod",
+   "tresc": "Odpis z KRS",
+   "wspiera": [
+    "p2__t7"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a7",
+   "rodzaj": "atak",
+   "typ": "zarzut",
+   "cel": "p1__z1",
+   "tresc": "Pozwany potrąca karę za brak dokumentacji powykonawczej",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__t8",
+   "rodzaj": "twierdzenie",
+   "tresc": "Powód nie przekazał dokumentacji powykonawczej",
+   "spelnia": [
+    "p2__a7"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__o8",
+   "rodzaj": "oparcie",
+   "typ": "dowod",
+   "tresc": "Pismo pozwanego z wezwaniem do przekazania dokumentacji",
+   "wspiera": [
+    "p2__t8"
+   ],
+   "wskazuje": [
+    "d3"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__t9",
+   "rodzaj": "twierdzenie",
+   "tresc": "Strony nie zawarły umowy na piśmie",
+   "wyklucza": [
+    "fakt__sf1"
+   ],
+   "spelnia": [
+    "p2__a7"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p3__t1",
+   "rodzaj": "twierdzenie",
+   "tresc": "Roboty wykonano w całości, co potwierdza protokół odbioru",
+   "powtarza": "p1__t2",
+   "pismo": "p3",
+   "strona": "moja"
+  },
+  {
+   "id": "p3__o1",
+   "rodzaj": "oparcie",
+   "typ": "dowod",
+   "tresc": "Protokół odbioru",
+   "wspiera": [
+    "p3__t1"
+   ],
+   "wskazuje": [
+    "d2"
+   ],
+   "pismo": "p3",
+   "strona": "moja"
+  },
+  {
+   "id": "p3__a1",
+   "rodzaj": "atak",
+   "typ": "zaprzeczenie",
+   "cel": "p2__t5",
+   "tresc": "Powód nie opóźnił się z oddaniem robót",
+   "pismo": "p3",
+   "strona": "moja"
+  },
+  {
+   "id": "p3__a2",
+   "rodzaj": "atak",
+   "typ": "zaprzeczenie",
+   "cel": "p2__t6",
+   "tresc": "Nawierzchnia nie ma spękań",
+   "pismo": "p3",
+   "strona": "moja"
+  },
+  {
+   "id": "p3__t2",
+   "rodzaj": "twierdzenie",
+   "tresc": "Termin płatności faktury upłynął 31 sierpnia 2026 r.",
+   "spelnia": [
+    "p1__p3"
+   ],
+   "wyklucza": [
+    "p1__t3",
+    "fakt__sf3"
+   ],
+   "pismo": "p3",
+   "strona": "moja"
+  },
+  {
+   "id": "p3__t3",
+   "rodzaj": "twierdzenie",
+   "tresc": "Drobne wady usunięto przed odbiorem",
+   "zmienia": "p1__t4",
+   "spelnia": [
+    "p1__p2"
+   ],
+   "pismo": "p3",
+   "strona": "moja"
+  }
+ ],
+ "fakty": [
+  {
+   "id": "fakt__sf1",
+   "tresc": "Strony zawarły pisemną umowę podwykonawczą 1 marca 2026 r.",
+   "data": "2026-03-01",
+   "status": "bezsporny",
+   "dokumenty": [
+    "d1"
+   ]
+  },
+  {
+   "id": "fakt__sf2",
+   "tresc": "Roboty odebrano protokołem z 30 czerwca 2026 r.",
+   "data": "2026-06-30",
+   "status": "z_dokumentu",
+   "dokumenty": [
+    "d2"
+   ]
+  },
+  {
+   "id": "fakt__sf3",
+   "tresc": "Faktura nr 1 ma termin płatności 31 lipca 2026 r.",
+   "data": "2026-07-31",
+   "status": "z_dokumentu",
+   "dokumenty": [
+    "d2"
+   ]
+  },
+  {
+   "id": "fakt__sf4",
+   "tresc": "Pozwany zgłosił wady pismem z 10 lipca 2026 r.",
+   "data": "2026-07-10",
+   "status": "sporny",
+   "dokumenty": []
+  },
+  {
+   "id": "fakt__sf5",
+   "tresc": "Wynagrodzenie umówiono ryczałtowo na 90 000 zł.",
+   "data": null,
+   "status": "z_dokumentu",
+   "dokumenty": [
+    "d1"
+   ]
+  }
+ ],
+ "dokumenty": [
+  {
+   "id": "d1",
+   "rola": "wlasne",
+   "tytul": "Umowa podwykonawcza",
+   "zlozyl": "moja"
+  },
+  {
+   "id": "d2",
+   "rola": "wlasne",
+   "tytul": "Protokół odbioru",
+   "zlozyl": "moja"
+  },
+  {
+   "id": "d3",
+   "rola": "przeciwnik",
+   "tytul": "Wezwanie do przekazania dokumentacji",
+   "zlozyl": "przeciwnik"
+  }
+ ],
+ "osoby": [],
+ "pominiete": []
+}

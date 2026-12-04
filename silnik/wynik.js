@@ -24,7 +24,7 @@ const WAGI = { usterka: 0, ostrzezenie: 1, uwaga: 2 };
 /** Poziom projektu, z którego pochodzi usterka o danym kodzie (docs/projekt.md, „Trzy poziomy”). */
 export const POZIOMY = {
   zadanie_bez_podstawy: 1, przeslanka_bez_faktu: 1, fakt_bez_oparcia: 1, atak_bez_podstaw: 1, cel_nierozlozony: 1,
-  nie_obala: 1, chybiony: 1, brak_wplywu: 1, sprzecznosc: 1, sprzecznosc_z_aktami: 1, zbedny: 1, niezaprzeczone: 1,
+  nie_obala: 1, nie_odpiera: 1, warunek_niespelniony: 1, chybiony: 1, brak_wplywu: 1, sprzecznosc: 1, sprzecznosc_z_aktami: 1, zbedny: 1, niezaprzeczone: 1,
   niepewna_regula: 1, kwota_niezgodna: 1, odsetki_przed_wymagalnoscia: 1, odsetki_od_dnia_wymagalnosci: 1,
   wniosek_bez_zarzutu: 1, uchylenie_bez_przeslanki: 1, osoba_niezgodna: 1, osoba_bez_podstawy: 1,
   przeslanka_pominieta: 2, przeslanka_spoza_wzorca: 2, wzorzec_nieznany: 2, niepewny_wzorzec: 2,
@@ -96,6 +96,18 @@ export function zbudujWynik(rozbior, atomy, { biblioteka = null } = {}) {
         const [z, c, r] = arg;
         dodaj('usterka', 'nie_obala', [z, c, r], `Żądanie ${t(z)} nie wynika z zarzutów. ${t(c)} nadal wynika z podstawy ${t(r)}, której pismo nie podważa.`,
           `Dodaj zarzut przeciw podstawie ${t(r)} (albo przeciw jej przesłance lub faktowi, na którym stoi) albo zmień wniosek tak, by odpowiadał zarzutom, które pismo podnosi.`);
+        break;
+      }
+      case 'nie_odpiera': {
+        const [z, c, a] = arg;
+        dodaj('usterka', 'nie_odpiera', [z, c, a], `Żądanie ${t(z)} nie wynika: ${t(c)} nadal się trzyma, bo pismo nie odpiera zarzutu ${t(a)}.`,
+          `Odpowiedz na zarzut ${t(a)}: zaprzecz faktom, na których stoi, wskaż dowód przeciwny albo podnieś kontrzarzut.`);
+        break;
+      }
+      case 'warunek_niespelniony': {
+        const [z, r] = arg;
+        dodaj('usterka', 'warunek_niespelniony', [z, r], `Warunek dopuszczalności ${t(r)} żądania ${t(z)} nie jest spełniony, więc żądanie nie wynika, nawet jeśli zarzuty są skuteczne.`,
+          `Uzupełnij przesłanki warunku ${t(r)} (twierdzenia o faktach z dowodami) albo sprawdź, czy żądanie jest dopuszczalne.`);
         break;
       }
       case 'chybiony':
@@ -216,6 +228,15 @@ export function zbudujWynik(rozbior, atomy, { biblioteka = null } = {}) {
           { zrodlo: zrodla('kc_6') });
         break;
 
+      case 'krytyczny_dowod': {
+        const [a, z] = arg;
+        const cel = wezly.get(a)?.cel;
+        zalozenia.set(`${a}|${z}`, {
+          ocena: a, zadanie: z, rozstrzyga: true,
+          opis: `Ocena dowodów: twierdzenie ${t(cel)} ma dowód, a ${t(a)} mu zaprzecza. Od tego, czy sąd da wiarę dowodom, zależy, czy żądanie wynika.`,
+        });
+        break;
+      }
       case 'zalozenie':
       case 'krytyczne': {
         const klucz = arg.join('|');
@@ -249,7 +270,7 @@ export function zbudujWynik(rozbior, atomy, { biblioteka = null } = {}) {
     usterki,
     zalozenia: [...zalozenia.values()].map((z) => ({
       ...z,
-      opis: `${t(z.ocena)}${z.rozstrzyga ? ' Od tej oceny zależy, czy żądanie wynika.' : ''}`,
+      opis: z.opis ?? `${t(z.ocena)}${z.rozstrzyga ? ' Od tej oceny zależy, czy żądanie wynika.' : ''}`,
     })),
     stanyWezlow,
   };
