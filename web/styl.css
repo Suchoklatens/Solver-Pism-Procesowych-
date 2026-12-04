@@ -44,8 +44,10 @@
   --czcionka-kodu: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* motyw: automatycznie według systemu albo wybrany ręcznie (atrybut data-motyw na <html>, web/motyw.js) */
+:root[data-motyw="jasny"] { color-scheme: light; }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-motyw="jasny"]) {
     --tlo: #151112;
     --glebokie: #110d0e;
     --karta: #1d1819;
@@ -76,6 +78,38 @@
     --cien: 0 1px 2px rgba(0, 0, 0, .4);
     --cien-arkusza: 0 1px 2px rgba(0, 0, 0, .5);
   }
+}
+:root[data-motyw="ciemny"] {
+  color-scheme: dark;
+  --tlo: #151112;
+  --glebokie: #110d0e;
+  --karta: #1d1819;
+  --karta-2: #1a1516;
+  --wypukle: #2a2022;
+  --arkusz: #201a1b;
+  --tekst: #f1e9e8;
+  --cichy: #b5a6a6;
+  --wyciszony: #958788;
+  --linia: rgba(241, 233, 232, .09);
+  --linia-mocna: rgba(241, 233, 232, .18);
+  --akcent: #f0959a;
+  --akcent-tlo: rgba(240, 149, 154, .10);
+  --na-akcencie: #2a0b0e;
+  --tusz: #c4343c;
+  --na-tuszu: #ffffff;
+  --margines: #e0656c;
+  --fokus: #f0959a;
+  --usterka: #ff8f86;
+  --usterka-tlo: rgba(240, 138, 126, .10);
+  --ostrzezenie: #e6b45c;
+  --ostrzezenie-tlo: rgba(230, 180, 92, .11);
+  --uwaga: #a8b3c4;
+  --uwaga-tlo: rgba(168, 179, 196, .10);
+  --dobrze: #82c494;
+  --dobrze-tlo: rgba(130, 196, 148, .10);
+  --znak: rgba(230, 180, 92, .25);
+  --cien: 0 1px 2px rgba(0, 0, 0, .4);
+  --cien-arkusza: 0 1px 2px rgba(0, 0, 0, .5);
 }
 
 * { box-sizing: border-box; }
@@ -506,6 +540,16 @@ p.stan { margin: 4px 0; }
 .techniczne { margin-top: 12px; }
 .uwagi-wiecej > summary { min-height: 44px; font-weight: 400; font-size: 13px; color: var(--cichy); }
 .uwagi-wiecej > p { margin: 0 0 4px; }
+/* przełącznik jasny/ciemny w pasku */
+.przelacznik-motywu {
+  margin-left: auto; flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid rgba(255, 255, 255, .35); border-radius: var(--promien-maly); background: transparent; color: #fff; cursor: pointer;
+}
+.przelacznik-motywu:hover { background: rgba(255, 255, 255, .12); }
+.przelacznik-motywu svg { width: 20px; height: 20px; }
+.przelacznik-motywu .ikona-ksiezyc { display: none; }
+:root[data-efektywny="ciemny"] .przelacznik-motywu .ikona-slonce { display: none; }
+:root[data-efektywny="ciemny"] .przelacznik-motywu .ikona-ksiezyc { display: block; }
 .techniczne > summary { color: var(--cichy); font-weight: 400; font-size: 14px; }
 
 /* ---------------------------------------------------------------- zatwierdzanie */
@@ -906,7 +950,8 @@ body[data-widok="runda"] main { max-width: 84rem; }
 
 /* ---------------------------------------------------------------- czerwono-biały, prawniczy */
 :root { --karmazyn: #9b1c22; --karmazyn-ciemny: #7a141a; }
-@media (prefers-color-scheme: dark) { :root { --karmazyn: #6e1419; --karmazyn-ciemny: #520e12; } }
+@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) { --karmazyn: #6e1419; --karmazyn-ciemny: #520e12; } }
+:root[data-motyw="ciemny"] { --karmazyn: #6e1419; --karmazyn-ciemny: #520e12; }
 
 /* nagłówek: karmazynowy pas z białym znakiem, jak okładka akt */
 .naglowek { background: var(--karmazyn); border-bottom: 0; color: #fff; backdrop-filter: none; }

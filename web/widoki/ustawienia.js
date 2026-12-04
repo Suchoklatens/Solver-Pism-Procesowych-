@@ -2,6 +2,7 @@
 import { $, el, komunikat } from '../dom.js';
 import { A } from '../kontekst.js';
 import { MODULY, dostawcy, dostawcaZUstawien, czyLokalny } from '../moduly.js';
+import { czytajMotyw, ustawMotyw } from '../motyw.js';
 import { zapiszUstawienia, usunUstawienia, czytajUstawienia, adresBezpieczny } from '../stan.js';
 
 export function render() {
@@ -16,6 +17,7 @@ export function render() {
   $('nazwa-modelu').value = u.model;
   $('nazwa-modelu').placeholder = d.model ? `puste: ${d.model}` : 'puste: domyślny model dostawcy';
   $('max-prob').value = String(u.maxProb ?? 3);
+  $('motyw').value = czytajMotyw();
   pokazDostawce();
   renderModuly();
 }
@@ -87,6 +89,8 @@ export function podlacz() {
     render();
   });
   $('usun-dane').addEventListener('click', () => A.nowaSprawa?.());
+  $('motyw').addEventListener('change', (e) => ustawMotyw(e.target.value));
+  document.addEventListener('motyw', (e) => { $('motyw').value = e.detail; });
 }
 
 function renderModuly() {

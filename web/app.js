@@ -1,5 +1,6 @@
 // Solverito: aplikacja w przeglądarce, bez serwera. Ten plik składa kroki, nawigację, zapis sprawy
 // i service worker. Wiedza o modułach (także tych, których jeszcze nie ma) jest w web/moduly.js.
+import { zastosujMotyw, przelacz } from './motyw.js';
 import { $, el, przycisk, skroc } from './dom.js';
 import { A } from './kontekst.js';
 import { wczytajSprawe, zapiszSprawe, usunSprawe, zalozSprawe, widokBiezacego, czytajUstawienia, bladZapisu } from './stan.js';
@@ -259,6 +260,8 @@ async function start() {
 
   for (const k of Object.values(KROKI)) k.widok.podlacz?.();
   $('nowa-sprawa-menu').addEventListener('click', () => A.nowaSprawa());
+  zastosujMotyw();
+  $('przelacznik-motywu').addEventListener('click', przelacz);
   $('wiecej').addEventListener('click', () => {
     const otwarte = $('menu-wiecej').classList.toggle('otwarte');
     $('wiecej').setAttribute('aria-expanded', String(otwarte));
