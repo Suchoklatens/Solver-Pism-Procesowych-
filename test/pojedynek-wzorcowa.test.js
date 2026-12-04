@@ -173,12 +173,14 @@ for (const nazwa of SPRAWY) {
     const ajv = new Ajv2020({ allErrors: true, strict: false });
     addFormats(ajv);
     const schemat = await json('../schemat/pismo.schema.json');
-    const maNowePola = Boolean(schemat.$defs.twierdzenie.properties.powtarza && schemat.$defs.twierdzenie.properties.zmienia);
-    if (!maNowePola) t.diagnostic('Schemat pisma nie ma jeszcze pól twierdzenie.powtarza i twierdzenie.zmienia (agent 3); przed sprawdzeniem pola są usuwane.');
+    // pola z silnika pojedynku: z kontraktu (powtarza, zmienia) i spoza niego (oparcie.wskazuje, regula.rola)
+    const NOWE = { twierdzenie: ['powtarza', 'zmienia'], oparcie: ['wskazuje'], regula: ['rola'] };
+    const brakujace = Object.entries(NOWE).flatMap(([r, pola]) => pola.filter((x) => !schemat.$defs[r].properties[x]).map((x) => `${r}.${x}`));
+    if (brakujace.length) t.diagnostic(`Schemat pisma nie ma jeszcze pól ${brakujace.join(', ')} (silnik pojedynku, agent 3); przed sprawdzeniem są usuwane.`);
     const sprawdz = ajv.compile(schemat);
     for (const p of sprawa.pisma) {
       const r = structuredClone(p.rozbior);
-      if (!maNowePola) for (const w of r.wezly) { delete w.powtarza; delete w.zmienia; }
+      for (const w of r.wezly) for (const x of NOWE[w.rodzaj] ?? []) if (brakujace.includes(`${w.rodzaj}.${x}`)) delete w[x];
       assert.equal(sprawdz(r), true, `${p.id}: ${JSON.stringify(sprawdz.errors, null, 2)}`);
     }
   });
@@ -246,8 +248,12 @@ test('wzorcowa: każda wada wpisana celowo ma usterkę wymaganą w oczekiwaniach
     'atak_bez_podstaw:p2__a4', // zarzut bez podstawy
     'sprzecznosc_z_wlasnym_pismem:p3__t2,p1__t3', // sprzeczność z własnym wcześniejszym pismem
     'sprzecznosc_z_dokumentem:p2__t1,fakt__sf8', // twierdzenie sprzeczne z dokumentem
-    'zarzut_bez_odpowiedzi:p2__a3', 'zmiana_stanowiska_bez_wyjasnienia:p3__t3,p1__t5', 'dowod_spoza_akt:p2__o6', 'dowod_spoza_akt:p3__o3', 'zaprzeczone_bez_dowodu:p2__t3',
+    'zarzut_bez_odpowiedzi:p2__a3', 'zmiana_stanowiska_bez_wyjasnienia:p3__t3,p1__t5', 'dowod_spoza_akt:p2__o6', 'dowod_spoza_akt:p3__o3',
   ]) assert.ok(wymagane.includes(k), `brak w oczekiwaniach: ${k}`);
+  // zaprzeczone bez dowodu: moment zgłoszenia nie jest ustalony w kontrakcie, więc usterka opcjonalna, a punkt do odpowiedzi wymagany
+  const p3 = oczekiwania.rundy[2];
+  assert.ok(p3.usterki.opcjonalne.some((u) => u.kod === 'zaprzeczone_bez_dowodu' && u.wezly.includes('p2__t3')));
+  assert.ok(p3.perspektywy.przeciwnik.doOdpowiedzi.some((d) => d.wezly.includes('p2__t3')));
   const p2 = oczekiwania.rundy[1].perspektywy.moja;
   assert.deepEqual(p2.odpowiedzi.filter((o) => o.stan === 'przemilczane').map((o) => o.wezel), ['p1__t6', 'p1__t7']);
   assert.equal(p2.zarzuty.find((z) => z.wezel === 'p2__a4').stan, 'bez_podstawy');

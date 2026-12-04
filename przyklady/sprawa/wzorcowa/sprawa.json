@@ -404,6 +404,9 @@
               "t1",
               "t2"
             ],
+            "wskazuje": [
+              "d1"
+            ],
             "fragment": {
               "od": 729,
               "do": 766,
@@ -430,6 +433,9 @@
             "tresc": "Pismo powoda z 10 kwietnia 2026 r.",
             "wspiera": [
               "t3"
+            ],
+            "wskazuje": [
+              "d3"
             ],
             "fragment": {
               "od": 1171,
@@ -458,6 +464,9 @@
             "tresc": "Protokół odbioru końcowego z 14 kwietnia 2026 r.",
             "wspiera": [
               "t4"
+            ],
+            "wskazuje": [
+              "d2"
             ],
             "fragment": {
               "od": 1342,
@@ -513,6 +522,9 @@
             "wspiera": [
               "t6"
             ],
+            "wskazuje": [
+              "d3"
+            ],
             "fragment": {
               "od": 1833,
               "do": 1910,
@@ -540,6 +552,9 @@
             "tresc": "Umowa podwykonawcza nr 7/2026 (§ 5)",
             "wspiera": [
               "t7"
+            ],
+            "wskazuje": [
+              "d1"
             ],
             "fragment": {
               "od": 2026,
@@ -672,6 +687,9 @@
             "wspiera": [
               "t1"
             ],
+            "wskazuje": [
+              "d2"
+            ],
             "fragment": {
               "od": 572,
               "do": 632,
@@ -710,6 +728,9 @@
             "tresc": "Umowa podwykonawcza nr 7/2026",
             "wspiera": [
               "t2"
+            ],
+            "wskazuje": [
+              "d1"
             ],
             "fragment": {
               "od": 813,
@@ -840,6 +861,9 @@
               "t4",
               "t5"
             ],
+            "wskazuje": [
+              "d1"
+            ],
             "fragment": {
               "od": 1264,
               "do": 1313,
@@ -866,6 +890,9 @@
             "tresc": "Oświadczenie o potrąceniu z 15 czerwca 2026 r. z potwierdzeniem nadania",
             "wspiera": [
               "t6"
+            ],
+            "wskazuje": [
+              "oswiadczenie-o-potraceniu"
             ],
             "fragment": {
               "od": 1719,
@@ -987,6 +1014,9 @@
             "wspiera": [
               "t1"
             ],
+            "wskazuje": [
+              "d2"
+            ],
             "fragment": {
               "od": 496,
               "do": 567,
@@ -1043,6 +1073,9 @@
             "tresc": "Wiadomość e-mail kierownika budowy z 3 marca 2026 r.",
             "wspiera": [
               "t3"
+            ],
+            "wskazuje": [
+              "email-z-3-marca"
             ],
             "fragment": {
               "od": 872,

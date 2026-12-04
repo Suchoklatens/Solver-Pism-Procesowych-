@@ -83,7 +83,7 @@ export function porownajRunde(raport, runda, { aliasy = {}, slowaZakazane = [] }
       sprawdz: (ocz, otrz) => {
         stan('stanSporu')(ocz, otrz);
         if ('poprzedni' in ocz && (otrz.poprzedni ?? null) !== ocz.poprzedni) miekkie.push(`${p} ${s}.stanSporu ${ocz.zadanie}: poprzedni ${cyt(otrz.poprzedni)}, oczekiwano ${cyt(ocz.poprzedni)}`);
-        if ('zmiana' in ocz && Boolean(otrz.zmiana) !== ocz.zmiana) miekkie.push(`${p} ${s}.stanSporu ${ocz.zadanie}: zmiana ${cyt(String(Boolean(otrz.zmiana)))}, oczekiwano ${cyt(String(ocz.zmiana))}`);
+        if ('zmiana' in ocz && (otrz.zmiana ?? null) !== ocz.zmiana) miekkie.push(`${p} ${s}.stanSporu ${ocz.zadanie}: zmiana ${cyt(otrz.zmiana)}, oczekiwano ${cyt(ocz.zmiana)}`);
       },
     });
     for (const w of lista(e.wady)) {
@@ -137,7 +137,7 @@ export function raportZOczekiwan(runda, { aliasy = {} } = {}) {
     odpowiedzi: lista(e.odpowiedzi).map((x) => ({ wezel: x.wezel, tresc: '', pismo: x.wezel.split('__')[0], stan: x.stan, przez: x.przez ?? [] })),
     zarzuty: lista(e.zarzuty).map((x) => ({ wezel: x.wezel, tresc: '', pismo: x.wezel.split('__')[0], cel: x.cel, stan: x.stan, uzasadnienie: '' })),
     wady: lista(e.wady).map((w) => ({ kod: kodSilnika(w.kod, aliasy), wezly: w.wezly, opis: '', poprawka: 'uzupełnij' })),
-    stanSporu: lista(e.stanSporu).map((x) => ({ zadanie: x.zadanie, tresc: '', stan: x.stan, poprzedni: x.poprzedni, zmiana: x.zmiana ?? false, dlaczego: '' })),
+    stanSporu: lista(e.stanSporu).map((x) => ({ zadanie: x.zadanie, tresc: '', stan: x.stan, poprzedni: x.poprzedni, zmiana: x.zmiana ?? null, dlaczego: '' })),
     doOdpowiedzi: lista(e.doOdpowiedzi).map((d) => ({ opis: '', poprawka: 'uzupełnij', waga: 'uwaga', wezly: d.wezly })),
   });
   return {
