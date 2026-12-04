@@ -985,18 +985,18 @@ body[data-widok="runda"] main { max-width: 84rem; }
 }
 .nawigacja .glowne { border-top: 2px solid var(--karmazyn); }
 @media (min-width: 760px) { .nawigacja .glowne { border-top: 0; } }
-/* tło poza stroną (pod paskiem stanu iPhone'a i przy przeciągnięciu): u góry karmazyn jak nagłówek,
-   u dołu kolor dolnego paska; iOS barwi pasek stanu od tła strony, a nie od meta theme-color */
-/* Pas pod paskiem stanu iPhone'a: przyklejony (position: fixed), jednolity kolor nagłówka. Tak samo jak w S-ucham
-   (body::before), gdzie górna krawędź nie jest przymglona. */
+/* Pas pod paskiem stanu iPhone'a: kolor tła strony, nie karmazyn — tak jak w S-ucham (body::before z var(--bg)).
+   iOS 26 kładzie na górną krawędź własną mgłę (scroll edge effect) w kolorze tła systemu; strona nie może jej
+   wyłączyć. Na karmazynie wychodziła różowa mgła, na tle strony jej nie widać. Karmazynowy nagłówek zaczyna się
+   pod paskiem stanu. */
 body::before {
   content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
-  background: var(--karmazyn); z-index: 45; pointer-events: none;
+  background: var(--tlo); z-index: 45; pointer-events: none;
 }
 @media print { body::before { display: none; } }
-/* Safari na iOS 26 barwi górną krawędź od JEDNOLITEGO koloru tła (background-color), gradientu nie bierze pod uwagę */
-html { background-color: var(--karmazyn); background-image: linear-gradient(var(--karmazyn) 50%, var(--karta) 50%); }
-@media (min-width: 760px) { html { background-image: linear-gradient(var(--karmazyn) 50%, var(--tlo) 50%); } }
+/* tło poza stroną (przy przeciągnięciu): u góry tło strony, u dołu kolor dolnego paska; iOS bierze jednolity background-color */
+html { background-color: var(--tlo); background-image: linear-gradient(var(--tlo) 50%, var(--karta) 50%); }
+@media (min-width: 760px) { html { background-image: none; } }
 
 /* zakładki i wybrane przełączniki w karmazynie */
 .zakladka[aria-selected="true"] { border-bottom-color: var(--akcent); color: var(--akcent); }

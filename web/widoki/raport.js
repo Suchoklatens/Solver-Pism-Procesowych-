@@ -139,7 +139,7 @@ export function zbierzRaport(s) {
 }
 
 export function doMarkdown(sekcje) {
-  const linie = ['# Raport Solverito', ''];
+  const linie = ['# Raport §olver', ''];
   for (const s of sekcje) {
     if (s.tytul) linie.push(`## ${s.tytul}`, '');
     let poprzedni = null;
@@ -158,7 +158,7 @@ export function doMarkdown(sekcje) {
 function doDom(sekcje) {
   const k = el('article', 'raport-dokument');
   k.id = 'raport-dokument';
-  k.append(el('h2', null, 'Raport Solverito'));
+  k.append(el('h2', null, 'Raport §olver'));
   for (const s of sekcje) {
     if (s.tytul) k.append(el('h3', null, s.tytul));
     let ul = null;

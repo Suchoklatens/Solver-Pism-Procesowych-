@@ -631,7 +631,7 @@ def test_model(przegladarka, url, okno, nazwa_okna):
     with page.expect_download() as pobranie:
         page.click('#pobierz-raport')
     md = Path(pobranie.value.path()).read_text(encoding='utf-8')
-    sprawdz(md.startswith('# Raport Solverito') and 'nie poradą prawną' in md, 'raport Markdown z zastrzeżeniem')
+    sprawdz(md.startswith('# Raport §olver') and 'nie poradą prawną' in md, 'raport Markdown z zastrzeżeniem')
     sprawdz('## Reguły niezweryfikowane z przepisem' in md and '## Założenia' in md and '## Kontrola formalna' in md and '## Solver kontra sam model' in md, 'raport: reguły niezweryfikowane, założenia, kontrola formalna, porównanie z modelem')
     sprawdz('  Propozycja poprawki: ' in md and 'model językowy (tekst po anonimizacji)' in md, 'raport: propozycje poprawek i źródło rozbioru')
     zrzut(page, f'{nazwa_okna}-raport', caly=True)
@@ -1125,7 +1125,7 @@ def test_pwa(przegladarka, url):
         const ikony = await Promise.all(m.icons.map(async (i) => ({ ...i, status: (await fetch(new URL(i.src, href))).status })));
         return { ...m, ikony };
     }''')
-    sprawdz(manifest['name'] == 'Solverito' and manifest['lang'] == 'pl' and manifest['display'] == 'standalone', 'manifest: nazwa, język, tryb samodzielny')
+    sprawdz(manifest['name'] == '§olver' and manifest['lang'] == 'pl' and manifest['display'] == 'standalone', 'manifest: nazwa, język, tryb samodzielny')
     sprawdz(manifest['start_url'] == './' and manifest['scope'] == './', 'manifest: ścieżki względne')
     sprawdz(all(i['status'] == 200 for i in manifest['ikony']), 'manifest: wszystkie ikony się ładują')
     sprawdz(any(i.get('purpose') == 'maskable' for i in manifest['ikony']) and any(i['sizes'] == '512x512' for i in manifest['ikony']), 'manifest: ikona maskowalna i 512 px')

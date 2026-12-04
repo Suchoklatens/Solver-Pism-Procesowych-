@@ -24,7 +24,7 @@ export function zastosujMotyw(m = czytajMotyw()) {
   html.dataset.efektywny = e;
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
     meta.removeAttribute('media');
-    meta.content = e === 'ciemny' ? '#6e1419' : '#9b1c22';
+    meta.content = e === 'ciemny' ? '#151112' : '#fbf9f8'; // kolor tła strony, jak w S-ucham
   }
   const b = document.getElementById('przelacznik-motywu');
   if (b) {
