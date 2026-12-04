@@ -1,0 +1,1114 @@
+{
+  "wersja": 3,
+  "id": "sprawa-wzorcowa",
+  "nazwa": "Sprawa wzorcowa: podwykonawca przeciw generalnemu wykonawcy o zapłatę wynagrodzenia (zmyślona)",
+  "utworzono": "2026-12-04T00:00:00.000Z",
+  "zmieniono": "2026-12-04T00:00:00.000Z",
+  "strony": {
+    "moja": {
+      "nazwa": "Podwykonawca sp. z o.o.",
+      "rola": "powod"
+    },
+    "przeciwnik": {
+      "nazwa": "Generalny Wykonawca S.A.",
+      "rola": "pozwany"
+    }
+  },
+  "stanFaktyczny": {
+    "tekst": "",
+    "dokumenty": [
+      {
+        "id": "d1",
+        "rola": "zalacznik",
+        "tytul": "Umowa podwykonawcza nr 7/2026 z 2 lutego 2026 r. (wyciąg)",
+        "tekst": "UMOWA PODWYKONAWCZA nr 7/2026\n\nzawarta w dniu 2 lutego 2026 r. pomiędzy Generalny Wykonawca S.A. (dalej: Wykonawca) a Podwykonawca sp. z o.o. (dalej: Podwykonawca).\n\n§ 1. Przedmiot umowy\n1. Wykonawca zleca, a Podwykonawca przyjmuje do wykonania roboty budowlane polegające na wykonaniu kanalizacji deszczowej wraz z przykanalikami na odcinku od km 0+000 do km 1+200 w ramach zadania „Przebudowa drogi gminnej w Przykładowie”.\n2. Zakres robót określa przedmiar stanowiący załącznik nr 1 do umowy.\n\n§ 2. Termin\nPodwykonawca wykona roboty w terminie do dnia 31 marca 2026 r.\n\n§ 3. Wynagrodzenie\n1. Za wykonanie przedmiotu umowy strony ustalają wynagrodzenie ryczałtowe w kwocie 90 000 zł brutto.\n2. Roboty dodatkowe, nieobjęte przedmiarem, Podwykonawca wykona wyłącznie na podstawie pisemnego zlecenia Wykonawcy; wynagrodzenie za nie strony ustalą w protokole konieczności.\n\n§ 4. Odbiór\nOdbiór końcowy następuje protokołem podpisanym przez obie strony w ciągu 7 dni od zgłoszenia zakończenia robót.\n\n§ 5. Płatność\nWynagrodzenie zostanie zapłacone na podstawie faktury końcowej wystawionej po podpisaniu protokołu odbioru końcowego, w terminie 30 dni od dnia jej doręczenia Wykonawcy.\n\n§ 6. Kary umowne\nPodwykonawca zapłaci Wykonawcy karę umowną za zwłokę w zakończeniu robót w wysokości 0,2% wynagrodzenia ryczałtowego za każdy dzień zwłoki.\n\n§ 7. Postanowienia końcowe\nZmiany umowy wymagają formy pisemnej pod rygorem nieważności.\n\n(podpisy stron)\n",
+        "data": "2026-02-02",
+        "zlozyl": "moja"
+      },
+      {
+        "id": "d2",
+        "rola": "zalacznik",
+        "tytul": "Protokół odbioru końcowego z 14 kwietnia 2026 r.",
+        "tekst": "PROTOKÓŁ ODBIORU KOŃCOWEGO ROBÓT\n\nsporządzony w dniu 14 kwietnia 2026 r. na budowie „Przebudowa drogi gminnej w Przykładowie”.\nUmowa: umowa podwykonawcza nr 7/2026 z dnia 2 lutego 2026 r.\nKomisja: kierownik budowy (za Wykonawcę), kierownik robót (za Podwykonawcę).\n\n1. Podwykonawca zgłosił zakończenie robót pismem z dnia 10 kwietnia 2026 r.\n2. Komisja stwierdza, że roboty objęte umową wykonano zgodnie z umową i zasadami wiedzy technicznej.\n3. Roboty odebrano bez zastrzeżeń.\nUwagi: brak.\n\n(podpisy członków komisji)\n",
+        "data": "2026-04-14",
+        "zlozyl": "moja"
+      },
+      {
+        "id": "d3",
+        "rola": "zalacznik",
+        "tytul": "Korespondencja stron (kwiecień–czerwiec 2026 r.)",
+        "tekst": "KORESPONDENCJA STRON (wydruki)\n\n1. Pismo Podwykonawcy z dnia 10 kwietnia 2026 r. do Wykonawcy:\n„Zgłaszamy zakończenie robót objętych umową nr 7/2026 i wnosimy o wyznaczenie terminu odbioru końcowego.”\n\n2. Pismo Podwykonawcy z dnia 17 kwietnia 2026 r. do Wykonawcy:\n„W załączeniu przesyłamy fakturę końcową nr 14/2026 na kwotę 90 000 zł oraz fakturę nr 15/2026 na kwotę 12 000 zł za roboty dodatkowe przy przełożeniu kolizji wodociągowej.”\nNa piśmie pieczęć Wykonawcy: „Wpłynęło 20.04.2026”.\n\n3. Wezwanie do zapłaty z dnia 1 czerwca 2026 r.:\n„Wzywamy do zapłaty kwoty 102 000 zł w terminie 7 dni od otrzymania wezwania.”\n\n4. Odpowiedź Wykonawcy z dnia 8 czerwca 2026 r.:\n„Faktura nr 14/2026 zostanie zapłacona po otrzymaniu środków od Inwestora. Faktury nr 15/2026 nie akceptujemy, ponieważ nie zlecaliśmy robót dodatkowych.”\n",
+        "data": "2026-06-08",
+        "zlozyl": "moja"
+      }
+    ],
+    "fakty": [
+      {
+        "id": "sf1",
+        "tresc": "Strony zawarły 2 lutego 2026 r. umowę podwykonawczą nr 7/2026.",
+        "data": "2026-02-02",
+        "status": "bezsporny",
+        "dokumenty": [
+          "d1"
+        ],
+        "fragment": {
+          "dokument": "d1",
+          "od": 31,
+          "do": 163,
+          "cytat": "zawarta w dniu 2 lutego 2026 r. pomiędzy Generalny Wykonawca S.A. (dalej: Wykonawca) a Podwykonawca sp. z o.o. (dalej: Podwykonawca)"
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf2",
+        "tresc": "Termin wykonania robót: do 31 marca 2026 r.",
+        "data": "2026-03-31",
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d1"
+        ],
+        "fragment": {
+          "dokument": "d1",
+          "od": 509,
+          "do": 571,
+          "cytat": "Podwykonawca wykona roboty w terminie do dnia 31 marca 2026 r."
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf3",
+        "tresc": "Wynagrodzenie ryczałtowe wynosi 90 000 zł brutto.",
+        "data": null,
+        "status": "bezsporny",
+        "dokumenty": [
+          "d1"
+        ],
+        "fragment": {
+          "dokument": "d1",
+          "od": 625,
+          "do": 691,
+          "cytat": "strony ustalają wynagrodzenie ryczałtowe w kwocie 90 000 zł brutto"
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf4",
+        "tresc": "Roboty dodatkowe Podwykonawca wykonuje wyłącznie na podstawie pisemnego zlecenia Wykonawcy.",
+        "data": null,
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d1"
+        ],
+        "fragment": {
+          "dokument": "d1",
+          "od": 696,
+          "do": 808,
+          "cytat": "Roboty dodatkowe, nieobjęte przedmiarem, Podwykonawca wykona wyłącznie na podstawie pisemnego zlecenia Wykonawcy"
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf5",
+        "tresc": "Wynagrodzenie jest płatne w 30 dni od doręczenia faktury końcowej wystawionej po odbiorze końcowym.",
+        "data": null,
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d1"
+        ],
+        "fragment": {
+          "dokument": "d1",
+          "od": 1011,
+          "do": 1180,
+          "cytat": "Wynagrodzenie zostanie zapłacone na podstawie faktury końcowej wystawionej po podpisaniu protokołu odbioru końcowego, w terminie 30 dni od dnia jej doręczenia Wykonawcy."
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf6",
+        "tresc": "Umowa przewiduje karę umowną 0,2% wynagrodzenia ryczałtowego za każdy dzień zwłoki w zakończeniu robót.",
+        "data": null,
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d1"
+        ],
+        "fragment": {
+          "dokument": "d1",
+          "od": 1230,
+          "do": 1337,
+          "cytat": "karę umowną za zwłokę w zakończeniu robót w wysokości 0,2% wynagrodzenia ryczałtowego za każdy dzień zwłoki"
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf7",
+        "tresc": "Podwykonawca zgłosił zakończenie robót 10 kwietnia 2026 r.",
+        "data": "2026-04-10",
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d3",
+          "d2"
+        ],
+        "fragment": {
+          "dokument": "d3",
+          "od": 96,
+          "do": 199,
+          "cytat": "Zgłaszamy zakończenie robót objętych umową nr 7/2026 i wnosimy o wyznaczenie terminu odbioru końcowego."
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf8",
+        "tresc": "Roboty odebrano 14 kwietnia 2026 r. bez zastrzeżeń.",
+        "data": "2026-04-14",
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d2"
+        ],
+        "fragment": {
+          "dokument": "d2",
+          "od": 446,
+          "do": 477,
+          "cytat": "Roboty odebrano bez zastrzeżeń."
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf9",
+        "tresc": "Faktury nr 14/2026 (90 000 zł) i nr 15/2026 (12 000 zł) wpłynęły do Wykonawcy 20 kwietnia 2026 r.",
+        "data": "2026-04-20",
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d3"
+        ],
+        "fragment": {
+          "dokument": "d3",
+          "od": 439,
+          "do": 490,
+          "cytat": "Na piśmie pieczęć Wykonawcy: „Wpłynęło 20.04.2026”."
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf10",
+        "tresc": "Podwykonawca wezwał 1 czerwca 2026 r. do zapłaty 102 000 zł w 7 dni.",
+        "data": "2026-06-01",
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d3"
+        ],
+        "fragment": {
+          "dokument": "d3",
+          "od": 542,
+          "do": 618,
+          "cytat": "Wzywamy do zapłaty kwoty 102 000 zł w terminie 7 dni od otrzymania wezwania."
+        },
+        "zrodlo": "model",
+        "zatwierdzony": false
+      },
+      {
+        "id": "sf11",
+        "tresc": "Wykonawca odpisał 8 czerwca 2026 r., że zapłaci fakturę nr 14/2026 po otrzymaniu środków od Inwestora, a faktury nr 15/2026 nie akceptuje, bo nie zlecał robót dodatkowych.",
+        "data": "2026-06-08",
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d3"
+        ],
+        "fragment": {
+          "dokument": "d3",
+          "od": 671,
+          "do": 823,
+          "cytat": "Faktura nr 14/2026 zostanie zapłacona po otrzymaniu środków od Inwestora. Faktury nr 15/2026 nie akceptujemy, ponieważ nie zlecaliśmy robót dodatkowych."
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      }
+    ]
+  },
+  "pisma": [
+    {
+      "id": "p1",
+      "strona": "moja",
+      "typ": "pozew",
+      "data": "2026-07-15",
+      "tekst": "Sąd Rejonowy w Przykładowie\nWydział Gospodarczy\n\nPowód: Podwykonawca sp. z o.o.\nPozwany: Generalny Wykonawca S.A.\nWartość przedmiotu sporu: 102 000 zł\n\nPOZEW O ZAPŁATĘ\n\nDziałając w imieniu powoda, wnoszę o:\n1. zasądzenie od pozwanego na rzecz powoda kwoty 102 000 zł wraz z odsetkami ustawowymi za opóźnienie w transakcjach handlowych od dnia 21 maja 2026 r. do dnia zapłaty;\n2. zasądzenie od pozwanego na rzecz powoda kosztów procesu.\n\nUZASADNIENIE\n\n1. Strony zawarły w dniu 2 lutego 2026 r. umowę podwykonawczą nr 7/2026, na podstawie której powód zobowiązał się wykonać kanalizację deszczową na odcinku drogi gminnej w Przykładowie. Pozwany zobowiązał się zapłacić powodowi wynagrodzenie ryczałtowe w kwocie 90 000 zł brutto.\nDowód: umowa podwykonawcza nr 7/2026.\n\n2. Zgodnie z art. 647 k.c. przez umowę o roboty budowlane wykonawca zobowiązuje się do oddania przewidzianego w umowie obiektu, a inwestor zobowiązuje się do odebrania obiektu i zapłaty umówionego wynagrodzenia. Umowa stron jest umową o roboty budowlane, a pozwany ma w niej wobec powoda pozycję inwestora.\n\n3. Powód zakończył roboty w dniu 10 kwietnia 2026 r. i tego samego dnia zgłosił je do odbioru.\nDowód: pismo powoda z dnia 10 kwietnia 2026 r.\n\n4. W dniu 14 kwietnia 2026 r. strony podpisały protokół odbioru końcowego, w którym pozwany odebrał roboty bez zastrzeżeń.\nDowód: protokół odbioru końcowego z dnia 14 kwietnia 2026 r.\n\n5. W toku robót kierownik budowy pozwanego polecił ustnie powodowi przełożenie kolizji wodociągowej, nieobjętej przedmiarem. Powód wykonał te roboty dodatkowe, a ich wartość wynosi 12 000 zł.\nDowód: zeznania świadka – kierownika robót powoda.\n\n6. Powód wystawił fakturę końcową nr 14/2026 na kwotę 90 000 zł oraz fakturę nr 15/2026 na kwotę 12 000 zł za roboty dodatkowe. Pozwany otrzymał obie faktury w dniu 20 kwietnia 2026 r.\nDowód: pismo przewodnie powoda z dnia 17 kwietnia 2026 r. z pieczęcią wpływu.\n\n7. Zgodnie z § 5 umowy termin zapłaty wynosił 30 dni od doręczenia faktury, a więc upłynął w dniu 20 maja 2026 r.\nDowód: umowa podwykonawcza nr 7/2026 (§ 5).\n\n8. Pozwany nie zapłacił wynagrodzenia, mimo wezwania do zapłaty z dnia 1 czerwca 2026 r.\n\nWobec powyższego wnoszę jak na wstępie.\n\n(podpis pełnomocnika powoda)\n\nZałączniki: umowa podwykonawcza nr 7/2026, protokół odbioru końcowego z dnia 14 kwietnia 2026 r., korespondencja stron.\n",
+      "rozbior": {
+        "wersja": "0.1",
+        "pismo": {
+          "id": "p1",
+          "typ": "pozew",
+          "procedura": "cywilna",
+          "schematy": [
+            "roszczenie"
+          ],
+          "tytul": "Pozew o zapłatę wynagrodzenia za roboty budowlane",
+          "data_wniesienia": "2026-07-15"
+        },
+        "osoby": [
+          {
+            "id": "powod",
+            "nazwa": "Podwykonawca sp. z o.o.",
+            "rola": "powod"
+          },
+          {
+            "id": "pozwany",
+            "nazwa": "Generalny Wykonawca S.A.",
+            "rola": "pozwany"
+          }
+        ],
+        "wezly": [
+          {
+            "id": "z1",
+            "rodzaj": "zadanie",
+            "tresc": "Zasądzenie od pozwanego 102 000 zł z odsetkami ustawowymi za opóźnienie w transakcjach handlowych od 21 maja 2026 r.",
+            "kwota": 102000,
+            "od_kogo": [
+              "pozwany"
+            ],
+            "skladniki": [
+              {
+                "opis": "Reszta wynagrodzenia ryczałtowego (faktura nr 14/2026)",
+                "kwota": 90000
+              },
+              {
+                "opis": "Roboty dodatkowe (faktura nr 15/2026)",
+                "kwota": 12000
+              }
+            ],
+            "data_wymagalnosci": "2026-05-20",
+            "odsetki_od": "2026-05-21",
+            "fragment": {
+              "od": 210,
+              "do": 374,
+              "cytat": "zasądzenie od pozwanego na rzecz powoda kwoty 102 000 zł wraz z odsetkami ustawowymi za opóźnienie w transakcjach handlowych od dnia 21 maja 2026 r. do dnia zapłaty"
+            }
+          },
+          {
+            "id": "r1",
+            "rodzaj": "regula",
+            "tresc": "Wykonawca robót budowlanych może żądać od inwestora zapłaty umówionego wynagrodzenia za oddany obiekt.",
+            "status": "z_pisma",
+            "wzorzec": "wynagrodzenie_roboty_budowlane",
+            "zrodlo": {
+              "akt": "DU/1964/93",
+              "jednostka": "art. 647"
+            },
+            "zobowiazany": [
+              "pozwany"
+            ],
+            "przeslanki": [
+              "pr1",
+              "pr2",
+              "pr3",
+              "pr4"
+            ],
+            "skutek": "z1",
+            "fragment": {
+              "od": 771,
+              "do": 979,
+              "cytat": "Zgodnie z art. 647 k.c. przez umowę o roboty budowlane wykonawca zobowiązuje się do oddania przewidzianego w umowie obiektu, a inwestor zobowiązuje się do odebrania obiektu i zapłaty umówionego wynagrodzenia."
+            }
+          },
+          {
+            "id": "pr1",
+            "rodzaj": "przeslanka",
+            "tresc": "Strony łączy umowa o roboty budowlane.",
+            "odpowiada": [
+              "umowa"
+            ],
+            "fragment": {
+              "od": 980,
+              "do": 1021,
+              "cytat": "Umowa stron jest umową o roboty budowlane"
+            }
+          },
+          {
+            "id": "pr2",
+            "rodzaj": "przeslanka",
+            "tresc": "Wykonawca wykonał roboty i oddał obiekt.",
+            "odpowiada": [
+              "wykonanie"
+            ],
+            "fragment": {
+              "od": 826,
+              "do": 894,
+              "cytat": "wykonawca zobowiązuje się do oddania przewidzianego w umowie obiektu"
+            }
+          },
+          {
+            "id": "pr3",
+            "rodzaj": "przeslanka",
+            "tresc": "Wysokość umówionego wynagrodzenia.",
+            "odpowiada": [
+              "wysokosc"
+            ],
+            "fragment": {
+              "od": 946,
+              "do": 978,
+              "cytat": "zapłaty umówionego wynagrodzenia"
+            }
+          },
+          {
+            "id": "pr4",
+            "rodzaj": "przeslanka",
+            "tresc": "Termin zapłaty upłynął.",
+            "odpowiada": [
+              "wymagalnosc"
+            ],
+            "fragment": {
+              "od": 1935,
+              "do": 1986,
+              "cytat": "termin zapłaty wynosił 30 dni od doręczenia faktury"
+            }
+          },
+          {
+            "id": "t1",
+            "rodzaj": "twierdzenie",
+            "tresc": "Strony zawarły 2 lutego 2026 r. umowę podwykonawczą nr 7/2026.",
+            "spelnia": [
+              "pr1"
+            ],
+            "fragment": {
+              "od": 454,
+              "do": 522,
+              "cytat": "Strony zawarły w dniu 2 lutego 2026 r. umowę podwykonawczą nr 7/2026"
+            }
+          },
+          {
+            "id": "t2",
+            "rodzaj": "twierdzenie",
+            "tresc": "Wynagrodzenie ryczałtowe wynosi 90 000 zł brutto.",
+            "spelnia": [
+              "pr3"
+            ],
+            "fragment": {
+              "od": 636,
+              "do": 728,
+              "cytat": "Pozwany zobowiązał się zapłacić powodowi wynagrodzenie ryczałtowe w kwocie 90 000 zł brutto."
+            }
+          },
+          {
+            "id": "o1",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Umowa podwykonawcza nr 7/2026",
+            "wspiera": [
+              "t1",
+              "t2"
+            ],
+            "fragment": {
+              "od": 729,
+              "do": 766,
+              "cytat": "Dowód: umowa podwykonawcza nr 7/2026."
+            }
+          },
+          {
+            "id": "t3",
+            "rodzaj": "twierdzenie",
+            "tresc": "Powód zakończył roboty 10 kwietnia 2026 r. i tego dnia zgłosił je do odbioru.",
+            "spelnia": [
+              "pr2"
+            ],
+            "fragment": {
+              "od": 1079,
+              "do": 1170,
+              "cytat": "Powód zakończył roboty w dniu 10 kwietnia 2026 r. i tego samego dnia zgłosił je do odbioru."
+            }
+          },
+          {
+            "id": "o3",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Pismo powoda z 10 kwietnia 2026 r.",
+            "wspiera": [
+              "t3"
+            ],
+            "fragment": {
+              "od": 1171,
+              "do": 1217,
+              "cytat": "Dowód: pismo powoda z dnia 10 kwietnia 2026 r."
+            }
+          },
+          {
+            "id": "t4",
+            "rodzaj": "twierdzenie",
+            "tresc": "Pozwany odebrał roboty bez zastrzeżeń protokołem z 14 kwietnia 2026 r.",
+            "spelnia": [
+              "pr2"
+            ],
+            "data_oddania": "2026-04-14",
+            "fragment": {
+              "od": 1222,
+              "do": 1341,
+              "cytat": "W dniu 14 kwietnia 2026 r. strony podpisały protokół odbioru końcowego, w którym pozwany odebrał roboty bez zastrzeżeń."
+            }
+          },
+          {
+            "id": "o4",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Protokół odbioru końcowego z 14 kwietnia 2026 r.",
+            "wspiera": [
+              "t4"
+            ],
+            "fragment": {
+              "od": 1342,
+              "do": 1402,
+              "cytat": "Dowód: protokół odbioru końcowego z dnia 14 kwietnia 2026 r."
+            }
+          },
+          {
+            "id": "t5",
+            "rodzaj": "twierdzenie",
+            "tresc": "Kierownik budowy pozwanego polecił ustnie roboty dodatkowe (przełożenie kolizji wodociągowej); powód je wykonał, wartość 12 000 zł.",
+            "spelnia": [
+              "pr3"
+            ],
+            "fragment": {
+              "od": 1407,
+              "do": 1595,
+              "cytat": "W toku robót kierownik budowy pozwanego polecił ustnie powodowi przełożenie kolizji wodociągowej, nieobjętej przedmiarem. Powód wykonał te roboty dodatkowe, a ich wartość wynosi 12 000 zł."
+            }
+          },
+          {
+            "id": "o5",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Zeznania świadka – kierownika robót powoda",
+            "wspiera": [
+              "t5"
+            ],
+            "fragment": {
+              "od": 1596,
+              "do": 1646,
+              "cytat": "Dowód: zeznania świadka – kierownika robót powoda."
+            }
+          },
+          {
+            "id": "t6",
+            "rodzaj": "twierdzenie",
+            "tresc": "Pozwany otrzymał faktury nr 14/2026 (90 000 zł) i nr 15/2026 (12 000 zł) 20 kwietnia 2026 r.",
+            "spelnia": [
+              "pr4"
+            ],
+            "fragment": {
+              "od": 1651,
+              "do": 1832,
+              "cytat": "Powód wystawił fakturę końcową nr 14/2026 na kwotę 90 000 zł oraz fakturę nr 15/2026 na kwotę 12 000 zł za roboty dodatkowe. Pozwany otrzymał obie faktury w dniu 20 kwietnia 2026 r."
+            }
+          },
+          {
+            "id": "o6",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Pismo przewodnie powoda z 17 kwietnia 2026 r. z pieczęcią wpływu",
+            "wspiera": [
+              "t6"
+            ],
+            "fragment": {
+              "od": 1833,
+              "do": 1910,
+              "cytat": "Dowód: pismo przewodnie powoda z dnia 17 kwietnia 2026 r. z pieczęcią wpływu."
+            }
+          },
+          {
+            "id": "t7",
+            "rodzaj": "twierdzenie",
+            "tresc": "Termin zapłaty (30 dni od doręczenia faktury) upłynął 20 maja 2026 r.",
+            "spelnia": [
+              "pr4"
+            ],
+            "data_wymagalnosci": "2026-05-20",
+            "fragment": {
+              "od": 1915,
+              "do": 2025,
+              "cytat": "Zgodnie z § 5 umowy termin zapłaty wynosił 30 dni od doręczenia faktury, a więc upłynął w dniu 20 maja 2026 r."
+            }
+          },
+          {
+            "id": "o7",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Umowa podwykonawcza nr 7/2026 (§ 5)",
+            "wspiera": [
+              "t7"
+            ],
+            "fragment": {
+              "od": 2026,
+              "do": 2069,
+              "cytat": "Dowód: umowa podwykonawcza nr 7/2026 (§ 5)."
+            }
+          }
+        ]
+      },
+      "zatwierdzenia": {
+        "z1": true,
+        "r1": true,
+        "pr1": true,
+        "pr2": true,
+        "pr3": true,
+        "pr4": true,
+        "t1": true,
+        "t2": true,
+        "o1": true,
+        "t3": true,
+        "o3": true,
+        "t4": true,
+        "o4": true,
+        "t5": true,
+        "o5": true,
+        "t6": true,
+        "o6": true,
+        "t7": true,
+        "o7": true
+      }
+    },
+    {
+      "id": "p2",
+      "strona": "przeciwnik",
+      "typ": "odpowiedz_na_pozew",
+      "data": "2026-09-10",
+      "tekst": "Sąd Rejonowy w Przykładowie\nWydział Gospodarczy\n\nPowód: Podwykonawca sp. z o.o.\nPozwany: Generalny Wykonawca S.A.\n\nODPOWIEDŹ NA POZEW\n\nDziałając w imieniu pozwanego, wnoszę o:\n1. oddalenie powództwa w całości;\n2. zasądzenie od powoda na rzecz pozwanego kosztów procesu.\n\nUZASADNIENIE\n\n1. Pozwany przyznaje, że strony zawarły umowę podwykonawczą nr 7/2026 i że wynagrodzenie ryczałtowe wynosiło 90 000 zł brutto.\n\n2. Pozwany zaprzecza, aby odebrał roboty bez zastrzeżeń. Protokół odbioru końcowego podpisano z zastrzeżeniem, że powód usunie usterki studzienek rewizyjnych.\nDowód: protokół odbioru końcowego z dnia 14 kwietnia 2026 r.\n\n3. Pozwany zaprzecza, aby zlecał powodowi jakiekolwiek roboty dodatkowe. Zgodnie z § 3 ust. 2 umowy roboty dodatkowe mogły być wykonane wyłącznie na podstawie pisemnego zlecenia.\nDowód: umowa podwykonawcza nr 7/2026.\nPozwany nie wystawił powodowi pisemnego zlecenia robót dodatkowych.\n\n4. Jak przyznaje sam powód, zakończył on roboty dopiero w dniu 10 kwietnia 2026 r. Umowny termin zakończenia robót upłynął 31 marca 2026 r., wobec czego powód pozostawał w zwłoce przez 10 dni. Zgodnie z § 6 umowy za każdy dzień zwłoki należy się kara umowna w wysokości 0,2% wynagrodzenia ryczałtowego, czyli 180 zł dziennie, łącznie 1 800 zł.\nDowód: umowa podwykonawcza nr 7/2026 (§ 2 i § 6).\nZgodnie z art. 483 § 1 k.c. można zastrzec w umowie, że naprawienie szkody wynikłej z niewykonania lub nienależytego wykonania zobowiązania niepieniężnego nastąpi przez zapłatę określonej sumy (kara umowna), a w myśl art. 498 § 1 k.c. wierzytelności wzajemne można potrącić. Pismem z dnia 15 czerwca 2026 r. pozwany potrącił karę umowną w kwocie 1 800 zł z wierzytelnością powoda o zapłatę wynagrodzenia.\nDowód: oświadczenie o potrąceniu z dnia 15 czerwca 2026 r. wraz z potwierdzeniem nadania.\n\n5. Niezależnie od powyższego roboty powoda są wadliwe, co uzasadnia obniżenie wynagrodzenia.\n\nZ tych względów wnoszę jak na wstępie.\n\n(podpis pełnomocnika pozwanego)\n",
+      "rozbior": {
+        "wersja": "0.1",
+        "pismo": {
+          "id": "p2",
+          "typ": "odpowiedz_na_pozew",
+          "procedura": "cywilna",
+          "schematy": [
+            "obrona"
+          ],
+          "tytul": "Odpowiedź na pozew"
+        },
+        "osoby": [
+          {
+            "id": "powod",
+            "nazwa": "Podwykonawca sp. z o.o.",
+            "rola": "powod"
+          },
+          {
+            "id": "pozwany",
+            "nazwa": "Generalny Wykonawca S.A.",
+            "rola": "pozwany"
+          }
+        ],
+        "wezly": [
+          {
+            "id": "z1",
+            "rodzaj": "zadanie",
+            "tresc": "Oddalenie powództwa w całości.",
+            "przeciw": "p1__z1",
+            "fragment": {
+              "od": 179,
+              "do": 208,
+              "cytat": "oddalenie powództwa w całości"
+            }
+          },
+          {
+            "id": "x1",
+            "rodzaj": "odeslanie",
+            "typ": "przyznanie",
+            "cel": "p1__t1",
+            "tresc": "Pozwany przyznaje zawarcie umowy podwykonawczej nr 7/2026.",
+            "fragment": {
+              "od": 288,
+              "do": 354,
+              "cytat": "Pozwany przyznaje, że strony zawarły umowę podwykonawczą nr 7/2026"
+            }
+          },
+          {
+            "id": "x2",
+            "rodzaj": "odeslanie",
+            "typ": "przyznanie",
+            "cel": "p1__t2",
+            "tresc": "Pozwany przyznaje wysokość wynagrodzenia ryczałtowego (90 000 zł).",
+            "fragment": {
+              "od": 360,
+              "do": 410,
+              "cytat": "wynagrodzenie ryczałtowe wynosiło 90 000 zł brutto"
+            }
+          },
+          {
+            "id": "a1",
+            "rodzaj": "atak",
+            "typ": "zaprzeczenie",
+            "cel": "p1__t4",
+            "tresc": "Pozwany zaprzecza, że odebrał roboty bez zastrzeżeń.",
+            "fragment": {
+              "od": 416,
+              "do": 469,
+              "cytat": "Pozwany zaprzecza, aby odebrał roboty bez zastrzeżeń."
+            }
+          },
+          {
+            "id": "t1",
+            "rodzaj": "twierdzenie",
+            "tresc": "Protokół odbioru podpisano z zastrzeżeniem usunięcia usterek studzienek rewizyjnych.",
+            "spelnia": [
+              "a1"
+            ],
+            "wyklucza": [
+              "fakt__sf8"
+            ],
+            "fragment": {
+              "od": 470,
+              "do": 571,
+              "cytat": "Protokół odbioru końcowego podpisano z zastrzeżeniem, że powód usunie usterki studzienek rewizyjnych."
+            }
+          },
+          {
+            "id": "o1",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Protokół odbioru końcowego z 14 kwietnia 2026 r.",
+            "wspiera": [
+              "t1"
+            ],
+            "fragment": {
+              "od": 572,
+              "do": 632,
+              "cytat": "Dowód: protokół odbioru końcowego z dnia 14 kwietnia 2026 r."
+            }
+          },
+          {
+            "id": "a2",
+            "rodzaj": "atak",
+            "typ": "zaprzeczenie",
+            "cel": "p1__t5",
+            "tresc": "Pozwany zaprzecza, że zlecił roboty dodatkowe.",
+            "fragment": {
+              "od": 637,
+              "do": 706,
+              "cytat": "Pozwany zaprzecza, aby zlecał powodowi jakiekolwiek roboty dodatkowe."
+            }
+          },
+          {
+            "id": "t2",
+            "rodzaj": "twierdzenie",
+            "tresc": "Umowa dopuszcza roboty dodatkowe wyłącznie na podstawie pisemnego zlecenia.",
+            "spelnia": [
+              "a2"
+            ],
+            "fragment": {
+              "od": 707,
+              "do": 812,
+              "cytat": "Zgodnie z § 3 ust. 2 umowy roboty dodatkowe mogły być wykonane wyłącznie na podstawie pisemnego zlecenia."
+            }
+          },
+          {
+            "id": "o2",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Umowa podwykonawcza nr 7/2026",
+            "wspiera": [
+              "t2"
+            ],
+            "fragment": {
+              "od": 813,
+              "do": 850,
+              "cytat": "Dowód: umowa podwykonawcza nr 7/2026."
+            }
+          },
+          {
+            "id": "t3",
+            "rodzaj": "twierdzenie",
+            "tresc": "Pozwany nie wystawił powodowi pisemnego zlecenia robót dodatkowych.",
+            "spelnia": [
+              "a2"
+            ],
+            "fragment": {
+              "od": 851,
+              "do": 918,
+              "cytat": "Pozwany nie wystawił powodowi pisemnego zlecenia robót dodatkowych."
+            }
+          },
+          {
+            "id": "x3",
+            "rodzaj": "odeslanie",
+            "typ": "przyznanie",
+            "cel": "p1__t3",
+            "tresc": "Pozwany przyjmuje twierdzenie powoda, że roboty zakończono 10 kwietnia 2026 r.",
+            "fragment": {
+              "od": 923,
+              "do": 1002,
+              "cytat": "Jak przyznaje sam powód, zakończył on roboty dopiero w dniu 10 kwietnia 2026 r."
+            }
+          },
+          {
+            "id": "a3",
+            "rodzaj": "atak",
+            "typ": "zarzut",
+            "cel": "p1__z1",
+            "tresc": "Zarzut potrącenia kary umownej 1 800 zł z wierzytelnością powoda.",
+            "fragment": {
+              "od": 1622,
+              "do": 1717,
+              "cytat": "pozwany potrącił karę umowną w kwocie 1 800 zł z wierzytelnością powoda o zapłatę wynagrodzenia"
+            }
+          },
+          {
+            "id": "r1",
+            "rodzaj": "regula",
+            "tresc": "Kara umowna zastrzeżona na wypadek nienależytego wykonania zobowiązania niepieniężnego należy się wierzycielowi i może być potrącona z wierzytelnością dłużnika.",
+            "status": "z_pisma",
+            "zrodlo": {
+              "akt": "DU/1964/93",
+              "jednostka": "art. 483 § 1"
+            },
+            "przeslanki": [
+              "pr1",
+              "pr2",
+              "pr3"
+            ],
+            "skutek": "a3",
+            "fragment": {
+              "od": 1314,
+              "do": 1588,
+              "cytat": "Zgodnie z art. 483 § 1 k.c. można zastrzec w umowie, że naprawienie szkody wynikłej z niewykonania lub nienależytego wykonania zobowiązania niepieniężnego nastąpi przez zapłatę określonej sumy (kara umowna), a w myśl art. 498 § 1 k.c. wierzytelności wzajemne można potrącić."
+            }
+          },
+          {
+            "id": "pr1",
+            "rodzaj": "przeslanka",
+            "tresc": "Umowa zastrzega karę umowną.",
+            "fragment": {
+              "od": 1342,
+              "do": 1388,
+              "cytat": "można zastrzec w umowie, że naprawienie szkody"
+            }
+          },
+          {
+            "id": "pr2",
+            "rodzaj": "przeslanka",
+            "tresc": "Dłużnik nie wykonał albo nienależycie wykonał zobowiązanie niepieniężne.",
+            "fragment": {
+              "od": 1398,
+              "do": 1468,
+              "cytat": "z niewykonania lub nienależytego wykonania zobowiązania niepieniężnego"
+            }
+          },
+          {
+            "id": "pr3",
+            "rodzaj": "przeslanka",
+            "tresc": "Wierzytelność o karę potrącono z wierzytelnością dłużnika.",
+            "fragment": {
+              "od": 1549,
+              "do": 1587,
+              "cytat": "wierzytelności wzajemne można potrącić"
+            }
+          },
+          {
+            "id": "t4",
+            "rodzaj": "twierdzenie",
+            "tresc": "Umowa przewiduje karę 0,2% wynagrodzenia ryczałtowego za każdy dzień zwłoki (180 zł dziennie).",
+            "spelnia": [
+              "pr1"
+            ],
+            "fragment": {
+              "od": 1113,
+              "do": 1263,
+              "cytat": "Zgodnie z § 6 umowy za każdy dzień zwłoki należy się kara umowna w wysokości 0,2% wynagrodzenia ryczałtowego, czyli 180 zł dziennie, łącznie 1 800 zł."
+            }
+          },
+          {
+            "id": "t5",
+            "rodzaj": "twierdzenie",
+            "tresc": "Termin umowny upłynął 31 marca 2026 r.; powód był w zwłoce 10 dni.",
+            "spelnia": [
+              "pr2"
+            ],
+            "fragment": {
+              "od": 1003,
+              "do": 1112,
+              "cytat": "Umowny termin zakończenia robót upłynął 31 marca 2026 r., wobec czego powód pozostawał w zwłoce przez 10 dni."
+            }
+          },
+          {
+            "id": "o4",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Umowa podwykonawcza nr 7/2026 (§ 2 i § 6)",
+            "wspiera": [
+              "t4",
+              "t5"
+            ],
+            "fragment": {
+              "od": 1264,
+              "do": 1313,
+              "cytat": "Dowód: umowa podwykonawcza nr 7/2026 (§ 2 i § 6)."
+            }
+          },
+          {
+            "id": "t6",
+            "rodzaj": "twierdzenie",
+            "tresc": "Pozwany potrącił karę 1 800 zł pismem z 15 czerwca 2026 r.",
+            "spelnia": [
+              "pr3"
+            ],
+            "fragment": {
+              "od": 1589,
+              "do": 1718,
+              "cytat": "Pismem z dnia 15 czerwca 2026 r. pozwany potrącił karę umowną w kwocie 1 800 zł z wierzytelnością powoda o zapłatę wynagrodzenia."
+            }
+          },
+          {
+            "id": "o6",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Oświadczenie o potrąceniu z 15 czerwca 2026 r. z potwierdzeniem nadania",
+            "wspiera": [
+              "t6"
+            ],
+            "fragment": {
+              "od": 1719,
+              "do": 1808,
+              "cytat": "Dowód: oświadczenie o potrąceniu z dnia 15 czerwca 2026 r. wraz z potwierdzeniem nadania."
+            }
+          },
+          {
+            "id": "a4",
+            "rodzaj": "atak",
+            "typ": "zarzut",
+            "cel": "p1__z1",
+            "tresc": "Roboty są wadliwe, co uzasadnia obniżenie wynagrodzenia.",
+            "fragment": {
+              "od": 1813,
+              "do": 1902,
+              "cytat": "Niezależnie od powyższego roboty powoda są wadliwe, co uzasadnia obniżenie wynagrodzenia."
+            }
+          }
+        ]
+      },
+      "zatwierdzenia": {
+        "z1": true,
+        "x1": true,
+        "x2": true,
+        "a1": true,
+        "t1": true,
+        "o1": true,
+        "a2": true,
+        "t2": true,
+        "o2": true,
+        "t3": true,
+        "x3": true,
+        "a3": true,
+        "r1": true,
+        "pr1": true,
+        "pr2": true,
+        "pr3": true,
+        "t4": true,
+        "t5": true,
+        "o4": true,
+        "t6": true,
+        "o6": true,
+        "a4": true
+      }
+    },
+    {
+      "id": "p3",
+      "strona": "moja",
+      "typ": "replika",
+      "data": "2026-10-20",
+      "tekst": "Sąd Rejonowy w Przykładowie\nWydział Gospodarczy\n\nPowód: Podwykonawca sp. z o.o.\nPozwany: Generalny Wykonawca S.A.\n\nREPLIKA NA ODPOWIEDŹ NA POZEW\n\nDziałając w imieniu powoda, podtrzymuję powództwo w całości i wnoszę o nieuwzględnienie wniosku pozwanego o oddalenie powództwa.\n\n1. Powód zaprzecza, aby protokół odbioru końcowego zawierał jakiekolwiek zastrzeżenia. Protokół odbioru końcowego z dnia 14 kwietnia 2026 r. stwierdza, że roboty odebrano bez zastrzeżeń, a w rubryce uwag wpisano „brak”.\nDowód: protokół odbioru końcowego z dnia 14 kwietnia 2026 r., w aktach.\n\n2. Na marginesie powód wskazuje, że zakończył roboty w dniu 7 kwietnia 2026 r.\n\n3. Powód zaprzecza twierdzeniu pozwanego, że roboty dodatkowe nie zostały zlecone na piśmie. Roboty dodatkowe przy przełożeniu kolizji wodociągowej zlecił pozwany wiadomością e-mail kierownika budowy z dnia 3 marca 2026 r.\nDowód: wiadomość e-mail kierownika budowy z dnia 3 marca 2026 r.\n\n4. Powód zaprzecza, aby wykonane roboty miały jakiekolwiek wady. Zgodnie z art. 6 k.c. ciężar udowodnienia faktu spoczywa na osobie, która z faktu tego wywodzi skutki prawne, a pozwany nie wskazał żadnej wady ani nie powołał na nią dowodu.\n\n5. Pozwany nie zaprzeczył, że otrzymał obie faktury w dniu 20 kwietnia 2026 r., ani że termin zapłaty upłynął w dniu 20 maja 2026 r.\n\nWobec powyższego wnoszę jak na wstępie.\n\n(podpis pełnomocnika powoda)\n",
+      "rozbior": {
+        "wersja": "0.1",
+        "pismo": {
+          "id": "p3",
+          "typ": "replika",
+          "procedura": "cywilna",
+          "schematy": [
+            "obrona"
+          ],
+          "tytul": "Replika na odpowiedź na pozew"
+        },
+        "osoby": [
+          {
+            "id": "powod",
+            "nazwa": "Podwykonawca sp. z o.o.",
+            "rola": "powod"
+          },
+          {
+            "id": "pozwany",
+            "nazwa": "Generalny Wykonawca S.A.",
+            "rola": "pozwany"
+          }
+        ],
+        "wezly": [
+          {
+            "id": "z1",
+            "rodzaj": "zadanie",
+            "tresc": "Nieuwzględnienie wniosku pozwanego o oddalenie powództwa; podtrzymanie powództwa w całości.",
+            "przeciw": "p2__z1",
+            "fragment": {
+              "od": 174,
+              "do": 273,
+              "cytat": "podtrzymuję powództwo w całości i wnoszę o nieuwzględnienie wniosku pozwanego o oddalenie powództwa"
+            }
+          },
+          {
+            "id": "a1",
+            "rodzaj": "atak",
+            "typ": "zaprzeczenie",
+            "cel": "p2__t1",
+            "tresc": "Powód zaprzecza, że protokół odbioru zawiera zastrzeżenia.",
+            "fragment": {
+              "od": 279,
+              "do": 362,
+              "cytat": "Powód zaprzecza, aby protokół odbioru końcowego zawierał jakiekolwiek zastrzeżenia."
+            }
+          },
+          {
+            "id": "t1",
+            "rodzaj": "twierdzenie",
+            "tresc": "Protokół z 14 kwietnia 2026 r. stwierdza odbiór bez zastrzeżeń; w rubryce uwag wpisano „brak”.",
+            "spelnia": [
+              "a1"
+            ],
+            "powtarza": "p1__t4",
+            "fragment": {
+              "od": 363,
+              "do": 495,
+              "cytat": "Protokół odbioru końcowego z dnia 14 kwietnia 2026 r. stwierdza, że roboty odebrano bez zastrzeżeń, a w rubryce uwag wpisano „brak”."
+            }
+          },
+          {
+            "id": "o1",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Protokół odbioru końcowego z 14 kwietnia 2026 r. (w aktach)",
+            "wspiera": [
+              "t1"
+            ],
+            "fragment": {
+              "od": 496,
+              "do": 567,
+              "cytat": "Dowód: protokół odbioru końcowego z dnia 14 kwietnia 2026 r., w aktach."
+            }
+          },
+          {
+            "id": "t2",
+            "rodzaj": "twierdzenie",
+            "tresc": "Powód zakończył roboty 7 kwietnia 2026 r.",
+            "spelnia": [
+              "p1__pr2"
+            ],
+            "wyklucza": [
+              "p1__t3"
+            ],
+            "fragment": {
+              "od": 605,
+              "do": 647,
+              "cytat": "zakończył roboty w dniu 7 kwietnia 2026 r."
+            }
+          },
+          {
+            "id": "a2",
+            "rodzaj": "atak",
+            "typ": "zaprzeczenie",
+            "cel": "p2__t3",
+            "tresc": "Powód zaprzecza, że roboty dodatkowe nie zostały zlecone na piśmie.",
+            "fragment": {
+              "od": 652,
+              "do": 741,
+              "cytat": "Powód zaprzecza twierdzeniu pozwanego, że roboty dodatkowe nie zostały zlecone na piśmie."
+            }
+          },
+          {
+            "id": "t3",
+            "rodzaj": "twierdzenie",
+            "tresc": "Roboty dodatkowe zlecił pozwany e-mailem kierownika budowy z 3 marca 2026 r.",
+            "spelnia": [
+              "a2",
+              "p1__pr3"
+            ],
+            "zmienia": "p1__t5",
+            "fragment": {
+              "od": 742,
+              "do": 871,
+              "cytat": "Roboty dodatkowe przy przełożeniu kolizji wodociągowej zlecił pozwany wiadomością e-mail kierownika budowy z dnia 3 marca 2026 r."
+            }
+          },
+          {
+            "id": "o3",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Wiadomość e-mail kierownika budowy z 3 marca 2026 r.",
+            "wspiera": [
+              "t3"
+            ],
+            "fragment": {
+              "od": 872,
+              "do": 936,
+              "cytat": "Dowód: wiadomość e-mail kierownika budowy z dnia 3 marca 2026 r."
+            }
+          },
+          {
+            "id": "a3",
+            "rodzaj": "atak",
+            "typ": "zaprzeczenie",
+            "cel": "p2__a4",
+            "tresc": "Powód zaprzecza, że roboty mają wady.",
+            "fragment": {
+              "od": 941,
+              "do": 1002,
+              "cytat": "Powód zaprzecza, aby wykonane roboty miały jakiekolwiek wady."
+            }
+          },
+          {
+            "id": "x1",
+            "rodzaj": "odeslanie",
+            "typ": "powolanie",
+            "cel": "p1__t6",
+            "tresc": "Pozwany nie zaprzeczył otrzymaniu faktur 20 kwietnia 2026 r.",
+            "fragment": {
+              "od": 1182,
+              "do": 1257,
+              "cytat": "Pozwany nie zaprzeczył, że otrzymał obie faktury w dniu 20 kwietnia 2026 r."
+            }
+          },
+          {
+            "id": "x2",
+            "rodzaj": "odeslanie",
+            "typ": "powolanie",
+            "cel": "p1__t7",
+            "tresc": "Pozwany nie zaprzeczył, że termin zapłaty upłynął 20 maja 2026 r.",
+            "fragment": {
+              "od": 1259,
+              "do": 1311,
+              "cytat": "ani że termin zapłaty upłynął w dniu 20 maja 2026 r."
+            }
+          }
+        ]
+      },
+      "zatwierdzenia": {
+        "z1": true,
+        "a1": true,
+        "t1": true,
+        "o1": true,
+        "t2": true,
+        "a2": true,
+        "t3": true,
+        "o3": true,
+        "a3": true,
+        "x1": true,
+        "x2": true
+      }
+    }
+  ],
+  "biezace": "p3",
+  "anonimizacja": {
+    "nazwy": [],
+    "odznaczone": [],
+    "wlasne": [],
+    "bezAnonimizacji": false,
+    "lokalnieTez": false
+  }
+}
