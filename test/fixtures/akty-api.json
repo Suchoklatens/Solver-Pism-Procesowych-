@@ -1,0 +1,234 @@
+{
+ "pobrano": "2026-12-04",
+ "zrodlo": "https://api.sejm.gov.pl/eli/acts/<ELI> (pola ELI, title, announcementDate, type)",
+ "akty": [
+  {
+   "ELI": "DU/1960/168",
+   "title": "Ustawa z dnia 14 czerwca 1960 r. Kodeks postępowania administracyjnego.",
+   "announcementDate": "1960-06-14",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1964/296",
+   "title": "Ustawa z dnia 17 listopada 1964 r. - Kodeks postępowania cywilnego.",
+   "announcementDate": "1964-11-17",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1964/59",
+   "title": "Ustawa z dnia 25 lutego 1964 r. - Kodeks rodzinny i opiekuńczy.",
+   "announcementDate": "1964-02-25",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1964/93",
+   "title": "Ustawa z dnia 23 kwietnia 1964 r. - Kodeks cywilny.",
+   "announcementDate": "1964-04-23",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1966/151",
+   "title": "Ustawa z dnia 17 czerwca 1966 r. o postępowaniu egzekucyjnym w administracji.",
+   "announcementDate": "1966-06-17",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1971/114",
+   "title": "Ustawa z dnia 20 maja 1971 r. Kodeks wykroczeń.",
+   "announcementDate": "1971-05-20",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1974/141",
+   "title": "Ustawa z dnia 26 czerwca 1974 r. Kodeks pracy.",
+   "announcementDate": "1974-06-26",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1982/147",
+   "title": "Ustawa z dnia 6 lipca 1982 r. o księgach wieczystych i hipotece.",
+   "announcementDate": "1982-07-06",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1990/95",
+   "title": "Ustawa z dnia 8 marca 1990 r. o samorządzie gminnym",
+   "announcementDate": "1990-03-08",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1991/350",
+   "title": "Ustawa z dnia 26 lipca 1991 r. o podatku dochodowym od osób fizycznych.",
+   "announcementDate": "1991-07-26",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1992/86",
+   "title": "Ustawa z dnia 15 lutego 1992 r. o podatku dochodowym od osób prawnych",
+   "announcementDate": "1992-02-15",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1994/388",
+   "title": "Ustawa z dnia 24 czerwca 1994 r. o własności lokali.",
+   "announcementDate": "1994-06-24",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1994/414",
+   "title": "Ustawa z dnia 7 lipca 1994 r. - Prawo budowlane.",
+   "announcementDate": "1994-07-07",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1997/483",
+   "title": "Konstytucja Rzeczypospolitej Polskiej z dnia 2 kwietnia 1997 r.",
+   "announcementDate": "1997-04-02",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1997/553",
+   "title": "Ustawa z dnia 6 czerwca 1997 r. - Kodeks karny.",
+   "announcementDate": "1997-06-06",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1997/555",
+   "title": "Ustawa z dnia 6 czerwca 1997 r. - Kodeks postępowania karnego.",
+   "announcementDate": "1997-06-06",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1997/557",
+   "title": "Ustawa z dnia 6 czerwca 1997 r. - Kodeks karny wykonawczy.",
+   "announcementDate": "1997-06-06",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1997/602",
+   "title": "Ustawa z dnia 20 czerwca 1997 r. - Prawo o ruchu drogowym.",
+   "announcementDate": "1997-06-20",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1997/741",
+   "title": "Ustawa z dnia 21 sierpnia 1997 r. o gospodarce nieruchomościami.",
+   "announcementDate": "1997-08-21",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1997/926",
+   "title": "Ustawa z dnia 29 sierpnia 1997 r. - Ordynacja podatkowa.",
+   "announcementDate": "1997-08-29",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1998/887",
+   "title": "Ustawa z dnia 13 października 1998 r. o systemie ubezpieczeń społecznych.",
+   "announcementDate": "1998-10-13",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/1999/930",
+   "title": "Ustawa z dnia 10 września 1999 r. Kodeks karny skarbowy.",
+   "announcementDate": "1999-09-10",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2000/1037",
+   "title": "Ustawa z dnia 15 września 2000 r. Kodeks spółek handlowych.",
+   "announcementDate": "2000-09-15",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2001/1148",
+   "title": "Ustawa z dnia 24 sierpnia 2001 r - Kodeks postępowania w sprawach o wykroczenia.",
+   "announcementDate": "2001-08-24",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2001/1198",
+   "title": "Ustawa z dnia 6 września 2001 r. o dostępie do informacji publicznej.",
+   "announcementDate": "2001-09-06",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2001/733",
+   "title": "Ustawa z dnia 21 czerwca 2001 r. o ochronie praw lokatorów, mieszkaniowym zasobie gminy i o zmianie Kodeksu cywilnego.",
+   "announcementDate": "2001-06-21",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2002/1270",
+   "title": "Ustawa z dnia 30 sierpnia 2002 r. Prawo o postępowaniu przed sądami administracyjnymi.",
+   "announcementDate": "2002-08-30",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2003/535",
+   "title": "Ustawa z dnia 28 lutego 2003 r. Prawo upadłościowe",
+   "announcementDate": "2003-02-28",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2003/717",
+   "title": "Ustawa z dnia 27 marca 2003 r. o planowaniu i zagospodarowaniu przestrzennym",
+   "announcementDate": "2003-03-27",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2004/535",
+   "title": "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług",
+   "announcementDate": "2004-03-11",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2005/1398",
+   "title": "Ustawa z dnia 28 lipca 2005 r. o kosztach sądowych w sprawach cywilnych",
+   "announcementDate": "2005-07-28",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2005/1485",
+   "title": "Ustawa z dnia 29 lipca 2005 r. o przeciwdziałaniu narkomanii",
+   "announcementDate": "2005-07-29",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2011/432",
+   "title": "Ustawa z dnia 4 lutego 2011 r. Prawo prywatne międzynarodowe",
+   "announcementDate": "2011-02-04",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2011/715",
+   "title": "Ustawa z dnia 12 maja 2011 r. o kredycie konsumenckim",
+   "announcementDate": "2011-05-12",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2013/403",
+   "title": "Ustawa z dnia 8 marca 2013 r. o przeciwdziałaniu nadmiernym opóźnieniom w transakcjach handlowych",
+   "announcementDate": "2013-03-08",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2014/827",
+   "title": "Ustawa z dnia 30 maja 2014 r. o prawach konsumenta",
+   "announcementDate": "2014-05-30",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2015/978",
+   "title": "Ustawa z dnia 15 maja 2015 r. - Prawo restrukturyzacyjne",
+   "announcementDate": "2015-05-15",
+   "type": "Ustawa"
+  },
+  {
+   "ELI": "DU/2019/2019",
+   "title": "Ustawa z dnia 11 września 2019 r. - Prawo zamówień publicznych",
+   "announcementDate": "2019-09-11",
+   "type": "Ustawa"
+  }
+ ]
+}

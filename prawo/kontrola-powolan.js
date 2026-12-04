@@ -4,12 +4,15 @@
 // Składa trzy przeniesione narzędzia: wyszukiwanie powołań i odczyt artykułu (polish-law-checker)
 // oraz stan tekstu jednolitego (stillaw). Patrz ZRODLA.md.
 //
-// Granice: kontrola nie porównuje treści artykułu z tym, co pismo o nim twierdzi (to poziom 2),
-// i nie ustala brzmienia na dzień zdarzenia. Mówi tylko, czy tekst mógł się zmienić.
+// Z datą zdarzenia (`naDzienZdarzenia`) dla każdego artykułu ustala też brzmienie na ten dzień (prawo/na-dzien.js).
+// Akt powołany jako „ustawy z dnia … o …” spoza listy w prawo/akty.js jest ustalany wyszukiwarką ELI.
+//
+// Granice: kontrola nie porównuje treści artykułu z tym, co pismo o nim twierdzi (to poziom 2).
 
 import { cytowania } from './cytowania.js';
-import { rozpoznajAkt } from './akty.js';
+import { rozpoznajAkt, ustalAktZTytulu } from './akty.js';
 import { Problem, parseEli, parseArtykul, dzu } from './adresy.js';
+import { takiSamTekst } from './na-dzien.js';
 
 const SPOJNIK = /^\s*(?:,|i|oraz|lub|albo|w\s+zw(?:iązku|\.)\s+z)?\s*$/i;
 const TUZ_ZA = /^[\s,(]*(?:ww\.|cyt\.|cytowanej|powołanej|wyżej\s+wymienionej)?\s*$/i;
@@ -50,7 +53,7 @@ export function sparujPowolania(tekst) {
       // gdy nazwy aktu nie znamy albo jej nie ma, adres wskazuje akt
       if (nastepne.rodzaj === 'dziennik') {
         try { wydanie = parseEli(nastepne.tekst); } catch { /* nietypowy zapis */ }
-        if (wydanie && !akt?.eli) akt = { eli: wydanie, nazwa: akt?.nazwa ?? nastepne.tekst };
+        if (wydanie && !akt?.eli) akt = { eli: wydanie, nazwa: akt?.nazwa ?? nastepne.tekst, zDziennika: true };
         break;
       }
       if (nastepne.rodzaj === 'artykul' && akt) break;
@@ -66,24 +69,48 @@ function ileNowelizacji(n) {
   return kilka ? `obowiązują ${n} nowelizacje` : `obowiązuje ${n} nowelizacji`;
 }
 
+function listaNowelizacji(b) {
+  // najpierw te, które przeszkodziły w potwierdzeniu; gdy ich nie ma (np. błąd odczytu), wszystkie obowiązujące w tym dniu
+  const przeszkody = b.nowelizacje.filter((n) => n.przeszkoda);
+  const istotne = przeszkody.length ? przeszkody : b.nowelizacje.filter((n) => n.weszlaDoDnia !== false);
+  if (!istotne.length) return '';
+  const opis = istotne.slice(0, 8).map((n) => `${n.adres} (w życie od ${n.wMocyOd ?? 'nieustalone'}${n.wymienia ? ', wymienia artykuł' : ''}${n.uchyla ? ', uchyla artykuł' : ''})`);
+  return ` Nowelizacje: ${opis.join(', ')}${istotne.length > 8 ? ` i ${istotne.length - 8} innych` : ''}.`;
+}
+
 /**
- * `klient` z prawo/eli.js, `sprawdzStan` z prawo/stan-tekstu.js.
- * Zwraca { powolania, usterki }; usterki mają ten sam kształt co usterki silnika.
+ * `klient` z prawo/eli.js, `sprawdzStan` z prawo/stan-tekstu.js, `brzmienieNaDzien` z prawo/na-dzien.js (opcjonalnie).
+ * Zwraca { powolania, usterki, stany }; usterki mają ten sam kształt co usterki silnika.
+ * Z `naDzienZdarzenia` (RRRR-MM-DD) każde sprawdzone powołanie dostaje pole `brzmienie`.
  */
-export function utworzKontrolePowolan({ klient, sprawdzStan }) {
-  return async function kontrolujPowolania(tekst, { naDzien } = {}) {
+export function utworzKontrolePowolan({ klient, sprawdzStan, brzmienieNaDzien = null }) {
+  return async function kontrolujPowolania(tekst, { naDzien, naDzienZdarzenia } = {}) {
     const powolania = sparujPowolania(tekst);
     const usterki = [];
     const dodaj = (waga, kod, opis, p) => usterki.push({ waga, kod, wezly: [], opis, linia: p?.linia });
     const stany = new Map();
+    const tytuly = new Map();
+    const brzmienia = new Map();
 
     for (const p of powolania) {
       if (!p.akt) {
         dodaj('uwaga', 'powolanie_bez_aktu', `Linia ${p.linia}: przy „${p.powolanie}” nie ma nazwy aktu w tej samej linii, więc nie zostało sprawdzone.`, p);
         continue;
       }
+      // „ustawy z dnia … o …”: tytuł wskazuje akt pierwotny także wtedy, gdy obok stoi adres (np. tekstu jednolitego)
+      if ((!p.akt.eli || p.akt.zDziennika) && klient.szukaj && /^ustaw\S*\s+z\s+dnia/i.test(p.akt.nazwa)) {
+        if (!tytuly.has(p.akt.nazwa)) {
+          tytuly.set(p.akt.nazwa, await ustalAktZTytulu(p.akt.nazwa, klient)
+            .catch((e) => ({ akt: null, kandydaci: [], powod: e instanceof Problem ? e.message : `błąd wyszukiwania: ${e.message}` })));
+        }
+        const ustalony = tytuly.get(p.akt.nazwa);
+        p.ustalenieAktu = ustalony;
+        if (ustalony.akt) p.akt = { eli: ustalony.akt.eli, nazwa: ustalony.akt.nazwa, zTytulu: true };
+      }
       if (!p.akt.eli) {
-        dodaj('uwaga', 'akt_nieznany', `Linia ${p.linia}: nie znam adresu aktu „${p.akt.nazwa}”, więc „${p.powolanie}” nie zostało sprawdzone.`, p);
+        const k = p.ustalenieAktu;
+        const dopisek = !k ? '' : ` Wyszukiwarka ELI: ${k.powod}${k.kandydaci.length ? `; kandydaci: ${k.kandydaci.map((c) => `${c.eli} „${c.tytul}”`).join('; ')}` : ''}.`;
+        dodaj('uwaga', 'akt_nieznany', `Linia ${p.linia}: nie znam adresu aktu „${p.akt.nazwa}”, więc „${p.powolanie}” nie zostało sprawdzone.${dopisek}`, p);
         continue;
       }
       try {
@@ -109,6 +136,24 @@ export function utworzKontrolePowolan({ klient, sprawdzStan }) {
         if (!(e instanceof Problem)) throw e;
         dodaj('uwaga', 'nie_sprawdzono', `Linia ${p.linia}: „${p.powolanie}” nie zostało sprawdzone. ${e.message}`, p);
         continue;
+      }
+
+      if (naDzienZdarzenia && brzmienieNaDzien) {
+        const klucz = `${p.akt.eli}|${p.numer}`;
+        if (!brzmienia.has(klucz)) brzmienia.set(klucz, await brzmienieNaDzien(p.akt.eli, p.numer, naDzienZdarzenia));
+        const b = brzmienia.get(klucz);
+        p.brzmienie = b;
+        const a = p.wynik;
+        const art = `${b.artykul ?? a.artykul} aktu „${p.akt.nazwa}”`;
+        if (b.status === 'niepotwierdzone' || b.status === 'blad') {
+          dodaj('ostrzezenie', 'brzmienie_niepotwierdzone', `Linia ${p.linia}: ${art}, dzień zdarzenia ${naDzienZdarzenia}. ${b.podstawa}${listaNowelizacji(b)}`, p);
+        } else if (b.status === 'potwierdzone' && a.znaleziony && b.zrodlo !== a.zrodlo && !takiSamTekst(b.tekst, a.tekst)) {
+          dodaj('uwaga', 'brzmienie_inne_niz_dzis', `Linia ${p.linia}: w dniu zdarzenia ${naDzienZdarzenia} ${art} brzmiał inaczej niż w najnowszym tekście (${dzu(a.przeczytany)}). Brzmienie na ten dzień pochodzi z ${b.zrodlo} (reguła ${b.regula}).`, p);
+        } else if (b.status === 'potwierdzone' && !a.znaleziony) {
+          dodaj('uwaga', 'brzmienie_inne_niz_dzis', `Linia ${p.linia}: w dniu zdarzenia ${naDzienZdarzenia} ${art} istniał (${b.zrodlo}, reguła ${b.regula}), choć nie ma go w najnowszym tekście.`, p);
+        } else if (b.status === 'brak_artykulu' && a.znaleziony && !a.uchylony) {
+          dodaj('uwaga', 'brzmienie_inne_niz_dzis', `Linia ${p.linia}: w dniu zdarzenia ${naDzienZdarzenia} ${art} nie istniał albo akt nie obowiązywał. ${b.podstawa}`, p);
+        }
       }
 
       if (sprawdzStan && !stany.has(p.akt.eli)) {
