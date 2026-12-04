@@ -2,9 +2,10 @@
 // i service worker. Wiedza o modułach (także tych, których jeszcze nie ma) jest w web/moduly.js.
 import { $, el, przycisk, skroc } from './dom.js';
 import { A } from './kontekst.js';
-import { wczytajSprawe, zapiszSprawe, usunSprawe, nowaSprawa, widokBiezacego, czytajUstawienia, odcisk, bladZapisu } from './stan.js';
-import { dostepnosc, sprawdzRozbior, plikiDoPamieci, nazwaTypu } from './moduly.js';
-import { dlaCzlowieka } from './fragmenty.js';
+import { wczytajSprawe, zapiszSprawe, usunSprawe, zalozSprawe, widokBiezacego, czytajUstawienia, bladZapisu } from './stan.js';
+import { sprawdzPismoWSprawie, celeOdwolan, STRONY_PISMA } from './pojedynek.js';
+import { dostepnosc, biblioteka, nazwaTypu, zaladuj } from './moduly.js';
+import { dlaCzlowieka, tekstDokumentu } from './fragmenty.js';
 import { podgladPisma } from './podglad.js';
 import * as pismo from './widoki/pismo.js';
 import * as rozbior from './widoki/rozbior.js';
@@ -12,16 +13,24 @@ import * as zatwierdzanie from './widoki/zatwierdzanie.js';
 import * as wynik from './widoki/wynik.js';
 import * as przepisy from './widoki/przepisy.js';
 import * as formalne from './widoki/formalne.js';
+import * as widokBiblioteki from './widoki/biblioteka.js';
+import * as widokSprawy from './widoki/sprawa.js';
+import * as widokFaktow from './widoki/fakty.js';
+import * as widokRundy from './widoki/runda.js';
 import * as raport from './widoki/raport.js';
 import * as ustawienia from './widoki/ustawienia.js';
 
 const KROKI = {
+  sprawa: { widok: widokSprawy, tytul: 'Sprawa' },
+  fakty: { widok: widokFaktow, tytul: 'Stan faktyczny' },
+  runda: { widok: widokRundy, tytul: 'Raport rundy' },
   pismo: { widok: pismo, tytul: 'Pismo' },
   rozbior: { widok: rozbior, tytul: 'Rozbiór' },
   zatwierdzanie: { widok: zatwierdzanie, tytul: 'Zatwierdzanie' },
   wynik: { widok: wynik, tytul: 'Wynik' },
   przepisy: { widok: przepisy, tytul: 'Przepisy' },
   formalne: { widok: formalne, tytul: 'Formalne' },
+  biblioteka: { widok: widokBiblioteki, tytul: 'Biblioteka' },
   raport: { widok: raport, tytul: 'Raport' },
   ustawienia: { widok: ustawienia, tytul: 'Ustawienia' },
 };
@@ -53,12 +62,12 @@ A.przelicz = async () => {
   if (st) st.textContent = 'Liczę…';
   try {
     const start = performance.now();
-    const w = await sprawdzRozbior(s.rozbior);
+    const w = await sprawdzPismoWSprawie(s.dane, s.id);
     s.wynik = { ...w, kiedy: new Date().toISOString(), ms: Math.round(performance.now() - start) };
-    s.odciskWyniku = odcisk(s.rozbior);
+    s.odciskWyniku = wynik.odciskStanu();
   } catch (e) {
     s.wynik = { poprawny: false, bledy: [{ kod: 'blad_solvera', opis: `Solver zgłosił błąd: ${e.message}` }], stany: {}, usterki: [], zalozenia: [], stanyWezlow: {}, kiedy: new Date().toISOString() };
-    s.odciskWyniku = odcisk(s.rozbior);
+    s.odciskWyniku = wynik.odciskStanu();
   }
   A.zmiana({ natychmiast: true });
   odswiezPodglad();
@@ -67,7 +76,7 @@ A.przelicz = async () => {
 A.nowaSprawa = async () => {
   if (!confirm('Zacząć nową sprawę? Tekst pisma, dokumenty, rozbiór, zatwierdzenia i metryka zostaną usunięte z tego urządzenia. Ustawienia modelu zostają.')) return;
   await usunSprawe();
-  A.sprawa = widokBiezacego(nowaSprawa());
+  A.sprawa = widokBiezacego(zalozSprawe(await zaladuj('sprawa')));
   await zapiszSprawe(A.sprawa, { natychmiast: true });
   for (const id of ['tekst-pisma', 'tekst-powolan', 'json-rozbioru']) $(id).value = '';
   for (const id of ['usterki-powolan', 'cytowania', 'przepis', 'brzmienie']) $(id).replaceChildren();
@@ -107,9 +116,14 @@ async function pokaz(krok, { start = false } = {}) {
   A.zamknijArkusz();
   document.body.dataset.widok = krok;
 
+  if (krok === 'wynik' && opcje.przelicz) wynik.ustawZakladke('usterki'); // po przeliczeniu zaczynamy od listy problemów
   if (krok === 'wynik' && A.sprawa.rozbior && (opcje.przelicz || !A.sprawa.wynik || wynik.nieaktualny())) {
     wynik.render();
     await A.przelicz();
+  }
+  if (krok === 'zatwierdzanie') {
+    // węzły wcześniejszych pism i fakty: cele odwołań do pokazania i wyboru
+    try { A.celeZewnetrzne = await celeOdwolan(A.sprawa.dane, A.sprawa.id); } catch { A.celeZewnetrzne = new Map(); }
   }
   await KROKI[krok].widok.render(opcje);
   odswiezPodglad();
@@ -122,7 +136,10 @@ async function pokaz(krok, { start = false } = {}) {
 
 function odswiezPodglad(wyroznij) {
   const boczny = $('boczny-podglad');
-  const widac = szeroki.matches && Z_PODGLADEM.has(biezacy) && !!A.sprawa.rozbior;
+  // panel boczny ma sens tylko wtedy, gdy jest tekst pisma albo któregoś dokumentu (przykłady go nie mają)
+  const r = A.sprawa.rozbior;
+  const jestTekst = !!r && [r.pismo?.id, ...(r.dokumenty ?? []).map((d) => d.id)].some((id) => tekstDokumentu(A.sprawa, id));
+  const widac = szeroki.matches && Z_PODGLADEM.has(biezacy) && jestTekst;
   boczny.hidden = !widac;
   document.body.classList.toggle('z-podgladem', widac);
   if (!widac) return;
@@ -135,6 +152,7 @@ function odswiezNawigacje() {
   const znak = (krok, tekst) => {
     for (const z of document.querySelectorAll(`[data-krok="${krok}"] .licznik`)) z.textContent = tekst;
   };
+  znak('sprawa', s.dane.pisma.length > 1 ? `${s.dane.pisma.findIndex((p) => p.id === s.dane.biezace) + 1}/${s.dane.pisma.length}` : '');
   znak('pismo', s.tekst.trim() ? 'jest' : '');
   znak('rozbior', r ? `${r.wezly?.length ?? 0}` : '');
   const zatw = r ? r.wezly.filter((w) => s.zatwierdzone[w.id]).length : 0;
@@ -209,9 +227,7 @@ async function zarejestrujPracownika() {
       przeladowano = true;
       location.reload();
     });
-    const gotowy = await navigator.serviceWorker.ready;
-    // pliki opcjonalne (przyszłe moduły, przykłady) zapamiętuje sw.js pojedynczo, ignorując brakujące
-    gotowy.active?.postMessage({ typ: 'zapamietaj', pliki: await plikiDoPamieci() });
+    await navigator.serviceWorker.ready;
     // sprawdzanie aktualizacji przy powrocie do aplikacji
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rej.update().catch(() => {}); });
   } catch (e) {
@@ -234,9 +250,12 @@ export async function wersjaPracownika() {
 
 async function start() {
   // A.sprawa to widok pisma bieżącego; surowe dane sprawy (stan faktyczny, wszystkie pisma) są w A.sprawa.dane
-  A.sprawa = widokBiezacego(await wczytajSprawe());
   A.ustawienia = czytajUstawienia();
   A.dostepne = await dostepnosc();
+  // po odczycie zapis przechodzi przez migruj z modułu sprawy (wersje 1 i 2 -> 3), potem dostaje pola robocze
+  const modulSprawy = await zaladuj('sprawa');
+  A.sprawa = widokBiezacego(await wczytajSprawe({ migruj: modulSprawy?.migruj ?? null, modul: modulSprawy }));
+  try { A.biblioteka = await biblioteka(); } catch { A.biblioteka = null; }
 
   for (const k of Object.values(KROKI)) k.widok.podlacz?.();
   $('nowa-sprawa').addEventListener('click', () => A.nowaSprawa());

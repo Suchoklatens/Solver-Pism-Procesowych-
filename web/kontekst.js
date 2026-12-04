@@ -4,6 +4,8 @@ export const A = {
   sprawa: null,
   ustawienia: null,
   dostepne: {},
+  /** Biblioteka podstaw prawnych z lokalnymi zatwierdzeniami (web/moduly.js, biblioteka()); null, gdy jej nie ma. */
+  biblioteka: null,
   /** Zapis sprawy po zmianie; { rozbior: true } oznacza, że wynik trzeba przeliczyć, { odswiez: true } przerysowuje widok. */
   zmiana: () => {},
   /** Przejście do kroku: idz('wynik'), idz('zatwierdzanie', { wezel: 'a-z1' }). */

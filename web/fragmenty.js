@@ -42,8 +42,14 @@ export function zakres(tekst, fragment) {
 export function cytatZOtoczeniem(sprawa, wezel, otoczenie = 140) {
   const f = wezel.fragment;
   if (!f) return null;
-  const tekst = tekstDokumentu(sprawa, dokumentDla(sprawa.rozbior, wezel));
-  const z = zakres(tekst, f);
+  let tekst = tekstDokumentu(sprawa, dokumentDla(sprawa.rozbior, wezel));
+  let zPisma = false;
+  if (!tekst && sprawa.rozbior?.pismo?.id) {
+    // węzeł dokumentu, którego tekstu nie ma (np. wyrok znany tylko z apelacji), cytuje pismo
+    tekst = tekstDokumentu(sprawa, sprawa.rozbior.pismo.id);
+    zPisma = true;
+  }
+  const z = zakres(tekst, zPisma ? { cytat: f.cytat } : f);
   const blok = el('blockquote', 'cytat tekst-prawniczy');
   if (!z) {
     if (!f.cytat) return null;
@@ -103,10 +109,17 @@ export function widokPisma(sprawa, wynik, { dokument, naWezly, wyroznij } = {}) 
   }
 
   const zakresy = [];
+  const czyPismo = dokId === r?.pismo?.id;
   for (const w of r?.wezly ?? []) {
-    if (dokumentDla(r, w) !== dokId) continue;
-    const z = zakres(tekst, w.fragment);
-    if (z) zakresy.push({ od: z[0], do: z[1], id: w.id });
+    const dok = dokumentDla(r, w);
+    if (dok === dokId) {
+      const z = zakres(tekst, w.fragment);
+      if (z) zakresy.push({ od: z[0], do: z[1], id: w.id });
+    } else if (czyPismo && w.fragment?.cytat && !tekstDokumentu(sprawa, dok)) {
+      // węzeł dokumentu bez tekstu cytuje pismo
+      const z = zakres(tekst, { cytat: w.fragment.cytat });
+      if (z) zakresy.push({ od: z[0], do: z[1], id: w.id });
+    }
   }
 
   const legenda = el('ul', 'legenda');

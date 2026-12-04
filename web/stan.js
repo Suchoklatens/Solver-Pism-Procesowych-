@@ -12,27 +12,36 @@ const KLUCZ_USTAWIEN = 'solverito.ustawienia';
 export const DOMYSLNY_ADRES_MODELU = 'http://localhost:11434/v1';
 export const DOMYSLNE_USTAWIENIA = { dostawca: 'ollama', klucz: '', adres: DOMYSLNY_ADRES_MODELU, model: '', maxProb: 3 };
 
-// Kształt danych (wersja 2): sprawa składa się z opisu stanu faktycznego i ciągu pism obu stron.
-// Dziś interfejs sprawdza jedno pismo bieżące (biezace); pozostałe pisma sprawy i dokumenty stanu faktycznego
-// trafiają do silnika i modelu jako `dokumenty` z rolą (dokumentyPowiazane). Dodanie kolejnego pisma
-// do tej samej sprawy (tryb „pojedynku”) nie wymaga zmiany zapisu. Opis: docs/notatki/aplikacja.md.
+// Kształt danych (wersja 3, docs/notatki/kontrakty-pojedynek.md): sprawa = strony, stan faktyczny (dokumenty i fakty)
+// i ciąg pism obu stron z jednym pismem bieżącym. Część wspólna z modułem sprawy (sprawa/sprawa.js) to pola
+// z kontraktu; pola robocze pisma (wynik, metryka, raport rundy itd.) dokłada aplikacja.
+// Po odczycie zapis przechodzi przez `migruj` z modułu sprawy (gdy jest), a dopiero potem dostaje pola robocze.
 
-const losoweId = (przedrostek) => `${przedrostek}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-
+export const WERSJA_ZAPISU = 3;
 export const ROLA_STRONY = { moja: 'wlasne', przeciwnik: 'przeciwnik', sad: 'sad' };
+export const ZLOZYL_Z_ROLI = { wlasne: 'moja', przeciwnik: 'przeciwnik', sad: 'sad', zalacznik: 'nieznany' };
+export const ROLA_Z_ZLOZYL = { moja: 'wlasne', przeciwnik: 'przeciwnik', sad: 'sad', nieznany: 'zalacznik' };
 
-export function nowePismo({ strona = 'moja', typ = '', tekst = '' } = {}) {
+/** Następny wolny identyfikator z przedrostkiem: p3, d2, sf7. */
+export function nastepneId(przedrostek, zajete) {
+  const uzyte = new Set(zajete);
+  let n = 0;
+  for (const id of uzyte) {
+    const m = new RegExp(`^${przedrostek}(\\d+)$`).exec(id);
+    if (m) n = Math.max(n, Number(m[1]));
+  }
+  do n += 1; while (uzyte.has(`${przedrostek}${n}`));
+  return `${przedrostek}${n}`;
+}
+
+const ZAREZERWOWANE = ['fakt', 'stan-faktyczny'];
+const zajeteId = (dane) => [...dane.pisma.map((p) => p.id), ...dane.stanFaktyczny.dokumenty.map((d) => d.id), ...ZAREZERWOWANE];
+
+/** Pola robocze aplikacji przy każdym piśmie (poza kontraktem sprawy). */
+export function polaRobocze() {
   return {
-    id: losoweId('pismo'),
-    strona, // 'moja' | 'przeciwnik' | 'sad'
-    typ,
-    data: '',
-    tekst,
-    rozbior: null,
-    zatwierdzenia: {}, // id węzła -> true; poza rozbiorem, żeby nie psuć schematu
-    // pola robocze aplikacji dla tego pisma
     zrodloRozbioru: null, // 'model' | 'wklejony' | 'przyklad'
-    // teksty, do których odnoszą się fragmenty węzłów (dla modelu: po anonimizacji) i mapa znaczników
+    // teksty, do których odnoszą się fragmenty węzłów, i czy do modelu poszedł tekst po anonimizacji
     odniesienie: null, // { pismo, dokumenty: { id: tekst }, mapa, anonimizowane }
     raportModelu: null, // { bledy, ostrzezenia, proby }
     wynik: null,
@@ -40,54 +49,133 @@ export function nowePismo({ strona = 'moja', typ = '', tekst = '' } = {}) {
     metryka: {},
     przepisy: { naDzien: '', naDzienZdarzenia: '', tekst: null, wynik: null },
     formalne: { wynik: null },
+    porownanie: null, // test „solver kontra sam model”
+    // odwołania do węzłów wcześniejszych pism i faktów zatwierdzone przez prawnika: { "węzeł|pole|cel": true };
+    // odwołanie niezatwierdzone nie trafia do silnika
+    odwolania: {},
+    raportRundy: null, // RaportRundy z silnik/pojedynek.js (sprawdzMape) po tym piśmie
+    odciskRundy: null,
   };
 }
 
+/**
+ * Nowe pismo z polami roboczymi. nowePismo(dane, opcje): pismo do sprawy w wersji 3 (id p1, p2, …).
+ * nowePismo(opcje): pismo zapisu w wersji 2 (id „pismo-…”), jak przed pojedynkiem; używa go test migracji
+ * w test/sprawa.test.js do zbudowania starego zapisu.
+ */
+export function nowePismo(daneAlboOpcje, opcje = {}) {
+  const v3 = Array.isArray(daneAlboOpcje?.pisma);
+  const { strona = 'moja', typ = '', data = '', tekst = '' } = v3 ? opcje : (daneAlboOpcje ?? {});
+  const id = v3 ? nastepneId('p', zajeteId(daneAlboOpcje)) : `pismo-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const robocze = polaRobocze();
+  if (!v3) { delete robocze.odwolania; delete robocze.raportRundy; delete robocze.odciskRundy; }
+  return { id, strona, typ, data, tekst, rozbior: null, zatwierdzenia: {}, ...robocze };
+}
+
+const pusteStrony = () => ({ moja: { nazwa: '', rola: null }, przeciwnik: { nazwa: '', rola: null } });
+const pustaAnonimizacja = () => ({ nazwy: [], odznaczone: [], wlasne: [], bezAnonimizacji: false, lokalnieTez: false });
+
+/**
+ * Zapis w wersji 2 (sprzed pojedynku: jedno puste pismo „pismo-…”, bez stron i faktów). Aplikacja go już nie
+ * tworzy; zostaje dla testu migracji w test/sprawa.test.js, który buduje nim stary zapis.
+ */
 export function nowaSprawa() {
   const pismo = nowePismo();
   const teraz = new Date().toISOString();
   return {
     wersja: 2,
-    id: losoweId('sprawa'),
+    id: `sprawa-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     nazwa: '',
     utworzono: teraz,
     zmieniono: teraz,
-    stanFaktyczny: { tekst: '', dokumenty: [] }, // dokumenty: [{ id, rola, tytul, tekst, data? }]
+    stanFaktyczny: { tekst: '', dokumenty: [] },
     pisma: [pismo],
     biezace: pismo.id,
-    // przy modelu zewnętrznym anonimizacja jest zawsze włączona, chyba że prawnik świadomie ją wyłączy (bezAnonimizacji);
-    // przy lokalnym jest wyłączona, chyba że ją włączy (lokalnieTez); nazwy dotyczą całej sprawy
-    anonimizacja: { nazwy: [], odznaczone: [], wlasne: [], bezAnonimizacji: false, lokalnieTez: false },
+    anonimizacja: pustaAnonimizacja(),
+  };
+}
+
+/**
+ * Nowa sprawa w wersji 3 z jednym pustym pismem (moim), żeby od razu dało się wkleić tekst. `modul`: sprawa/sprawa.js;
+ * gdy jest, sprawę i pismo zakłada moduł (nowaSprawa, dodajPismo), a aplikacja dokłada pola robocze.
+ */
+export function zalozSprawe(modul = null) {
+  if (modul?.nowaSprawa && modul?.dodajPismo) {
+    try { return uzupelnij(modul.dodajPismo(modul.nowaSprawa(), { strona: 'moja' })); } catch (e) { console.warn(e); }
+  }
+  const teraz = new Date().toISOString();
+  const dane = {
+    wersja: WERSJA_ZAPISU,
+    id: `sprawa-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    nazwa: '',
+    utworzono: teraz,
+    zmieniono: teraz,
+    strony: pusteStrony(),
+    stanFaktyczny: { tekst: '', dokumenty: [], fakty: [] },
+    pisma: [],
+    biezace: null,
+    anonimizacja: pustaAnonimizacja(),
+  };
+  const pismo = nowePismo(dane);
+  dane.pisma.push(pismo);
+  dane.biezace = pismo.id;
+  return dane;
+}
+
+/** Dodaje pismo na koniec sprawy i ustawia je jako bieżące (moduł sprawy, a bez niego kod awaryjny). */
+export function dodajPismo(dane, opcje, modul = null) {
+  if (modul?.dodajPismo) {
+    const nowa = modul.dodajPismo(dane, opcje);
+    return uzupelnij(nowa);
+  }
+  const pismo = nowePismo(dane, opcje);
+  return { ...dane, pisma: [...dane.pisma, pismo], biezace: pismo.id, zmieniono: new Date().toISOString() };
+}
+
+/** Nowy dokument stanu faktycznego (id d1, d2, …). */
+export function nowyDokument(dane, { zlozyl = 'nieznany', tytul = '', tekst = '', data = null } = {}) {
+  return { id: nastepneId('d', zajeteId(dane)), rola: ROLA_Z_ZLOZYL[zlozyl] ?? 'zalacznik', tytul, tekst, data, zlozyl };
+}
+
+/** Nowy fakt (id sf1, sf2, …); fakt wpisany przez użytkownika jest od razu zatwierdzony. */
+export function nowyFakt(dane, { tresc = '', data = null, status = 'nieustalony', dokumenty = [], fragment = null, zrodlo = 'uzytkownik', zatwierdzony } = {}) {
+  return {
+    id: nastepneId('sf', dane.stanFaktyczny.fakty.map((f) => f.id)),
+    tresc, data, status, dokumenty: [...dokumenty], fragment, zrodlo, zatwierdzony: zatwierdzony ?? zrodlo === 'uzytkownik',
   };
 }
 
 export const pismoBiezace = (dane) => dane.pisma.find((p) => p.id === dane.biezace) ?? dane.pisma[0];
+export const pozycjaPisma = (dane, id) => dane.pisma.findIndex((p) => p.id === id);
 
 /**
  * Dokumenty, do których odnosi się pismo bieżące, w kształcie oczekiwanym przez silnik i model:
- * [{ id, rola, tytul, tekst }]. Obejmuje dokumenty stanu faktycznego, jego opis i pozostałe pisma sprawy.
+ * [{ id, rola, tytul, tekst }]. Obejmuje dokumenty stanu faktycznego, jego opis i pozostałe pisma sprawy
+ * (pismo tej samej strony co bieżące ma rolę „wlasne”, drugiej strony „przeciwnik”, sądu „sad”).
  */
 export function dokumentyPowiazane(dane) {
   const biezace = pismoBiezace(dane);
-  const wynik = dane.stanFaktyczny.dokumenty.map((d) => ({ id: d.id, rola: d.rola, tytul: d.tytul, tekst: d.tekst }));
+  const wynik = dane.stanFaktyczny.dokumenty.map((d) => ({ id: d.id, rola: d.rola ?? ROLA_Z_ZLOZYL[d.zlozyl] ?? 'zalacznik', tytul: d.tytul, tekst: d.tekst }));
   if (dane.stanFaktyczny.tekst?.trim()) wynik.push({ id: 'stan-faktyczny', rola: 'zalacznik', tytul: 'Opis stanu faktycznego', tekst: dane.stanFaktyczny.tekst });
   for (const p of dane.pisma) {
     if (p === biezace || !p.tekst?.trim()) continue;
-    wynik.push({ id: p.id, rola: ROLA_STRONY[p.strona] ?? 'zalacznik', tytul: p.rozbior?.pismo?.tytul || [p.typ, p.data].filter(Boolean).join(' z ') || p.id, tekst: p.tekst });
+    const rola = p.strona === 'sad' ? 'sad' : p.strona === biezace?.strona ? 'wlasne' : 'przeciwnik';
+    wynik.push({ id: p.id, rola, tytul: p.rozbior?.pismo?.tytul || [p.typ, p.data].filter(Boolean).join(' z ') || p.id, tekst: p.tekst });
   }
   return wynik;
 }
 
 // pola widoku pisma bieżącego -> pola zapisu
 const POLA_PISMA = {
-  tekst: 'tekst', typ: 'typ', data: 'data', rozbior: 'rozbior', zatwierdzone: 'zatwierdzenia', zrodloRozbioru: 'zrodloRozbioru',
-  odniesienie: 'odniesienie', raportModelu: 'raportModelu', wynik: 'wynik', odciskWyniku: 'odciskWyniku', metryka: 'metryka',
-  przepisy: 'przepisy', formalne: 'formalne',
+  id: 'id', strona: 'strona', tekst: 'tekst', typ: 'typ', data: 'data', rozbior: 'rozbior', zatwierdzone: 'zatwierdzenia',
+  zrodloRozbioru: 'zrodloRozbioru', odniesienie: 'odniesienie', raportModelu: 'raportModelu', wynik: 'wynik',
+  odciskWyniku: 'odciskWyniku', metryka: 'metryka', przepisy: 'przepisy', formalne: 'formalne', porownanie: 'porownanie',
+  odwolania: 'odwolania', raportRundy: 'raportRundy', odciskRundy: 'odciskRundy',
 };
 
 /**
  * Widok sprawy z perspektywy pisma bieżącego: sprawa.tekst, sprawa.rozbior, sprawa.zatwierdzone itd.
- * czytają i zapisują pola pisma bieżącego; sprawa.dokumenty to dokumenty stanu faktycznego.
+ * czytają i zapisują pola pisma bieżącego; sprawa.dokumenty to dokumenty stanu faktycznego, sprawa.fakty jego fakty.
  * Widoki pracują na tym obiekcie, a zapisywane są surowe dane (sprawa.dane).
  */
 export function widokBiezacego(dane) {
@@ -96,6 +184,7 @@ export function widokBiezacego(dane) {
     Object.defineProperty(w, klucz, { get: () => pismoBiezace(dane)[pole], set: (v) => { pismoBiezace(dane)[pole] = v; } });
   }
   Object.defineProperty(w, 'dokumenty', { get: () => dane.stanFaktyczny.dokumenty, set: (v) => { dane.stanFaktyczny.dokumenty = v; } });
+  Object.defineProperty(w, 'fakty', { get: () => dane.stanFaktyczny.fakty, set: (v) => { dane.stanFaktyczny.fakty = v; } });
   Object.defineProperty(w, 'anonimizacja', { get: () => dane.anonimizacja, set: (v) => { dane.anonimizacja = v; } });
   Object.defineProperty(w, 'zmieniono', { get: () => dane.zmieniono, set: (v) => { dane.zmieniono = v; } });
   Object.defineProperty(w, 'powiazane', { get: () => dokumentyPowiazane(dane) });
@@ -135,34 +224,90 @@ async function idb(tryb, dzialanie) {
   });
 }
 
-export async function wczytajSprawe() {
+/** Sprawa z urządzenia. `migruj`: z sprawa/sprawa.js; bez niego działa migracja awaryjna. */
+export async function wczytajSprawe({ migruj = null, modul = null } = {}) {
+  let zapis = null;
+  try { zapis = await idb('readonly', (m) => m.get(KLUCZ_SPRAWY)); } catch { /* przechodzimy do localStorage */ }
+  if (!zapis) {
+    try { zapis = JSON.parse(localStorage.getItem(KLUCZ_LS_SPRAWY) ?? 'null'); } catch { /* uszkodzony zapis */ }
+  }
+  if (!zapis) return zalozSprawe(modul);
   try {
-    const s = await idb('readonly', (m) => m.get(KLUCZ_SPRAWY));
-    if (s) return uzupelnij(s);
-  } catch { /* przechodzimy do localStorage */ }
-  try {
-    const s = JSON.parse(localStorage.getItem(KLUCZ_LS_SPRAWY) ?? 'null');
-    if (s) return uzupelnij(s);
-  } catch { /* uszkodzony zapis: zaczynamy od nowa */ }
-  return nowaSprawa();
+    return uzupelnij(zapis, migruj);
+  } catch (e) {
+    console.warn('Solverito: nie udało się odczytać zapisu sprawy, zaczynam nową.', e);
+    return zalozSprawe(modul);
+  }
 }
 
-// sprawa zapisana przez starszą wersję może nie mieć nowszych pól; wersja 1 miała jedno pismo w polach głównych
-function uzupelnij(s) {
-  const d = nowaSprawa();
+/** Migracja awaryjna (gdy nie ma modułu sprawy): zapis wersji 1 i 2 aplikacji -> wersja 3. */
+function migrujAwaryjnie(s) {
+  if (s.wersja === WERSJA_ZAPISU) return s;
+  let v2 = s;
   if (!Array.isArray(s.pisma)) {
-    const p = nowePismo();
-    for (const [klucz, pole] of Object.entries(POLA_PISMA)) if (s[klucz] !== undefined) p[pole] = s[klucz];
-    return { ...d, utworzono: s.utworzono ?? d.utworzono, stanFaktyczny: { tekst: '', dokumenty: s.dokumenty ?? [] }, pisma: [p], biezace: p.id, anonimizacja: { ...d.anonimizacja, ...s.anonimizacja } };
+    // wersja 1: jedno pismo w polach głównych
+    const p = { id: 'p1', strona: 'moja', typ: '', data: '', tekst: '', rozbior: null, zatwierdzenia: {} };
+    for (const [klucz, pole] of Object.entries(POLA_PISMA)) if (klucz !== 'id' && s[klucz] !== undefined) p[pole] = s[klucz];
+    v2 = { ...s, stanFaktyczny: { tekst: '', dokumenty: s.dokumenty ?? [] }, pisma: [p], biezace: 'p1' };
   }
-  const wzor = nowePismo();
-  const pisma = s.pisma.map((p) => ({ ...wzor, ...p, przepisy: { ...wzor.przepisy, ...p.przepisy }, formalne: { ...wzor.formalne, ...p.formalne } }));
+  const sf = v2.stanFaktyczny ?? {};
   return {
-    ...d, ...s, pisma,
-    biezace: pisma.some((p) => p.id === s.biezace) ? s.biezace : pisma[0].id,
-    stanFaktyczny: { ...d.stanFaktyczny, ...s.stanFaktyczny },
-    anonimizacja: { ...d.anonimizacja, ...s.anonimizacja },
+    ...v2,
+    wersja: WERSJA_ZAPISU,
+    strony: v2.strony ?? pusteStrony(),
+    stanFaktyczny: {
+      tekst: sf.tekst ?? '',
+      dokumenty: (sf.dokumenty ?? []).map((d) => ({ ...d, data: d.data || null, zlozyl: d.zlozyl ?? ZLOZYL_Z_ROLI[d.rola] ?? 'nieznany' })),
+      fakty: sf.fakty ?? [],
+    },
   };
+}
+
+// Pola, które mogą wskazywać węzły wcześniejszych pism i fakty (kontrakt pojedynku).
+const POLA_ZEWNETRZNE = ['przeciw', 'spelnia', 'wyklucza', 'powtarza', 'zmienia', 'cel'];
+
+/**
+ * Pismo spoza aplikacji (plik sprawy, sprawa wzorcowa) nie ma osobnych zatwierdzeń odwołań: zatwierdzenie węzła
+ * obejmuje wtedy jego odwołania, tak jak w kontrakcie sprawy. Pismo z aplikacji ma pole `odwolania` zawsze.
+ */
+function odwolaniaZatwierdzonychWezlow(p) {
+  const wynik = {};
+  for (const w of p.rozbior?.wezly ?? []) {
+    if (!p.zatwierdzenia?.[w.id]) continue;
+    for (const pole of POLA_ZEWNETRZNE) {
+      for (const cel of Array.isArray(w[pole]) ? w[pole] : w[pole] === undefined ? [] : [w[pole]]) {
+        if (typeof cel === 'string' && cel.includes('__')) wynik[`${w.id}|${pole}|${cel}`] = true;
+      }
+    }
+  }
+  return wynik;
+}
+
+/** Zapis -> sprawa w wersji 3 z polami roboczymi aplikacji przy każdym piśmie i co najmniej jednym pismem. */
+export function uzupelnij(zapis, migruj = null) {
+  let s = migruj ? migruj(zapis) : migrujAwaryjnie(zapis);
+  const sf = s.stanFaktyczny ?? {};
+  s = {
+    ...s,
+    wersja: WERSJA_ZAPISU,
+    strony: { ...pusteStrony(), ...s.strony },
+    stanFaktyczny: { tekst: sf.tekst ?? '', dokumenty: sf.dokumenty ?? [], fakty: sf.fakty ?? [] },
+    anonimizacja: { ...pustaAnonimizacja(), ...s.anonimizacja },
+  };
+  const wzor = polaRobocze();
+  s.pisma = (s.pisma ?? []).map((p) => ({
+    ...wzor, ...p,
+    zatwierdzenia: p.zatwierdzenia ?? {},
+    przepisy: { ...wzor.przepisy, ...p.przepisy },
+    formalne: { ...wzor.formalne, ...p.formalne },
+    odwolania: p.odwolania ?? odwolaniaZatwierdzonychWezlow(p),
+  }));
+  if (!s.pisma.length) {
+    const p = nowePismo(s);
+    s.pisma = [p];
+  }
+  if (!s.pisma.some((p) => p.id === s.biezace)) s.biezace = s.pisma.at(-1).id;
+  return s;
 }
 
 let odlozony = null;

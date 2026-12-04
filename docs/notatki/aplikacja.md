@@ -20,50 +20,99 @@ Pismo, Rozbiór, Zatwierdzanie, Wynik (dolny pasek na telefonie), a obok Przepis
 | `manifest.webmanifest`, `sw.js` | PWA |
 | `narzedzia/test-aplikacji.py` | test w Chromium (Playwright) |
 
-## Gdzie podpiąć prawdziwe moduły
+## Moduły (druga tura, po scaleniu)
 
-Nic nie trzeba zmieniać w widokach. `web/moduly.js` ładuje je dynamicznie spod ścieżek z `MODULY`
-i sprawdza obecność eksportów z kontraktu. Gdy moduł się pojawi, funkcja w interfejsie sama staje się dostępna.
+Wszystkie moduły są prawdziwe i ładowane przez `web/moduly.js` (jedyne miejsce z wiedzą o ich interfejsach;
+opis w nagłówku pliku). Gdy modułu brak (np. stara kopia offline), funkcja jest niedostępna z jednym zdaniem.
 
-- Jeśli moduł ma inną ścieżkę albo nazwę eksportu, poprawić tylko `MODULY` i adapter w `web/moduly.js`.
-- `rozbior/klient-modelu.js`: jeśli eksportuje `DOSTAWCY` i `czyLokalny(adres)`, aplikacja ich używa; do tego czasu
-  `DOSTAWCY_AWARYJNI` w `web/moduly.js` (Ollama lokalnie jako pierwszy i domyślny, Groq, własny adres).
-- `postep` z `rozbierzPismo` może być napisem albo obiektem `{ opis | komunikat | etap, proba, maxProb }` (`opisPostepu`).
-- `proby` może być liczbą albo tablicą (`liczbaProb`).
-- Wyliczenia z `sprawdzFormalne` są pokazywane ogólnie (tablica albo obiekt; pola `etykieta`, `wartosc`, `podstawa`).
-- Nowe kody usterek są pokazywane ogólnie: waga, opis, `poziom` (domyślnie 1), `zrodlo`, `poprawka` („Propozycja poprawki”).
-- `przyklady/indeks.json`: gdy go nie ma, lista trzech znanych przykładów (`PRZYKLADY_ZNANE`).
-- Service worker: nowe pliki modułów dopisać do `PLIKI_OPCJONALNE` w `web/moduly.js` (aplikacja przekazuje listę do `sw.js`,
-  brakujące pliki są pomijane). Pliki, których nazw nie da się wymienić z góry (np. `biblioteka/*.json`), trafiają do pamięci
-  przy pierwszym użyciu, bo `sw.js` zapamiętuje każdą udaną odpowiedź z własnego adresu. Przy każdym wydaniu zmienić `WERSJA` w `sw.js`.
-  Jeśli dojdą nowe pliki ładowane statycznie z `web/app.js`, dopisać je do `PLIKI_POWLOKI` w `sw.js`.
+- **Silnik**: `wczytajZasoby()` z `silnik/przegladarka.js` daje reguły poziomów 1–3 i bibliotekę. Wynik ma
+  `poziomy`, `scenariusze`, a usterki `poziom`, `poprawka`, `zrodlo` (tablica źródeł), `oparte_na_niezweryfikowanej`.
+- **Biblioteka**: ekran „Biblioteka” (`web/widoki/biblioteka.js`). Zatwierdzenie podstawy jest lokalne
+  (`localStorage`, klucz `solverito.biblioteka`), odwracalne; `biblioteka()` w `web/moduly.js` podaje silnikowi
+  i modułowi rozbioru kopię, w której zatwierdzona podstawa ma status `zweryfikowana` (silnik traktuje każdy inny
+  status jako niezweryfikowany: `silnik/biblioteka.js`, `wynik.js`, `poziom3.js`). Zatwierdzenie zmienia odcisk
+  wyniku, więc wynik jest przeliczany; raport wymienia podstawy i ich stan.
+- **Rozbiór** (`rozbierzSprawe` w `web/moduly.js`): `anonimizujWiele([pismo, ...dokumenty], { nazwy })` jedną mapą
+  → `rozbierzPismo({ …, biblioteka })` → `przywroc(rozbior, mapa)` → `przypnijCytaty` na tekstach oryginalnych.
+  Rozbiór w stanie sprawy ma prawdziwe dane i pozycje w oryginałach. Parametr `biblioteka` jest przekazywany
+  zawsze (moduł rozbioru może go jeszcze ignorować). Błędy klienta modelu (`BladModelu`) mają gotowe polskie
+  komunikaty, także o `OLLAMA_ORIGINS`.
+- **Dostawcy**: z `rozbior/klient-modelu.js` (`DOSTAWCY`, `czyLokalny`); lista awaryjna w `web/moduly.js`
+  (Ollama z `SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M`, Groq, Mistral UE, własny adres). Pusty model
+  w ustawieniach oznacza model dostawcy z listy.
+- **Solver kontra sam model** (`web/widoki/porownanie.js`): zakładka w wyniku, `ocenSamymModelem` + `zestawienie`,
+  ocena prawnika w każdym wierszu (potwierdzam / nie potwierdzam / sporne), eksport do Markdown, podsumowanie w raporcie.
+- **Typy pism**: jedna lista w `web/typy.js` (identyfikatory z `przyklady/indeks.json` i `formalne/pola.js`,
+  polskie etykiety, grupy procedur). `typFormalny()` mówi, pod jakim typem pismo idzie do kontroli formalnych
+  (inne pisma cywilne: `pismo_procesowe`; poza procedurą cywilną kontrole formalne nie działają).
+- **Offline**: `narzedzia/lista-plikow.js` wytwarza `web/pliki.json`; `sw.js` zapamiętuje przy instalacji wszystkie
+  pliki z tej listy. `test/web-pliki.test.js` sprawdza, że lista jest aktualna, że każdy import z pliku na liście
+  (statyczny i dynamiczny z dosłowną ścieżką) jest na liście, że są na niej moduły z `MODULY`, reguły, biblioteka,
+  przykłady i pliki z `index.html` i manifestu, i że nie ma plików tylko dla Node. Po zmianie plików:
+  `node narzedzia/lista-plikow.js` (sprawdzenie: `--sprawdz`). Proponowany skrypt w package.json:
+  `"pliki": "node narzedzia/lista-plikow.js"`.
 
-## Kształt danych sprawy (pod przyszły tryb „pojedynku”)
+## Kształt danych sprawy (wersja 3, pojedynek)
+
+Zapis na urządzeniu (IndexedDB) ma kształt z `docs/notatki/kontrakty-pojedynek.md`:
 
 ```js
 sprawa = {
-  wersja: 2, id, nazwa, utworzono, zmieniono,
-  stanFaktyczny: { tekst, dokumenty: [{ id, rola, tytul, tekst, data? }] },
-  pisma: [{
-    id, strona: 'moja' | 'przeciwnik' | 'sad', typ, data, tekst, rozbior, zatwierdzenia,
-    // pola robocze aplikacji dla tego pisma:
-    zrodloRozbioru, odniesienie, raportModelu, wynik, odciskWyniku, metryka, przepisy, formalne,
-  }],
-  biezace: 'id pisma sprawdzanego teraz',
-  anonimizacja: { nazwy, odznaczone, wlasne, bezAnonimizacji, lokalnieTez }, // wspólna dla całej sprawy
+  wersja: 3, id, nazwa, utworzono, zmieniono,
+  strony: { moja: { nazwa, rola }, przeciwnik: { nazwa, rola } },
+  stanFaktyczny: { tekst, dokumenty: [{ id, rola, tytul, tekst, data, zlozyl }], fakty: [{ id, tresc, data, status, dokumenty, fragment, zrodlo, zatwierdzony }] },
+  pisma: [{ id: 'p1', strona, typ, data, tekst, rozbior, zatwierdzenia, ...pola robocze }],
+  biezace, anonimizacja,
 }
 ```
 
-- Dziś interfejs obsługuje jedno pismo bieżące i dołączone dokumenty (to `stanFaktyczny.dokumenty`).
-- Widoki pracują na `widokBiezacego(dane)` z `web/stan.js`: `A.sprawa.tekst`, `.rozbior`, `.zatwierdzone` itd. czytają
-  i zapisują pola pisma bieżącego, `A.sprawa.dokumenty` to dokumenty stanu faktycznego, `A.sprawa.dane` to surowy zapis.
-- `dokumentyPowiazane(dane)` składa to, co trafia do modelu i silnika jako `dokumenty` z rolą: dokumenty stanu faktycznego,
-  opis stanu faktycznego (rola `zalacznik`, id `stan-faktyczny`, gdy niepusty) i **wszystkie pozostałe pisma sprawy**
-  (strona `moja` → rola `wlasne`, `przeciwnik` → `przeciwnik`, `sad` → `sad`, id = id pisma).
-- Tryb pojedynku to więc tylko interfejs: lista pism sprawy, „dodaj pismo” (`nowePismo({ strona })`) i przełączanie `biezace`.
-  Zapis się nie zmienia. Rozbiory wcześniejszych pism można później podawać silnikowi jako węzły dokumentów (dziś model
-  rozkłada dokumenty od nowa przy każdym rozbiorze).
-- Zapis w wersji 1 (płaski, jedno pismo) jest przenoszony do wersji 2 przy odczycie (`uzupelnij`).
+- **Odczyt**: `wczytajSprawe({ migruj })` przepuszcza zapis przez `migruj` z `sprawa/sprawa.js` (wersje 1 i 2 → 3;
+  pisma dostają id `p1`, `p2`, …), a dopiero potem `uzupelnij` dokłada pola robocze pism (`polaRobocze()`).
+  Bez modułu sprawy działa migracja awaryjna w `web/stan.js` (bez przenumerowania pism).
+- **Pola robocze pisma** (poza kontraktem): `zrodloRozbioru`, `odniesienie`, `raportModelu`, `wynik`, `odciskWyniku`,
+  `metryka`, `przepisy`, `formalne`, `porownanie`, `odwolania` (zatwierdzone odwołania zewnętrzne,
+  `{ "węzeł|pole|cel": true }`), `raportRundy`, `odciskRundy`. Plik sprawy (`zapiszDoPliku`) zawiera je też.
+- Sprawa ma zawsze co najmniej jedno pismo (pierwsze: moje), żeby dało się od razu wkleić tekst: `zalozSprawe(modul)`
+  woła `nowaSprawa` + `dodajPismo` z modułu sprawy.
+- `nowaSprawa()` i `nowePismo(opcje)` w `web/stan.js` budują nadal zapis **wersji 2**: używa ich test migracji
+  agenta 1 (`test/sprawa.test.js`). Aplikacja zakłada sprawy przez `zalozSprawe` i `nowePismo(dane, opcje)`.
+- Widoki pracują na `widokBiezacego(dane)`: `A.sprawa.tekst`, `.rozbior`, `.zatwierdzone`, `.odwolania` itd. to pola
+  pisma bieżącego, `A.sprawa.dokumenty` i `.fakty` to stan faktyczny, `A.sprawa.dane` to cały zapis.
+
+## Pojedynek pism (ekrany)
+
+| Ekran | Plik | Co robi |
+| --- | --- | --- |
+| Sprawa | `web/widoki/sprawa.js` | nazwa, strony z rolami, oś pism (dodaj pismo moje, przeciwnika, sądu; pismo bieżące; usunięcie tylko ostatniego), oś rund z różnicą, zapis i wczytanie pliku sprawy |
+| Stan faktyczny | `web/widoki/fakty.js` | dokumenty (data, kto złożył) i fakty: cytat z dokumentu, status (`z_dokumentu`, `bezsporny`, `sporny`, `nieustalony`), dokumenty wspierające, zatwierdzenie; „Wyciągnij fakty modelem” |
+| Zatwierdzanie | `web/widoki/zatwierdzanie.js` | odwołania do węzłów wcześniejszych pism i faktów: cytat z nowego pisma obok wskazanego węzła i jego fragmentu w tamtym piśmie; zatwierdzenie i usunięcie; cele zewnętrzne do wyboru w listach pól |
+| Raport rundy | `web/widoki/runda.js` | `zbudujMape` → `sprawdzMape`; dwie perspektywy obok siebie od 1000 px, na telefonie przełącznik; pięć części; różnica względem poprzedniej rundy; zastrzeżenie o „przemilczanych”; założenia; eksport do Markdown |
+
+Logika bez DOM jest w `web/pojedynek.js`:
+
+- **Zatwierdzanie odwołań.** Model proponuje odwołania (pola `przeciw`, `spelnia`, `wyklucza`, `powtarza`, `zmienia`,
+  `cel` z identyfikatorem globalnym). Prawnik zatwierdza każde osobno; węzła z niezatwierdzonym odwołaniem nie da się
+  zatwierdzić. `sprawaDlaSilnika` usuwa niezatwierdzone odwołania z kopii sprawy, zanim trafi ona do `zbudujMape`,
+  więc żadne odwołanie nie dochodzi do silnika bez zatwierdzenia. Pismo spoza aplikacji (plik sprawy, sprawa wzorcowa)
+  nie ma pola `odwolania`: wtedy zatwierdzenie węzła obejmuje jego odwołania, jak w kontrakcie sprawy.
+- **Rozbiór kolejnego pisma** (`rozbierzPismoWSprawie` w `web/moduly.js`): gdy wcześniejsze pisma mają zatwierdzone
+  węzły, model dostaje `kontekstDlaPisma` (lista węzłów i faktów, bez pełnych tekstów) przez `rozbierzWSprawie`.
+  Przy dostawcy zewnętrznym wszystko, co idzie do modelu (tekst i kontekst; przy faktach teksty dokumentów),
+  jest anonimizowane jedną mapą (`anonimizujDane`: `anonimizujWiele` na wszystkich napisach danych), a wynik
+  przechodzi przez `przywroc` i `przypnijCytaty` (fakty: `przypnijFakty`). `anonimizujSprawe` z modułu rozbioru nie jest
+  potrzebny, bo anonimizowane jest dokładnie to, co wychodzi; po scaleniu można go użyć zamiennie.
+- **Wynik jednego pisma w sprawie** (krok 4): `rzutNaPismo` składa rozbiór pisma (lokalne id, żeby wynik wskazywał
+  karty zatwierdzania) z zatwierdzonymi węzłami wcześniejszych pism jako dokumentami z rolą względem autora i z faktami
+  jako dokumentem `stan-faktyczny`. To odpowiednik `rozbiorDlaPisma` z kontraktu, ale bez przepisywania id pisma
+  sprawdzanego. Wynik ma pole `zewnetrzne` z węzłami spoza pisma.
+- **Raport rundy** jest przechowywany przy piśmie (`raportRundy`) z odciskiem (`odciskRundy`: pisma do tego pisma
+  włącznie, fakty, dokumenty, zatwierdzenia w bibliotece); ekran liczy go od nowa, gdy odcisk się zmienił.
+
+Moduły pojedynku w `web/moduly.js`: `sprawa` (`sprawa/sprawa.js`), `pojedynek` (`silnik/pojedynek.js`),
+`wSprawie` (`rozbior/w-sprawie.js`), `fakty` (`rozbior/fakty.js`). Na 4 grudnia 2026 r. scalony jest tylko moduł
+sprawy; pozostałe aplikacja pokazuje jako niedostępne (raport rundy, rozbiór w kontekście i wyciąganie faktów są
+wtedy nieczynne, a rozbiór kolejnego pisma idzie jak dla pojedynczego pisma). Test w przeglądarce podstawia za nie
+atrapy zgodne z kontraktem, **tylko gdy pliku nie ma w repozytorium**; po scaleniu sprawdza prawdziwe moduły.
 
 ## Prywatność i model
 
@@ -78,20 +127,30 @@ sprawa = {
 ## Test
 
 ```bash
-PORT=8771 node narzedzia/serwer.js &
-python3 narzedzia/test-aplikacji.py http://localhost:8771/ --zrzuty /tmp/zrzuty   # --bez-sejmu, żeby pominąć API Sejmu
+PORT=8772 node narzedzia/serwer.js &
+python3 narzedzia/test-aplikacji.py http://localhost:8772/ --zrzuty /tmp/zrzuty   # --bez-sejmu, --tylko przyklady,model,...
 ```
 
-Atrapy (tylko w teście, przez `page.route`): `rozbior/klient-modelu.js`, `rozbior/rozbierz.js`, `rozbior/anonimizacja.js`,
-`formalne/pola.js`, `formalne/sprawdz.js`, `prawo/na-dzien.js`, odpowiedź modelu (localhost:11434 i api.groq.com)
-oraz kopia `silnik/wynik.js` dopisująca `poprawka` do jednej usterki. Po scaleniu atrapy nadal zastępują prawdziwe moduły:
-test sprawdza interfejs, a nie moduły.
+Moduły w teście są prawdziwe, poza modułami pojedynku, których jeszcze nie ma w repozytorium (atrapy z kontraktu,
+lista w wyjściu testu: „na atrapie”). Podstawiana jest też sieć: odpowiedź modelu pod `localhost:11434` i `api.groq.com`
+(zbudowana jak w `test/rozbior-rozbierz.test.js`: rozbiór `przyklady/apelacja.json` z cytatami z
+`test/fixtures/rozbior/`; atrapa zwraca tylko pola, które zna `rozbior/ksztalt.js`), a API Sejmu idzie przez curl
+z zapamiętywaniem odpowiedzi w `/tmp/solverito-sejm-pamiec`. Wyniki w przeglądarce są porównywane z silnikiem
+w Node (`silnik/node.js`, z tą samą biblioteką i tymi samymi zatwierdzeniami).
 
 ## Znane niedoróbki
 
-- Przykłady nie mają tekstu pisma, więc dla nich widok pisma z podkreśleniami jest pusty (jest komunikat).
+- Przykłady nie mają tekstu pisma, więc dla nich widok pisma z podkreśleniami jest pusty (jest komunikat),
+  a porównanie z samym modelem nieczynne (model czyta tekst).
+- Atrapa modelu w teście nie zwraca nowych pól schematu (wniosek, uzasadnia itd.), bo `rozbior/ksztalt.js` i polecenie
+  ich jeszcze nie znają; gdy moduł rozbioru je dopisze, atrapa zacznie je zwracać sama.
+- Raport rundy sprawdzony tylko na atrapie `silnik/pojedynek.js` (atrapa liczy stany po prostu: przyznanie,
+  zaprzeczenie, brak odpowiedzi); po scaleniu silnika trzeba obejrzeć raport sprawy wzorcowej.
+- Brak testu Node dla `web/pojedynek.js`: moduł importuje `web/moduly.js`, a ten clingo dla przeglądarki.
+- Usunąć można tylko ostatnie pismo sprawy (wcześniejsze mogą być celem odwołań).
+- Zatwierdzenie podstawy z biblioteki dotyczy urządzenia, nie sprawy: dwie sprawy na tym samym telefonie widzą
+  ten sam stan biblioteki.
 - Fragmenty wklejonego rozbioru odnoszą się do tekstów z kroku 1 w chwili wklejenia; późniejsza edycja tekstu ich nie przesuwa
   (jeśli pozycje się nie zgadzają, aplikacja szuka cytatu).
-- Edycja treści węzła z modelu zapisuje tekst z przywróconymi nazwiskami (rozbiór zostaje na urządzeniu, ale nie jest już anonimowy).
 - Zapytania do API Sejmu idą prosto z przeglądarki (API odsyła `Access-Control-Allow-Origin` dla dowolnego adresu, sprawdzone curl 4.12.2026); bez sieci kontrola powołań nie działa. W teście odpowiedzi szły przez curl i `page.route`.
 - Pola dat pokazują format według języka przeglądarki.

@@ -37,6 +37,7 @@
 
   <nav class="nawigacja" aria-label="Kroki sprawy">
     <ul class="glowne">
+      <li><a href="#sprawa" data-krok="sprawa"><span class="nr nr-sprawa" aria-hidden="true"></span><span class="etykieta">Sprawa</span><span class="licznik"></span></a></li>
       <li><a href="#pismo" data-krok="pismo"><span class="nr" aria-hidden="true">1</span><span class="etykieta">Pismo</span><span class="licznik"></span></a></li>
       <li><a href="#rozbior" data-krok="rozbior"><span class="nr" aria-hidden="true">2</span><span class="etykieta">Rozbiór</span><span class="licznik"></span></a></li>
       <li><a href="#zatwierdzanie" data-krok="zatwierdzanie"><span class="nr" aria-hidden="true">3</span><span class="etykieta">Zatwierdź</span><span class="licznik"></span></a></li>
@@ -44,8 +45,11 @@
       <li class="tylko-waski"><button id="wiecej" type="button" aria-expanded="false" aria-controls="menu-wiecej"><span class="nr kropki" aria-hidden="true"></span><span class="etykieta">Więcej</span></button></li>
     </ul>
     <ul class="dodatkowe" id="menu-wiecej">
+      <li><a href="#runda" data-krok="runda"><span class="etykieta">Raport rundy</span></a></li>
+      <li><a href="#fakty" data-krok="fakty"><span class="etykieta">Stan faktyczny</span></a></li>
       <li><a href="#przepisy" data-krok="przepisy"><span class="etykieta">Przepisy</span></a></li>
       <li><a href="#formalne" data-krok="formalne"><span class="etykieta">Formalne</span></a></li>
+      <li><a href="#biblioteka" data-krok="biblioteka"><span class="etykieta">Biblioteka</span></a></li>
       <li><a href="#raport" data-krok="raport"><span class="etykieta">Raport</span></a></li>
       <li><a href="#ustawienia" data-krok="ustawienia"><span class="etykieta">Ustawienia</span></a></li>
       <li class="tylko-waski"><button id="nowa-sprawa-menu" type="button"><span class="etykieta">Nowa sprawa</span></button></li>
@@ -53,10 +57,36 @@
   </nav>
 
   <main id="tresc" tabindex="-1">
+    <!-- Sprawa -->
+    <section id="krok-sprawa" class="krok" aria-labelledby="h-sprawa" hidden>
+      <h2 id="h-sprawa" tabindex="-1">Sprawa</h2>
+      <p class="opis">Cała sprawa: strony, pisma obu stron w kolejności i raport po każdym piśmie. Kroki 1–4 dotyczą pisma bieżącego.</p>
+      <div id="sprawa-tresc"></div>
+    </section>
+
+    <!-- Stan faktyczny -->
+    <section id="krok-fakty" class="krok" aria-labelledby="h-fakty" hidden>
+      <h2 id="h-fakty" tabindex="-1">Stan faktyczny</h2>
+      <p class="opis">Dokumenty w aktach i fakty z nich wynikające. To Twoja wersja stanu faktycznego, nie rozstrzygnięcie: aplikacja nie ocenia, kto ma rację co do faktów.</p>
+      <h3>Dokumenty</h3>
+      <div id="fakty-dokumenty"></div>
+      <button id="fakty-dodaj-dokument" class="przycisk drugorzedny" type="button">Dodaj dokument</button>
+      <h3>Fakty</h3>
+      <div id="fakty-tresc"></div>
+    </section>
+
+    <!-- Raport rundy -->
+    <section id="krok-runda" class="krok" aria-labelledby="h-runda" hidden>
+      <h2 id="h-runda" tabindex="-1">Raport rundy</h2>
+      <p class="opis">Stan sporu po wybranym piśmie z obu perspektyw: odpowiedzi na twierdzenia, zarzuty drugiej strony, wady pism, stan żądań i lista punktów do odpowiedzi.</p>
+      <div id="runda-tresc"></div>
+    </section>
+
     <!-- 1. Pismo -->
     <section id="krok-pismo" class="krok" aria-labelledby="h-pismo" hidden>
       <h2 id="h-pismo" tabindex="-1">1. Pismo</h2>
       <p class="opis">Wklej tekst pisma albo wczytaj plik. Tekst zostaje na tym urządzeniu, dopóki nie klikniesz „Rozłóż modelem”.</p>
+      <p id="naglowek-pisma" class="naglowek-pisma"></p>
       <p id="dokad-pismo" class="dokad"></p>
       <div class="karta">
         <div class="pole">
@@ -195,6 +225,13 @@
     <section id="krok-formalne" class="krok" aria-labelledby="h-formalne" hidden>
       <h2 id="h-formalne" tabindex="-1">Wymogi formalne</h2>
       <div id="formalne-tresc"></div>
+    </section>
+
+    <!-- Biblioteka -->
+    <section id="krok-biblioteka" class="krok" aria-labelledby="h-biblioteka" hidden>
+      <h2 id="h-biblioteka" tabindex="-1">Biblioteka podstaw prawnych</h2>
+      <p class="opis">Wzorce, z którymi solver porównuje reguły pisma (poziom 2) i z których bierze zarzuty przeciwnika, ciężar dowodu i przedawnienie (poziom 3). Sformalizowanie przepisu jest interpretacją, więc każdą podstawę zatwierdza prawnik.</p>
+      <div id="biblioteka-tresc"></div>
     </section>
 
     <!-- Raport -->

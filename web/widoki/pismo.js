@@ -2,8 +2,11 @@
 import { $, el, przycisk, pole, wybor, komunikat, rosnace, odmiana, skroc } from '../dom.js';
 import { A } from '../kontekst.js';
 import {
-  MODULY, ROLE, ETYKIETY_ROL, typyPism, tekstZPliku, anonimizacja, anonimizujTeksty, Niedostepny, dostawcaZUstawien,
+  MODULY, ROLE, ETYKIETY_ROL, typyPism, tekstZPliku, anonimizacja, przygotujTeksty, Niedostepny, dostawcaZUstawien,
 } from '../moduly.js';
+import { PROCEDURY, nazwaProcedury } from '../typy.js';
+import { nowyDokument, ROLA_Z_ZLOZYL, ZLOZYL_Z_ROLI } from '../stan.js';
+import { STRONY_PISMA } from '../pojedynek.js';
 
 let odlozonaAnonimizacja = null;
 
@@ -11,7 +14,16 @@ export async function render() {
   const s = A.sprawa;
   const typ = $('typ-pisma');
   typ.replaceChildren(new Option('— wybierz typ pisma —', ''));
-  for (const [id, nazwa] of await typyPism()) typ.append(new Option(nazwa, id));
+  const typy = await typyPism();
+  const procedury = [...PROCEDURY.map(([id]) => id), ...new Set(typy.map((t) => t.procedura).filter((p) => !PROCEDURY.some(([id]) => id === p)))];
+  for (const p of procedury) {
+    const tej = typy.filter((t) => t.procedura === p);
+    if (!tej.length) continue;
+    const grupa = document.createElement('optgroup');
+    grupa.label = nazwaProcedury(p);
+    for (const t of tej) grupa.append(new Option(t.nazwa, t.id));
+    typ.append(grupa);
+  }
   if (s.typ && ![...typ.options].some((o) => o.value === s.typ)) typ.append(new Option(s.typ, s.typ));
   typ.value = s.typ ?? '';
 
@@ -21,6 +33,7 @@ export async function render() {
   licznik();
   renderDokumenty();
   pokazCel($('dokad-pismo'));
+  naglowekPisma();
   await renderAnonimizacja();
 }
 
@@ -57,6 +70,19 @@ export function pokazCel(element) {
   element.className = `dokad ${c.lokalny ? 'dokad-lokalnie' : c.ostrzezenie ? 'dokad-ostrzezenie' : 'dokad-zewnetrznie'}`;
 }
 
+/** Które pismo sprawy jest bieżące (gdy sprawa ma ich kilka) i skrót do ekranu sprawy. */
+function naglowekPisma() {
+  const k = $('naglowek-pisma');
+  if (!k) return;
+  k.replaceChildren();
+  const d = A.sprawa.dane;
+  const p = d.pisma.find((x) => x.id === d.biezace);
+  if (!p) return;
+  k.append(el('span', `znacznik-strony strona-${p.strona}`, STRONY_PISMA[p.strona] ?? p.strona));
+  k.append(el('span', null, d.pisma.length > 1 ? ` Pismo ${p.id} z ${d.pisma.length} w sprawie. ` : ' Pierwsze pismo sprawy. '));
+  k.append(przycisk(d.pisma.length > 1 ? 'Wszystkie pisma sprawy' : 'Dodaj pismo przeciwnika albo sądu', () => A.idz('sprawa'), 'przycisk-link'));
+}
+
 function licznik() {
   const n = A.sprawa.tekst.trim() ? A.sprawa.tekst.trim().split(/\s+/).length : 0;
   $('info-pisma').textContent = n ? `${n} ${odmiana(n, ['słowo', 'słowa', 'słów'])}` : 'Brak tekstu';
@@ -82,15 +108,7 @@ export function podlacz() {
     $('tekst-pisma').value = t;
     $('tekst-pisma').dispatchEvent(new Event('input'));
   });
-  $('dodaj-dokument').addEventListener('click', () => {
-    const ids = new Set(A.sprawa.dokumenty.map((d) => d.id));
-    let n = A.sprawa.dokumenty.length + 1;
-    while (ids.has(`dok-${n}`)) n += 1;
-    A.sprawa.dokumenty.push({ id: `dok-${n}`, rola: 'sad', tytul: '', tekst: '' });
-    A.zmiana();
-    renderDokumenty();
-    document.querySelector(`#dokument-dok-${n} input`)?.focus();
-  });
+  $('dodaj-dokument').addEventListener('click', () => dodajDokument($('lista-dokumentow')));
 }
 
 async function czytajPlik(plik, status) {
@@ -107,8 +125,19 @@ async function czytajPlik(plik, status) {
 
 // ---------------------------------------------------------------- dokumenty powiązane
 
-function renderDokumenty() {
-  const kontener = $('lista-dokumentow');
+/** Dodaje pusty dokument stanu faktycznego i przerysowuje listę w `kontener`. */
+export function dodajDokument(kontener, zlozyl = 'sad') {
+  const dok = nowyDokument(A.sprawa.dane, { zlozyl });
+  A.sprawa.dokumenty.push(dok);
+  A.zmiana();
+  renderDokumenty(kontener);
+  document.querySelector(`#dokument-${dok.id} input`)?.focus();
+  return dok;
+}
+
+/** Lista dokumentów stanu faktycznego z edycją (krok „Pismo” i ekran „Stan faktyczny”). */
+export function renderDokumenty(kontener = $('lista-dokumentow')) {
+  if (!kontener) return;
   kontener.replaceChildren();
   if (!A.sprawa.dokumenty.length) {
     kontener.append(el('p', 'opis', 'Brak dokumentów. Dodaj wyrok, pismo przeciwnika albo własne wcześniejsze pismo, jeśli pismo z nimi polemizuje.'));
@@ -121,7 +150,11 @@ function renderDokumenty() {
     tytul.value = d.tytul;
     tytul.placeholder = 'np. Wyrok Sądu Rejonowego z 12 marca 2026 r.';
     tytul.addEventListener('input', () => { d.tytul = tytul.value; A.zmiana(); });
-    const rola = wybor(ROLE.map((r) => [r, ETYKIETY_ROL[r] ?? r]), d.rola, (v) => { d.rola = v; A.zmiana(); });
+    const rola = wybor(ROLE.map((r) => [r, ETYKIETY_ROL[r] ?? r]), d.rola ?? ROLA_Z_ZLOZYL[d.zlozyl] ?? 'zalacznik', (v) => { d.rola = v; d.zlozyl = ZLOZYL_Z_ROLI[v] ?? 'nieznany'; A.zmiana(); });
+    const data = el('input');
+    data.type = 'date';
+    data.value = d.data ?? '';
+    data.addEventListener('change', () => { d.data = data.value || null; A.zmiana(); });
     const tekst = rosnace(el('textarea', 'tekst-prawniczy'));
     tekst.rows = 5;
     tekst.value = d.tekst;
@@ -152,7 +185,8 @@ function renderDokumenty() {
 
     karta.append(
       pole('Tytuł dokumentu', tytul),
-      pole('Rola', rola),
+      pole('Rola (kto złożył)', rola),
+      pole('Data dokumentu', data),
       pole('Tekst dokumentu', tekst),
     );
     const rzad = el('div', 'rzad');
@@ -160,7 +194,7 @@ function renderDokumenty() {
       if (!confirm(`Usunąć dokument „${d.tytul || d.id}”?`)) return;
       A.sprawa.dokumenty = A.sprawa.dokumenty.filter((x) => x !== d);
       A.zmiana();
-      renderDokumenty();
+      renderDokumenty(kontener);
       renderAnonimizacja();
     }, 'przycisk drugorzedny niebezpieczny'));
     karta.append(rzad, status);
@@ -172,7 +206,7 @@ function renderDokumenty() {
 
 const RODZAJE_DANYCH = {
   pesel: 'PESEL', nip: 'NIP', regon: 'REGON', krs: 'KRS', email: 'adres e-mail', telefon: 'telefon', iban: 'numer rachunku',
-  rachunek: 'numer rachunku', adres: 'adres', kod_pocztowy: 'kod pocztowy', dowod: 'dowód osobisty', sygnatura: 'sygnatura',
+  rachunek: 'numer rachunku', ksiega_wieczysta: 'księga wieczysta', adres: 'adres', kod_pocztowy: 'kod pocztowy', dowod: 'dowód osobisty', sygnatura: 'sygnatura',
   data_urodzenia: 'data urodzenia', nazwisko: 'nazwisko', osoba: 'osoba', firma: 'firma',
 };
 
@@ -195,29 +229,26 @@ async function nazwy(m) {
 }
 
 /**
- * Teksty gotowe do wysłania do modelu. Rzuca błąd z wyjaśnieniem, gdy wysłanie nie jest dozwolone.
- * Zwraca { tekst, dokumenty: [{ id, rola, tytul, tekst }], mapa, anonimizowane }.
+ * Wejście do modelu dla pisma bieżącego: oryginalne teksty, potwierdzone nazwy i decyzja o anonimizacji.
+ * Rzuca błąd z wyjaśnieniem, gdy wysłanie nie jest dozwolone (model zewnętrzny bez modułu anonimizacji i bez zgody).
+ * Zwraca { tekst, dokumenty: [{ id, rola, tytul, tekst }], nazwy, anonimizuj }.
  */
-export async function przygotujDoModelu() {
+export async function wejscieModelu() {
   const s = A.sprawa;
-  const powiazane = s.powiazane; // dokumenty stanu faktycznego i pozostałe pisma sprawy
-  const surowe = () => ({ tekst: s.tekst, dokumenty: powiazane, mapa: [], anonimizowane: false });
   const lokalny = dostawcaZUstawien(A.ustawienia).lokalny;
-  if (!anonimizowac()) return surowe();
   const m = await anonimizacja();
-  if (!m?.anonimizuj) {
-    if (lokalny) return surowe(); // tekst i tak nie opuszcza urządzenia
-    throw new Error('Brak modułu anonimizacji, a model jest zewnętrzny. Wybierz model lokalny albo zaznacz w kroku „Pismo”, że świadomie wysyłasz tekst bez anonimizacji.');
+  let anonimizuj = anonimizowac();
+  if (anonimizuj && !m?.anonimizuj) {
+    if (!lokalny) throw new Error('Brak modułu anonimizacji, a model jest zewnętrzny. Wybierz model lokalny albo zaznacz w kroku „Pismo”, że świadomie wysyłasz tekst bez anonimizacji.');
+    anonimizuj = false; // tekst i tak nie opuszcza urządzenia
   }
-  const { wybrane } = await nazwy(m);
-  const wynik = await anonimizujTeksty(teksty(), wybrane);
-  const [tekst, ...reszta] = wynik.teksty;
-  return {
-    tekst,
-    dokumenty: powiazane.map((d, i) => ({ id: d.id, rola: d.rola, tytul: d.tytul, tekst: reszta[i] })),
-    mapa: wynik.mapa,
-    anonimizowane: true,
-  };
+  const { wybrane } = anonimizuj ? await nazwy(m) : { wybrane: [] };
+  return { tekst: s.tekst, dokumenty: s.powiazane, nazwy: wybrane, anonimizuj };
+}
+
+/** Teksty dokładnie w tej postaci, w jakiej trafią do modelu (podgląd przed wysłaniem). */
+export async function przygotujDoModelu() {
+  return przygotujTeksty(await wejscieModelu());
 }
 
 async function renderAnonimizacja() {
@@ -332,6 +363,13 @@ async function renderAnonimizacja() {
   const rzad = el('div', 'rzad dolem');
   rzad.append(pole('Dodaj nazwę do ukrycia', dodaj), przycisk('Dodaj', dodajNazwe, 'przycisk drugorzedny'));
   panel.append(rzad);
+
+  const granice = el('details', 'granice-anonimizacji');
+  granice.append(
+    el('summary', null, 'Czego anonimizacja nie łapie'),
+    el('p', 'opis', 'To pomoc przed wysłaniem tekstu, nie gwarancja. Nie łapie osób i firm, których nie zaznaczysz na liście, odmiany z obocznością (Paweł, Pawła), dat urodzenia, numerów rejestracyjnych, faktur i działek, adresów bez „ul.” ani opisu, który identyfikuje osobę bez nazwiska. Nazwy sądów zostają celowo. Zawsze przeczytaj podgląd poniżej.'),
+  );
+  panel.append(granice);
 
   // podgląd
   const podglad = el('details', 'podglad-anonimizacji');
