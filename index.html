@@ -46,18 +46,21 @@
 
     <section class="panel" aria-labelledby="h-przepisy">
       <h2 id="h-przepisy">Powołane przepisy</h2>
-      <p class="opis">Wklej tekst pisma. Narzędzie wypisze powołania przepisów. Artykuł można pobrać słowo w słowo z najnowszego tekstu jednolitego w API Sejmu.</p>
+      <p class="opis">Wklej tekst pisma. Narzędzie sprawdzi w API Sejmu, czy każdy powołany artykuł istnieje, czy nie został uchylony i czy tekst jednolity nie został zmieniony przed wskazanym dniem. Pierwsze sprawdzenie aktu trwa dłużej, bo pobiera jego tekst.</p>
       <textarea id="tekst-pisma" rows="5" aria-label="Tekst pisma" placeholder="np. Na podstawie art. 647¹ § 1 k.c. wnoszę o…"></textarea>
-      <div class="rzad"><button id="szukaj-cytowan" type="button">Znajdź powołania</button></div>
+      <div class="rzad">
+        <label for="na-dzien">Stan na dzień</label>
+        <input id="na-dzien" type="date">
+        <button id="sprawdz-powolania" type="button">Sprawdź powołania</button>
+      </div>
+      <p id="status-powolan" role="status"></p>
+      <ul id="usterki-powolan" class="lista"></ul>
       <ul id="cytowania" class="lista"></ul>
+
+      <h3>Jeden artykuł</h3>
       <div class="rzad">
         <label for="akt">Akt</label>
-        <select id="akt">
-          <option value="DU/1964/93">Kodeks cywilny</option>
-          <option value="DU/1964/296">Kodeks postępowania cywilnego</option>
-          <option value="DU/1960/168">Kodeks postępowania administracyjnego</option>
-          <option value="DU/2014/827">Ustawa o prawach konsumenta</option>
-        </select>
+        <select id="akt"></select>
         <label for="artykul">Artykuł</label>
         <input id="artykul" size="8" placeholder="647^1">
         <button id="pobierz-artykul" type="button">Pobierz</button>

@@ -1,0 +1,24 @@
+Źródło: https://github.com/pawelkwaczynski/stillaw
+Commit: 16338231ddf429f1aed82cc19b8a4bde53858f3b (2026-09-18)
+Pobrano: 2026-12-04
+Pliki skopiowane bez zmian:
+  LICENSE
+  README.pl.md
+  src/stillaw/core.py
+  src/stillaw/eli.py
+  src/stillaw/pl.py
+  tests/conftest.py
+  tests/fixtures/eli/DU_2024_1796.json
+  tests/fixtures/eli/DU_2025_1172.json
+  tests/fixtures/texts/DU_2025_1172.txt
+  tests/fixtures/texts/DU_2025_1661.txt
+  tests/fixtures/texts/DU_2025_807.txt
+  tests/fixtures/texts/DU_2026_1003.txt
+  tests/fixtures/texts/DU_2026_25.txt
+  tests/fixtures/texts/DU_2026_252.txt
+  tests/fixtures/texts/DU_2026_473.txt
+  tests/fixtures/texts/DU_2026_644.txt
+  tests/fixtures/texts/DU_2026_846.txt
+  tests/fixtures/texts/DU_2026_875.txt
+  tests/test_cli.py
+  tests/test_core.py

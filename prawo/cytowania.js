@@ -3,6 +3,8 @@
 // Port z Pythona: appliedai-pl/polish-law-checker, scripts/eli.py (commit b420e6e), licencja MIT,
 // Copyright (c) 2026 Applied AI sp. z o.o. Pełna treść licencji: third_party/polish-law-checker/LICENSE.
 //
+// Jedna zmiana wobec oryginału: adres Dziennika Ustaw jest rozpoznawany także bez „r.” po roku („Dz.U. 2024 poz. 1061”).
+//
 // Lista jest punktem wyjścia, nie gwarancją: nietypowe formy powołań mogą zostać pominięte.
 
 const INDEKS = '(?:\\s*(?:\\^|\\[)\\s*\\d+\\s*\\]?|[¹²³⁴⁵⁶⁷⁸⁹⁰]+)?';
@@ -12,7 +14,7 @@ const ARTYKUL = new RegExp(
   + `(?:\\s*(?:ust\\.|§|pkt|lit\\.|zd\\.|zdanie|tiret)\\s*\\d*[a-z]*${INDEKS})*`, 'giu');
 
 const DZIENNIK = new RegExp(
-  '\\b(?:Dz\\.\\s*U(?:rz)?|M\\.\\s*P)\\.\\s*(?:z\\s*)?(?:\\d{4}\\s*r\\.\\s*)?(?:Nr\\s*\\d+\\s*,?\\s*)?poz\\.\\s*\\d+'
+  '\\b(?:Dz\\.\\s*U(?:rz)?|M\\.\\s*P)\\.\\s*(?:z\\s*)?(?:\\d{4}\\s*(?:r\\.)?\\s*)?(?:Nr\\s*\\d+\\s*,?\\s*)?poz\\.\\s*\\d+'
   + '(?:\\s*(?:,|i)\\s*\\d+)*(?:\\s*,?\\s*z\\s*późn\\.\\s*zm\\.)?', 'giu');
 
 const PARAGRAF = /§\s*\d+[a-z]*(?:\s*(?:ust\.|pkt)\s*\d+[a-z]*)*/giu;

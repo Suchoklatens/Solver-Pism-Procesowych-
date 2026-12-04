@@ -2,9 +2,11 @@
 import clingo from '../vendor/clingo-wasm/index.web.js';
 import { sprawdz, atomyZModelu } from '../silnik/sprawdz.js';
 import { dokumentWezla } from '../silnik/walidacja.js';
-import { cytowania } from '../prawo/cytowania.js';
 import { utworzKlienta } from '../prawo/eli.js';
 import { Problem } from '../prawo/adresy.js';
+import { utworzSprawdzanieStanu } from '../prawo/stan-tekstu.js';
+import { utworzKontrolePowolan } from '../prawo/kontrola-powolan.js';
+import { AKTY } from '../prawo/akty.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, klasa, tekst) => {
@@ -163,15 +165,42 @@ const klient = utworzKlienta({
   },
 });
 
-function pokazCytowania() {
+const { sprawdzStan } = utworzSprawdzanieStanu(klient);
+const kontrolujPowolania = utworzKontrolePowolan({ klient, sprawdzStan });
+
+async function sprawdzPowolania() {
+  const usterki = $('usterki-powolan');
   const lista = $('cytowania');
+  const stan = $('status-powolan');
+  usterki.replaceChildren();
   lista.replaceChildren();
-  const znalezione = cytowania($('tekst-pisma').value);
-  if (!znalezione.length) { lista.append(el('li', null, 'Nie znaleziono powołań. Nietypowe formy mogą zostać pominięte, więc sprawdź tekst także wzrokiem.')); return; }
-  for (const c of znalezione) {
-    const li = el('li');
-    li.append(el('span', 'rodzaj', `${c.rodzaj}, linia ${c.linia} `), el('strong', null, c.tekst));
-    lista.append(li);
+  stan.classList.remove('blad');
+  stan.textContent = 'Sprawdzam w API Sejmu…';
+  $('sprawdz-powolania').disabled = true;
+  try {
+    const wynik = await kontrolujPowolania($('tekst-pisma').value, { naDzien: $('na-dzien').value || undefined });
+    if (!wynik.powolania.length) {
+      stan.textContent = 'Nie znaleziono powołań artykułów. Nietypowe formy mogą zostać pominięte, więc sprawdź tekst także wzrokiem.';
+      return;
+    }
+    stan.textContent = `Powołań artykułów: ${wynik.powolania.length}. Usterek i uwag: ${wynik.usterki.length}.`;
+    if (!wynik.usterki.length) usterki.append(el('li', 'czysto', 'Wszystkie powołane artykuły istnieją i obowiązują, a teksty jednolite są aktualne.'));
+    for (const u of wynik.usterki) {
+      const li = el('li', u.waga);
+      li.append(el('span', 'waga', ETYKIETY_WAG[u.waga]), u.opis);
+      usterki.append(li);
+    }
+    for (const p of wynik.powolania) {
+      const ocena = !p.wynik ? 'nie sprawdzono' : !p.wynik.znaleziony ? 'nie istnieje' : p.wynik.uchylony ? 'nie obowiązuje' : 'istnieje';
+      const li = el('li');
+      li.append(el('span', 'rodzaj', `linia ${p.linia} `), el('strong', null, p.powolanie), ` ${p.akt?.nazwa ?? ''} `, el('span', `stan stan-${ocena === 'istnieje' ? 'zamkniete' : ocena === 'nie sprawdzono' ? 'niezweryfikowane' : 'otwarte'}`, ocena));
+      lista.append(li);
+    }
+  } catch (e) {
+    stan.textContent = e instanceof Problem ? e.message : `Błąd: ${e.message}`;
+    stan.classList.add('blad');
+  } finally {
+    $('sprawdz-powolania').disabled = false;
   }
 }
 
@@ -208,7 +237,9 @@ for (const przycisk of document.querySelectorAll('.zakladki button')) {
 }
 $('przyklad').addEventListener('change', async () => { await wczytajPrzyklad(); await uruchom(); });
 $('sprawdz').addEventListener('click', uruchom);
-$('szukaj-cytowan').addEventListener('click', pokazCytowania);
+$('sprawdz-powolania').addEventListener('click', sprawdzPowolania);
+$('na-dzien').value = new Date().toISOString().slice(0, 10);
+for (const a of AKTY) $('akt').append(new Option(a.nazwa, a.eli));
 $('pobierz-artykul').addEventListener('click', pokazArtykul);
 
 await wczytajPrzyklad();

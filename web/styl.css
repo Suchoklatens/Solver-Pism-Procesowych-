@@ -28,6 +28,7 @@ header, main, footer { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
 header { padding-top: 1.5rem; }
 h1 { margin: 0; font-size: 1.6rem; }
 h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+h3 { margin: 1.25rem 0 .25rem; font-size: 1rem; }
 header p, .opis, footer p { color: var(--cichy); margin: .25rem 0 1rem; }
 footer { padding-bottom: 2rem; font-size: .9rem; }
 
@@ -114,5 +115,5 @@ details summary { cursor: pointer; padding: .5rem 0; color: var(--akcent); }
 
 .przepis { white-space: pre-wrap; margin-top: .5rem; }
 .przepis .zrodlo { color: var(--cichy); font-size: .85rem; }
-#status { min-height: 1.5rem; color: var(--cichy); margin: .25rem 0 0; }
+#status, #status-powolan { min-height: 1.5rem; color: var(--cichy); margin: .25rem 0 0; }
 .blad { color: var(--usterka) !important; }

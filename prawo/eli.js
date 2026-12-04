@@ -112,7 +112,19 @@ export function utworzKlienta({ fetch: pobierz = globalThis.fetch, api = API, pr
     };
   }
 
-  return { meta, tekstHtml, ustalTekst, artykul };
+  /** Akty, których tytuł zawiera podane słowa (wyszukiwarka ELI). */
+  async function szukajTytulu(tytul, limit = 30) {
+    const odp = await zadanie(`${api}/acts/search?title=${encodeURIComponent(tytul)}&limit=${limit}`);
+    return (await odp.json()).items ?? [];
+  }
+
+  /** Cały akt jako tekst odczytany z PDF, strona po stronie. Tak są dostępne ustawy zmieniające. */
+  async function tekstAktuZPdf(eli) {
+    if (!pdfjs) throw new Problem(`${eli}: do odczytu PDF potrzebna jest biblioteka pdf.js. Niczego nie zweryfikowano.`);
+    return (await stronyZPdf(eli)).join('\n');
+  }
+
+  return { meta, tekstHtml, ustalTekst, artykul, szukajTytulu, tekstAktuZPdf };
 }
 
 export function jestTekstemJednolitym(m) {
