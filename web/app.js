@@ -112,7 +112,7 @@ async function pokaz(krok, { start = false } = {}) {
   for (const a of document.querySelectorAll('[data-krok]')) {
     if (a.dataset.krok === krok) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  document.title = `${KROKI[krok].tytul} · Solverito`;
+  document.title = `${KROKI[krok].tytul} · §olver`;
   zamknijWiecej();
   A.zamknijArkusz();
   document.body.dataset.widok = krok;

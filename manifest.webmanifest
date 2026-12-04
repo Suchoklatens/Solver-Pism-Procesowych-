@@ -1,6 +1,6 @@
 {
-  "name": "Solverito",
-  "short_name": "Solverito",
+  "name": "§olver",
+  "short_name": "§olver",
   "description": "Sprawdzarka pism procesowych: model rozkłada pismo na argument, prawnik zatwierdza rozbiór, solver sprawdza, czy żądanie wynika z powołanych reguł i faktów.",
   "id": "./",
   "start_url": "./",

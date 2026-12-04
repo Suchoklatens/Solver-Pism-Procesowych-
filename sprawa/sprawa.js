@@ -201,7 +201,7 @@ export function wczytajZPliku(tekst) {
     throw new Error(`Plik sprawy nie jest poprawnym JSON-em: ${e.message}`);
   }
   if (!jestObiektem(dane) || dane.format !== FORMAT_PLIKU) {
-    throw new Error(`To nie jest plik sprawy Solverito (brak pola format: "${FORMAT_PLIKU}").`);
+    throw new Error(`To nie jest plik sprawy §olver (brak pola format: "${FORMAT_PLIKU}").`);
   }
   const { format: _pominiety, ...sprawa } = dane;
   return migruj(sprawa);

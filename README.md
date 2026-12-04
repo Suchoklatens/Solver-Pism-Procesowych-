@@ -1,4 +1,4 @@
-# Solverito
+# §olver (wcześniej Solverito)
 
 Sprawdzarka pism procesowych. Pismo jest traktowane jak dowód: żądanie to teza, przepisy to reguły wnioskowania, a fakty i dowody to założenia. Model językowy tłumaczy tekst pisma na rozbiór (graf argumentu), prawnik ten rozbiór zatwierdza, a solver (clingo) sprawdza, czy teza wynika z tego, co pismo powołuje, i wskazuje każde miejsce, w którym nie wynika. Każda usterka ma propozycję poprawki.
 
