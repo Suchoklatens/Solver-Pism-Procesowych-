@@ -8,6 +8,8 @@ import { STATUSY_FAKTU } from '../pojedynek.js';
 import { renderDokumenty, dodajDokument, wejscieModelu, pokazCel } from './pismo.js';
 
 let trwa = false;
+
+const tenSamNapis = (a, b) => typeof a === 'string' && typeof b === 'string' && a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
 let filtr = 'wszystkie';
 
 export function render() {
@@ -204,8 +206,14 @@ async function wyciagnij(status) {
       numerOd: pierwszy,
       postep: (p) => log?.append(el('li', null, typeof p === 'string' ? p : p?.opis ?? JSON.stringify(p))),
     });
-    // identyfikatory nadaje sprawa (sf1, sf2, …); fakty z modelu czekają na zatwierdzenie
-    for (const f of wynik.fakty) {
+    // identyfikatory nadaje sprawa (sf1, sf2, …); fakty z modelu czekają na zatwierdzenie.
+    // Model czyta wszystkie dokumenty od nowa, więc fakt, który sprawa już ma (ten sam cytat z tego samego
+    // dokumentu albo ta sama treść), nie wchodzi drugi raz.
+    const juz = (f) => s.fakty.some((x) => (f.fragment?.cytat && x.fragment?.dokument === f.fragment.dokument && tenSamNapis(x.fragment?.cytat, f.fragment.cytat))
+      || tenSamNapis(x.tresc, f.tresc));
+    const nowe = wynik.fakty.filter((f) => !juz(f));
+    const pominiete = wynik.fakty.length - nowe.length;
+    for (const f of nowe) {
       s.fakty.push(nowyFakt(s.dane, {
         tresc: f.tresc, data: f.data ?? null, status: f.status ?? 'z_dokumentu', dokumenty: f.dokumenty ?? (f.fragment?.dokument ? [f.fragment.dokument] : []),
         fragment: f.fragment ?? null, zrodlo: 'model', zatwierdzony: false,
@@ -215,7 +223,8 @@ async function wyciagnij(status) {
     trwa = false;
     render();
     const bl = wynik.bledy?.length ? ` Odrzucone przez kontrolę cytatów: ${wynik.bledy.length}.` : '';
-    komunikat($('status-faktow'), `Model zaproponował ${wynik.fakty.length} ${odmiana(wynik.fakty.length, ['fakt', 'fakty', 'faktów'])}.${bl} Sprawdź je i zatwierdź.`);
+    const pom = pominiete ? ` Pominięte, bo sprawa już je ma: ${pominiete}.` : '';
+    komunikat($('status-faktow'), `Model zaproponował ${nowe.length} ${odmiana(nowe.length, ['nowy fakt', 'nowe fakty', 'nowych faktów'])}.${pom}${bl} Sprawdź je i zatwierdź.`);
   } catch (e) {
     komunikat(status, e instanceof Niedostepny || e.name === 'BladModelu' ? e.message : `Nie udało się wyciągnąć faktów: ${e.message}`, true);
   } finally {

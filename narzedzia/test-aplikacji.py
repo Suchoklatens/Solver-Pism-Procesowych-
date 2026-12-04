@@ -645,75 +645,8 @@ def test_model(przegladarka, url, okno, nazwa_okna):
 
 # ---------------------------------------------------------------- 7. pojedynek pism
 
-# Atrapy modułów pojedynku, które powstają równolegle. Podstawiane tylko wtedy, gdy pliku nie ma w repozytorium
-# (po scaleniu test używa prawdziwych modułów). Kształt wyniku według docs/notatki/kontrakty-pojedynek.md.
-ATRAPA_POJEDYNKU = r"""
-export function sprawdzMape(mapa, { doPisma } = {}) {
-  const pismo = mapa.pisma.find((p) => p.id === doPisma) ?? mapa.pisma.at(-1);
-  const druga = { moja: 'przeciwnik', przeciwnik: 'moja' };
-  const wezly = mapa.wezly;
-  const czesci = (S) => {
-    const odpowiedzi = wezly.filter((w) => w.strona === S && w.rodzaj === 'twierdzenie').map((w) => {
-      const przyznania = wezly.filter((x) => x.strona === druga[S] && x.rodzaj === 'odeslanie' && x.typ === 'przyznanie' && x.cel === w.id);
-      const zaprzeczenia = wezly.filter((x) => x.strona === druga[S] && x.rodzaj === 'atak' && x.typ === 'zaprzeczenie' && x.cel === w.id);
-      const stan = przyznania.length ? 'przyznane' : zaprzeczenia.length ? 'zaprzeczone' : 'przemilczane';
-      return { wezel: w.id, tresc: w.tresc, pismo: w.pismo, stan, przez: [...przyznania, ...zaprzeczenia].map((x) => x.id), ...(stan === 'zaprzeczone' ? { poprawka: `Wskaż dowód twierdzenia „${w.tresc}”.` } : {}) };
-    });
-    const zarzuty = wezly.filter((w) => w.strona === druga[S] && w.rodzaj === 'atak' && wezly.find((c) => c.id === w.cel)?.strona === S).map((w) => {
-      const podstawa = wezly.some((t) => t.rodzaj === 'twierdzenie' && [].concat(t.spelnia ?? []).includes(w.id));
-      const odparty = wezly.some((x) => x.strona === S && x.rodzaj === 'atak' && x.cel === w.id);
-      const stan = !podstawa ? 'bez_podstawy' : odparty ? 'odparty' : 'bez_odpowiedzi';
-      return { wezel: w.id, tresc: w.tresc, pismo: w.pismo, cel: w.cel, stan, uzasadnienie: stan === 'bez_odpowiedzi' ? 'Zarzut ma podstawę w twierdzeniach i nie dostał odpowiedzi.' : '', ...(stan === 'bez_odpowiedzi' ? { poprawka: `Odpowiedz na zarzut „${w.tresc}”.` } : {}) };
-    });
-    const zadania = wezly.filter((w) => w.strona === S && w.rodzaj === 'zadanie');
-    return {
-      odpowiedzi,
-      zarzuty,
-      wady: [],
-      stanSporu: zadania.map((z) => ({ zadanie: z.id, tresc: z.tresc, stan: 'otwarte', poprzedni: null, zmiana: null, dlaczego: 'atrapa silnika' })),
-      doOdpowiedzi: zarzuty.filter((z) => z.stan === 'bez_odpowiedzi').map((z) => ({ opis: `Zarzut bez odpowiedzi: ${z.tresc}`, poprawka: z.poprawka, waga: 'ostrzezenie', wezly: [z.wezel] })),
-    };
-  };
-  const kolejnosc = pismo?.kolejnosc ?? mapa.pisma.length;
-  return {
-    pismo: pismo?.id, autor: pismo?.strona, kolejnosc,
-    perspektywy: { moja: czesci('moja'), przeciwnik: czesci('przeciwnik') },
-    roznica: { pojawilo: kolejnosc > 1 ? wezly.filter((w) => w.pismo === pismo.id).map((w) => ({ wezel: w.id, tresc: w.tresc })) : [], zniknelo: [], zmienilo: [] },
-    zalozenia: [],
-    zastrzezenia: ['Atrapa silnika pojedynku (test).'],
-    usterki: [],
-  };
-}
-"""
-
-ATRAPA_W_SPRAWIE = r"""
-export async function rozbierzWSprawie({ tekst, pismo, kontekst, klientModelu, postep }) {
-  postep?.('Model rozkłada pismo w kontekście sprawy…');
-  const odp = await klientModelu.zapytaj({ system: 'ATRAPA-W-SPRAWIE', wiadomosci: [{ rola: 'user', tresc: JSON.stringify({ tekst, pismo, kontekst }) }], json: true });
-  const rozbior = JSON.parse(odp);
-  for (const w of rozbior.wezly) {
-    const i = w.fragment?.cytat ? tekst.indexOf(w.fragment.cytat) : -1;
-    if (i >= 0) { w.fragment.od = i; w.fragment.do = i + w.fragment.cytat.length; }
-  }
-  return { rozbior, poprawny: true, bledy: [], proby: 1, ostrzezenia: [] };
-}
-"""
-
-ATRAPA_FAKTOW = r"""
-export async function wyciagnijFakty({ dokumenty, klientModelu, postep, numerOd = 1 }) {
-  postep?.('Model czyta dokumenty…');
-  const odp = JSON.parse(await klientModelu.zapytaj({ system: 'ATRAPA-FAKTY', wiadomosci: [{ rola: 'user', tresc: JSON.stringify({ dokumenty }) }], json: true }));
-  const fakty = [];
-  const bledy = [];
-  for (const f of odp.fakty) {
-    const d = dokumenty.find((x) => x.id === f.dokument);
-    const i = d ? d.tekst.indexOf(f.cytat) : -1;
-    if (i < 0) { bledy.push({ kod: 'cytat_nieznaleziony', opis: `Cytatu „${f.cytat}” nie ma w dokumencie.`, dokument: f.dokument }); continue; }
-    fakty.push({ id: `sf${numerOd + fakty.length}`, tresc: f.tresc, data: f.data ?? null, status: 'z_dokumentu', dokumenty: [d.id], fragment: { dokument: d.id, cytat: f.cytat, od: i, do: i + f.cytat.length }, zrodlo: 'model', zatwierdzony: false });
-  }
-  return { fakty, bledy, proby: 1, ostrzezenia: [] };
-}
-"""
+# Atrapa jest tylko na poziomie sieci: moduły rozbior/w-sprawie.js, rozbior/fakty.js i silnik/pojedynek.js są
+# prawdziwe. Odpowiedzi modelu mają kształt z test/rozbior-sprawa.test.js i test/fixtures/rozbior/sprawa/.
 
 TEKST_REPLIKI = (
     'Replika powoda.\n'
@@ -724,28 +657,40 @@ TEKST_REPLIKI = (
 TEKST_WEZWANIA = 'Wezwanie do zapłaty z 15 lipca 2026 r. Prezes Jan Kowalski, PESEL 44051401359, wzywa pozwanego do zapłaty 120 000 zł. Termin zapłaty upłynął 31 lipca 2026 r.'
 
 
+ZNACZNIK_ID = re.compile(r'^- ([a-z][a-z0-9_-]*__[a-z0-9_-]+) \[', re.M)
+
+
 def odpowiedz_pojedynku(cialo):
-    """Odpowiedź atrapy sieci dla rozbioru w sprawie i wyciągania faktów (po poleceniu systemowym atrapy modułu)."""
+    """Odpowiedź atrapy sieci dla prawdziwych modułów: wyciagnijFakty (POLECENIE_FAKTY) i rozbierzWSprawie (PISMO W SPRAWIE).
+
+    Atrapa czyta te same wiadomości tekstowe, które dostałby model: fragment dokumentu albo listę węzłów
+    wcześniejszych pism i tekst nowego pisma. Na prośbę o poprawkę odpowiada tak samo jak za pierwszym razem."""
     wiadomosci = json.loads(cialo)['messages']
     system = next((m['content'] for m in wiadomosci if m['role'] == 'system'), '')
-    dane = json.loads(next(m['content'] for m in wiadomosci if m['role'] == 'user'))
-    if system == 'ATRAPA-FAKTY':
-        dok = next(d for d in dane['dokumenty'] if 'Wezwanie do zapłaty' in d['tekst'])
-        tresc = {'fakty': [
-            {'tresc': 'Powód wezwał pozwanego do zapłaty 120 000 zł.', 'data': '2026-07-15', 'dokument': dok['id'], 'cytat': 'wzywa pozwanego do zapłaty 120 000 zł'},
-            {'tresc': 'Termin zapłaty upłynął 31 lipca 2026 r.', 'data': '2026-07-31', 'dokument': dok['id'], 'cytat': 'Termin zapłaty upłynął 31 lipca 2026 r.'},
-            {'tresc': 'Fakt z cytatem spoza dokumentu.', 'data': None, 'dokument': dok['id'], 'cytat': 'tego zdania nie ma w wezwaniu'},
-        ]}
-    else:
-        tekst = dane['tekst']
-        ids = {w['id'] for w in dane['kontekst']['wezly']} | {f['id'] for f in dane['kontekst']['fakty']}
-        cel_zarzutu = 'p2__a2' if 'p2__a2' in ids else sorted(ids)[0]
+    pierwsza = next(m['content'] for m in wiadomosci if m['role'] == 'user')
+    if 'Z fragmentu dokumentu z akt sprawy wypisujesz fakty' in system:
+        fragment = pierwsza.split('<<< FRAGMENT DOKUMENTU\n', 1)[1].rsplit('\n>>> KONIEC FRAGMENTU', 1)[0]
+        fakty = []
+        if 'Wezwanie do zapłaty' in fragment:
+            fakty = [
+                {'tresc': 'Powód wezwał pozwanego do zapłaty 120 000 zł.', 'data': None, 'cytat': 'wzywa pozwanego do zapłaty 120 000 zł'},
+                {'tresc': 'Termin zapłaty upłynął 31 lipca 2026 r.', 'data': '2026-07-31', 'cytat': 'Termin zapłaty upłynął 31 lipca 2026 r.'},
+                {'tresc': 'Fakt z cytatem spoza dokumentu.', 'data': None, 'cytat': 'tego zdania nie ma w wezwaniu'},
+            ]
+        elif 'Umowa podwykonawcza zawarta w dniu 10 marca 2026 r.' in fragment:
+            # ten sam fakt, który sprawa już ma (sf1): aplikacja nie dodaje go drugi raz
+            fakty = [{'tresc': 'Strony zawarły umowę podwykonawczą 10 marca 2026 r.', 'data': '2026-03-10', 'cytat': 'Umowa podwykonawcza zawarta w dniu 10 marca 2026 r.'}]
+        tresc = {'fakty': fakty}
+    elif 'PISMO W SPRAWIE' in system:
+        pismo = re.search(r'<<< TEKST NOWEGO PISMA \(id: ([a-z0-9_-]+)\)', pierwsza).group(1)
+        tekst = pierwsza.split(f'<<< TEKST NOWEGO PISMA (id: {pismo})\n', 1)[1].rsplit('\n>>> KONIEC TEKSTU NOWEGO PISMA', 1)[0]
+        ids = set(ZNACZNIK_ID.findall(pierwsza.split('<<< TEKST NOWEGO PISMA', 1)[0]))
         kto = re.search(ZNACZNIK, tekst)
         tresc = {
             'wersja': '0.1',
-            'pismo': {'id': dane['pismo']['id'], 'typ': 'pismo_procesowe'},
+            'pismo': {'id': pismo, 'typ': 'pismo_procesowe', 'procedura': 'cywilna', 'schematy': ['obrona'], 'tytul': 'Replika'},
             'wezly': [
-                {'id': 'a1', 'rodzaj': 'atak', 'typ': 'zaprzeczenie', 'cel': cel_zarzutu, 'tresc': 'Powód zaprzecza, aby roboty wykonano wadliwie',
+                {'id': 'a1', 'rodzaj': 'atak', 'typ': 'zaprzeczenie', 'cel': 'p2__a2', 'tresc': 'Powód zaprzecza, aby roboty wykonano wadliwie',
                  'fragment': {'cytat': 'Zarzut wadliwego wykonania robót jest chybiony'}},
                 {'id': 't1', 'rodzaj': 'twierdzenie', 'tresc': 'Odchyłki profilu mieszczą się w tolerancji', 'spelnia': ['a1'],
                  'fragment': {'cytat': 'odchyłki profilu mieszczą się w tolerancji z dokumentacji projektowej'}},
@@ -756,21 +701,16 @@ def odpowiedz_pojedynku(cialo):
                  'fragment': {'cytat': 'które usunięto w lipcu 2026 r.'}},
             ],
         }
+        if 'p2__a2' not in ids:
+            tresc['wezly'][0]['cel'] = sorted(ids)[0]
+    else:
+        raise ValueError(f'nieznane polecenie systemowe: {system[:80]!r}')
     return {'choices': [{'message': {'role': 'assistant', 'content': json.dumps(tresc, ensure_ascii=False)}, 'finish_reason': 'stop'}]}
 
 
 def test_pojedynek(przegladarka, url, okno, nazwa_okna):
     print(f'\nPojedynek pism: sprawa, stan faktyczny, odwołania, raport rundy, plik sprawy, okno {nazwa_okna}')
     ctx = przegladarka.new_context(viewport=okno, service_workers='block', accept_downloads=True)
-    atrapy = {'silnik/pojedynek.js': ATRAPA_POJEDYNKU, 'rozbior/w-sprawie.js': ATRAPA_W_SPRAWIE, 'rozbior/fakty.js': ATRAPA_FAKTOW}
-    na_atrapie = [p for p in atrapy if not (KORZEN / p).exists()]
-    if na_atrapie:
-        print(f'        na atrapie (pliku jeszcze nie ma w repozytorium): {", ".join(na_atrapie)}')
-
-    def podaj(kod):
-        return lambda route: route.fulfill(status=200, content_type='text/javascript; charset=utf-8', body=kod)
-    for sciezka in na_atrapie:
-        ctx.route(f'**/{sciezka}', podaj(atrapy[sciezka]))
     wyslane = []
 
     def model(route, request):
@@ -821,11 +761,14 @@ def test_pojedynek(przegladarka, url, okno, nazwa_okna):
     przed = len(wyslane)
     page.click('#wyciagnij-fakty')
     page.wait_for_function('document.querySelector("#status-faktow")?.textContent.startsWith("Model zaproponował")', timeout=20000)
-    sprawdz(len(wyslane) == przed + 1, 'wyciąganie faktów: jedno zapytanie do modelu')
-    cialo = wyslane[-1]
-    sprawdz('Kowalski' not in cialo and '44051401359' not in cialo, 'do modelu nie trafia nazwisko ani PESEL z dokumentów')
+    zapytania = wyslane[przed:]
+    # po jednym zapytaniu na dokument (d1, d2, wezwanie); wezwanie ma fakt ze złym cytatem, więc moduł
+    # odsyła błąd modelowi, aż wyczerpie próby (maxProb = 3)
+    sprawdz(len(zapytania) == 5, f'wyciąganie faktów: zapytanie na każdy dokument i dwie prośby o poprawkę ({len(zapytania)})')
+    sprawdz(any('nie ma w dokumencie' in json.loads(c)['messages'][-1]['content'] for c in zapytania), 'kontrola cytatów odsyła błąd modelowi')
+    sprawdz(all('Kowalski' not in c and '44051401359' not in c for c in zapytania), 'do modelu nie trafia nazwisko ani PESEL z dokumentów')
     status_faktow = page.locator('#status-faktow').inner_text()
-    sprawdz('2 fakty' in status_faktow and 'Odrzucone przez kontrolę cytatów: 1' in status_faktow, f'dwa fakty z modelu, jeden odrzucony przez kontrolę cytatów ({status_faktow})')
+    sprawdz('2 nowe fakty' in status_faktow and 'już je ma: 1' in status_faktow and 'Odrzucone przez kontrolę cytatów: 1' in status_faktow, f'dwa nowe fakty, jeden pominięty jako zapisany, jeden odrzucony przez kontrolę cytatów ({status_faktow})')
     fakty = stan_sprawy(page)['_sprawa']['stanFaktyczny']['fakty']
     nowe = [f for f in fakty if f['id'] in ('sf4', 'sf5')]
     sprawdz(len(nowe) == 2 and all(f['zrodlo'] == 'model' and not f['zatwierdzony'] for f in nowe), 'fakty z modelu: sf4, sf5, niezatwierdzone')
@@ -896,10 +839,16 @@ def test_pojedynek(przegladarka, url, okno, nazwa_okna):
     page.click('#rozloz')
     page.wait_for_selector('#krok-zatwierdzanie:not([hidden]) .odwolanie', timeout=20000)
     cialo = wyslane[przed]
-    dane = json.loads(json.loads(cialo)['messages'][-1]['content'])
-    sprawdz('Kowalski' not in cialo and '44051401359' not in cialo, 'rozbiór w sprawie: do modelu nie trafia nazwisko ani PESEL')
-    sprawdz({w['id'] for w in dane['kontekst']['wezly']} >= {'p1__t2', 'p2__a2'} and 'fakt__sf4' in {f['id'] for f in dane['kontekst']['fakty']} and 'fakt__sf3' not in {f['id'] for f in dane['kontekst']['fakty']}, 'model dostał zatwierdzone węzły p1, p2 i zatwierdzone fakty (bez niezatwierdzonego sf3)')
-    sprawdz('Wnoszę o oddalenie' not in cialo and 'Wnoszę o zasądzenie' not in cialo, 'model nie dostał pełnych tekstów wcześniejszych pism')
+    sprawdz(len(wyslane) == przed + 1, f'rozbiór p3 przeszedł kontrole prawdziwego modułu za pierwszym razem ({len(wyslane) - przed} zapytań)')
+    wiad = json.loads(cialo)['messages']
+    system = next(m['content'] for m in wiad if m['role'] == 'system')
+    pierwsza = next(m['content'] for m in wiad if m['role'] == 'user')
+    lista = set(ZNACZNIK_ID.findall(pierwsza.split('<<< TEKST NOWEGO PISMA', 1)[0]))
+    sprawdz('id pisma: "p3", strona: moja' in system and '<<< TEKST NOWEGO PISMA (id: p3)' in pierwsza, 'polecenie rozbioru w sprawie dla p3 (strona moja)')
+    sprawdz(all('Kowalski' not in c and '44051401359' not in c for c in wyslane[przed:]), 'rozbiór w sprawie: do modelu nie trafia nazwisko ani PESEL')
+    sprawdz(lista >= {'p1__t2', 'p2__a2', 'fakt__sf4'} and 'fakt__sf3' not in lista, f'model dostał zatwierdzone węzły p1, p2 i zatwierdzone fakty, bez niezatwierdzonego sf3 ({sorted(lista)})')
+    teksty = [p['tekst'] for p in json.loads((KORZEN / 'test/fixtures/sprawa/dwa-pisma.json').read_text(encoding='utf-8'))['pisma']]
+    sprawdz(not any(t[:60] in pierwsza or t[-60:] in pierwsza for t in teksty), 'model nie dostał pełnych tekstów wcześniejszych pism')
     st = stan_sprawy(page)
     sprawdz('Kowalski' in json.dumps(st['rozbior'], ensure_ascii=False) and '[OSOBA' not in json.dumps(st['rozbior']), 'rozbiór p3 z przywróconymi danymi')
     sprawdz(page.locator('#krok-zatwierdzanie .odwolanie:not(.zatwierdzone)').count() == 2, 'dwa nowe odwołania czekają na zatwierdzenie')
