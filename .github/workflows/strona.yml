@@ -17,11 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  wystaw:
+  # dwa etapy (złożenie, wdrożenie): w jednym zadaniu deploy-pages czasem nie widzi jeszcze paczki strony
+  zloz:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.wdrozenie.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,5 +43,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _strona
+
+  wystaw:
+    needs: zloz
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.wdrozenie.outputs.page_url }}
+    steps:
       - id: wdrozenie
         uses: actions/deploy-pages@v4
