@@ -21,3 +21,11 @@ Wady wpisane celowo:
 | własna: zmiana stanowiska bez wyjaśnienia | p3__t5 (zlecenie e-mailem) zmienia p1__t5 (polecenie ustne) |
 | własna: dowód spoza akt | p2 (oświadczenie o potrąceniu z 15 czerwca) i p3 (e-mail z 3 marca) |
 | własna: zaprzeczone twierdzenie bez dowodu | p2__t5 (brak pisemnego zlecenia) zaprzeczone przez p3, bez dowodu pozwanego |
+
+## Sprawa z orzeczenia: wybór (zapisany przed odtworzeniem)
+
+Wybrany wyrok: Sąd Rejonowy w Bydgoszczy, VIII Wydział Gospodarczy, wyrok z 31 stycznia 2022 r., sygn. VIII GC 1396/21 (oddalenie powództwa podwykonawcy o wynagrodzenie za roboty dodatkowe; uchylenie się od skutków porozumienia pod wpływem błędu, zarzut przedawnienia, zarzut nieotrzymania oświadczenia, replika z dowodem nadania). Źródło: SAOS https://www.saos.org.pl/judgments/461561 (API: https://www.saos.org.pl/api/judgments/461561), Portal Orzeczeń https://orzeczenia.ms.gov.pl/details/$N/151005050004027_VIII_GC_001396_2021_Uz_2022-03-17_001. Tekst oczyszczony (bez składu sądu i podpisu): `test/fixtures/pojedynek-wzorcowa/wyrok-viii-gc-1396-21.txt`.
+
+Przejrzane też: VI GC 301/20 (SO Rzeszów; replika tylko „podtrzymali stanowisko”), VII GC 57/25 (SO Kielce; nadzór inwestorski, nie roboty), VIII GC 174/20 (SO Szczecin; odstąpienie od umowy, długi), VIII GC 312/19, I C 139/24, III C 1010/19, X GC 1153/21, V GC 745/20 (profil: długość, obecność odpowiedzi i repliki).
+
+Art. 4 ustawy o prawie autorskim i prawach pokrewnych (DU/1994/83), sprawdzony 2026-12-04 w API Sejmu (`node prawo/cli.js artykul DU/1994/83 4`, tekst jednolity Dz.U. 2025 poz. 24, s. 3): „Nie stanowią przedmiotu prawa autorskiego: 1) akty normatywne lub ich urzędowe projekty; 2) urzędowe dokumenty, materiały, znaki i symbole; 3) opublikowane opisy patentowe lub ochronne; 4) proste informacje prasowe.” Nowelizacje po tekście jednolitym: DU/2026/1296 (art. 4 tej ustawy zmienia w ustawie o prawie autorskim tylko art. 22^1 ust. 3; sprawdzone w PDF) i DU/2026/1477 (nie wymienia artykułu; treści nie czytano).
