@@ -7,7 +7,7 @@ import {
 import { PROCEDURY, nazwaProcedury } from '../typy.js';
 import { adresBezpieczny } from '../stan.js';
 import { wejscieModelu, pokazCel, anonimizowac } from './pismo.js';
-import { kontekstPisma } from '../pojedynek.js';
+import { kontekstPisma, sprawaDlaSilnika } from '../pojedynek.js';
 import { rozbierzPismoWSprawie } from '../moduly.js';
 
 /** Czy pismo bieżące rozkładamy w kontekście sprawy: są wcześniejsze pisma z zatwierdzonymi węzłami i moduł rozbioru w sprawie. */
@@ -152,9 +152,8 @@ async function rozloz() {
     };
     const wynik = wSprawie ? await rozbierzPismoWSprawie({
       ustawienia: A.ustawienia,
-      tekst: wejscie.tekst,
+      sprawa: sprawaDlaSilnika(s.dane),
       pismo: { id: s.id, strona: s.strona, typ: s.typ || undefined },
-      kontekst,
       nazwy: wejscie.nazwy,
       anonimizuj: wejscie.anonimizuj,
       postep,

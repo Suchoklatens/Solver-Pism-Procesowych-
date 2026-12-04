@@ -97,22 +97,41 @@ Logika bez DOM jest w `web/pojedynek.js`:
   nie ma pola `odwolania`: wtedy zatwierdzenie węzła obejmuje jego odwołania, jak w kontrakcie sprawy.
 - **Rozbiór kolejnego pisma** (`rozbierzPismoWSprawie` w `web/moduly.js`): gdy wcześniejsze pisma mają zatwierdzone
   węzły, model dostaje `kontekstDlaPisma` (lista węzłów i faktów, bez pełnych tekstów) przez `rozbierzWSprawie`.
-  Przy dostawcy zewnętrznym wszystko, co idzie do modelu (tekst i kontekst; przy faktach teksty dokumentów),
-  jest anonimizowane jedną mapą (`anonimizujDane`: `anonimizujWiele` na wszystkich napisach danych), a wynik
-  przechodzi przez `przywroc` i `przypnijCytaty` (fakty: `przypnijFakty`). `anonimizujSprawe` z modułu rozbioru nie jest
-  potrzebny, bo anonimizowane jest dokładnie to, co wychodzi; po scaleniu można go użyć zamiennie.
-- **Wynik jednego pisma w sprawie** (krok 4): `rzutNaPismo` składa rozbiór pisma (lokalne id, żeby wynik wskazywał
-  karty zatwierdzania) z zatwierdzonymi węzłami wcześniejszych pism jako dokumentami z rolą względem autora i z faktami
-  jako dokumentem `stan-faktyczny`. To odpowiednik `rozbiorDlaPisma` z kontraktu, ale bez przepisywania id pisma
-  sprawdzanego. Wynik ma pole `zewnetrzne` z węzłami spoza pisma.
+  Przy dostawcy zewnętrznym całą sprawę anonimizuje `anonimizujSprawe` z `rozbior/anonimizacja.js` (jedna mapa
+  znaczników dla pism, rozbiorów, dokumentów, faktów i nazw stron; `anonimizujCalaSprawe` w `web/moduly.js`).
+  Dopiero z zanonimizowanej sprawy brane są tekst nowego pisma i `kontekstDlaPisma` (przy faktach: teksty
+  wybranych dokumentów), więc ta sama osoba ma ten sam znacznik w tekście, w liście węzłów i w dokumentach, a nazwy
+  stron nie wychodzą. Wynik przechodzi przez `przywroc` i `przypnijCytaty` (fakty: `przypnijFakty`). Własne
+  `anonimizujDane` z drugiej tury zostało usunięte.
+- **Fakty z modelu** idą przez `wyciagnijFakty` po kolei z każdego dokumentu z tekstem. Fakt, który sprawa już ma
+  (ten sam cytat z tego samego dokumentu albo ta sama treść), nie jest dodawany drugi raz; status mówi, ile pominięto.
+- **Rzut na pismo** (wynik jednego pisma w sprawie, krok 4): aplikacja zostaje przy własnym `rzutNaPismo`
+  zamiast `rozbiorDlaPisma` z `silnik/pojedynek.js`. Powody:
+  1. węzły pisma sprawdzanego mają w rzucie lokalne id (`t1`, nie `p3__t1`), więc usterki i stany wyniku wskazują
+     wprost karty zatwierdzania, podkreślenia w tekście i węzły do poprawki; `rozbiorDlaPisma` nadaje id globalne;
+  2. krok „Wynik” sprawdza pismo w całości, także węzły jeszcze niezatwierdzone (prawnik widzi wynik przed
+     zatwierdzeniem), a `rozbiorDlaPisma` pracuje na mapie, która ma tylko zatwierdzone;
+  3. pismo zachowuje swoje dokumenty (załączniki z rolami), pole `dokument` węzłów i metadane pisma (`procedura`,
+     `schematy`, `osoby`), które `rozbiorDlaPisma` zastępuje (`dokument` usuwa, z metadanych zostają id, tytuł, typ i data).
+  Wcześniejsze pisma (tylko zatwierdzone węzły z mapy, id globalne, rola względem autora) i fakty (dokument
+  `stan-faktyczny`, rola `zalacznik`) rzut składa tak samo jak silnik. Zgodność pilnuje `test/web-rzut.test.js`:
+  przy w pełni zatwierdzonym piśmie wynik silnika z obu rzutów ma te same stany żądań i te same kody usterek z węzłami
+  (dwa pliki spraw, cztery pisma). Test w przeglądarce porównuje tak samo wynik p3 z ekranu z `rozbiorDlaPisma`.
+  Wynik ma pole `zewnetrzne` z węzłami spoza pisma.
 - **Raport rundy** jest przechowywany przy piśmie (`raportRundy`) z odciskiem (`odciskRundy`: pisma do tego pisma
   włącznie, fakty, dokumenty, zatwierdzenia w bibliotece); ekran liczy go od nowa, gdy odcisk się zmienił.
 
 Moduły pojedynku w `web/moduly.js`: `sprawa` (`sprawa/sprawa.js`), `pojedynek` (`silnik/pojedynek.js`),
-`wSprawie` (`rozbior/w-sprawie.js`), `fakty` (`rozbior/fakty.js`). Na 4 grudnia 2026 r. scalony jest tylko moduł
-sprawy; pozostałe aplikacja pokazuje jako niedostępne (raport rundy, rozbiór w kontekście i wyciąganie faktów są
-wtedy nieczynne, a rozbiór kolejnego pisma idzie jak dla pojedynczego pisma). Test w przeglądarce podstawia za nie
-atrapy zgodne z kontraktem, **tylko gdy pliku nie ma w repozytorium**; po scaleniu sprawdza prawdziwe moduły.
+`wSprawie` (`rozbior/w-sprawie.js`), `fakty` (`rozbior/fakty.js`). Wszystkie są scalone; gdy któregoś brak (kopia
+aplikacji bez niego), aplikacja pokazuje go jako niedostępny, a rozbiór kolejnego pisma idzie jak dla pojedynczego pisma.
+
+Raport rundy w przeglądarce jest ten sam co z wiersza poleceń: test zapisuje plik sprawy z aplikacji, buduje z niego
+mapę `node sprawa/cli.js mapa <plik> --do <pismo>` (musi być równa mapie, z której liczy przeglądarka), puszcza
+`node silnik/cli.js pojedynek <mapa> --do <pismo>` i porównuje wiersz po wierszu z raportem z przeglądarki wypisanym
+tak jak CLI (p2 i p3, oba okna); potem sprawdza, że ekran rundy ma po każdej części tyle samo pozycji.
+Różnica rund na ekranie nazywa węzły treścią (id w nawiasie), nowy węzeł pokazuje razem z jego stanem, a usterkę
+skrótem opisu (pełny jest w „Wadach”). Zastrzeżenie o „przemilczanych” jest jedno: z silnika, a własne tylko wtedy,
+gdy silnik go nie poda.
 
 ## Prywatność i model
 
@@ -131,12 +150,15 @@ PORT=8772 node narzedzia/serwer.js &
 python3 narzedzia/test-aplikacji.py http://localhost:8772/ --zrzuty /tmp/zrzuty   # --bez-sejmu, --tylko przyklady,model,...
 ```
 
-Moduły w teście są prawdziwe, poza modułami pojedynku, których jeszcze nie ma w repozytorium (atrapy z kontraktu,
-lista w wyjściu testu: „na atrapie”). Podstawiana jest też sieć: odpowiedź modelu pod `localhost:11434` i `api.groq.com`
-(zbudowana jak w `test/rozbior-rozbierz.test.js`: rozbiór `przyklady/apelacja.json` z cytatami z
-`test/fixtures/rozbior/`; atrapa zwraca tylko pola, które zna `rozbior/ksztalt.js`), a API Sejmu idzie przez curl
-z zapamiętywaniem odpowiedzi w `/tmp/solverito-sejm-pamiec`. Wyniki w przeglądarce są porównywane z silnikiem
-w Node (`silnik/node.js`, z tą samą biblioteką i tymi samymi zatwierdzeniami).
+Wszystkie moduły w teście są prawdziwe; atrapa jest tylko na poziomie sieci. Odpowiedź modelu pod `localhost:11434`
+i `api.groq.com` jest budowana z wiadomości, które dostałby model: dla pojedynczego pisma jak w
+`test/rozbior-rozbierz.test.js` (rozbiór `przyklady/apelacja.json` z cytatami z `test/fixtures/rozbior/`, tylko pola,
+które zna `rozbior/ksztalt.js`); dla pisma w sprawie po poleceniu „PISMO W SPRAWIE” (id pisma i lista węzłów z
+wiadomości, odpowiedź w kształcie `test/fixtures/rozbior/sprawa/p2-rozbior.json`); dla faktów po `POLECENIE_FAKTY`
+(fragment dokumentu, odpowiedź `{"fakty":[{tresc,data,cytat}]}`, jeden fakt ze złym cytatem, żeby przeszła pętla
+poprawek). API Sejmu idzie przez curl z zapamiętywaniem odpowiedzi w `/tmp/solverito-sejm-pamiec`. Wyniki w
+przeglądarce są porównywane z silnikiem w Node (`silnik/node.js`, z tą samą biblioteką i tymi samymi zatwierdzeniami),
+raport rundy z `node silnik/cli.js pojedynek`.
 
 ## Znane niedoróbki
 
@@ -144,9 +166,11 @@ w Node (`silnik/node.js`, z tą samą biblioteką i tymi samymi zatwierdzeniami)
   a porównanie z samym modelem nieczynne (model czyta tekst).
 - Atrapa modelu w teście nie zwraca nowych pól schematu (wniosek, uzasadnia itd.), bo `rozbior/ksztalt.js` i polecenie
   ich jeszcze nie znają; gdy moduł rozbioru je dopisze, atrapa zacznie je zwracać sama.
-- Raport rundy sprawdzony tylko na atrapie `silnik/pojedynek.js` (atrapa liczy stany po prostu: przyznanie,
-  zaprzeczenie, brak odpowiedzi); po scaleniu silnika trzeba obejrzeć raport sprawy wzorcowej.
-- Brak testu Node dla `web/pojedynek.js`: moduł importuje `web/moduly.js`, a ten clingo dla przeglądarki.
+- Plik sprawy nie niesie zatwierdzeń odwołań osobno od zatwierdzeń węzłów: `sprawa/cli.js mapa` na pliku z
+  niezatwierdzonym odwołaniem w zatwierdzonym węźle weźmie to odwołanie, a przeglądarka nie (`sprawaDlaSilnika`).
+  W teście wszystkie odwołania są zatwierdzone przed zapisem, więc mapy są równe.
+- Model czyta przy „Wyciągnij fakty” wszystkie dokumenty od nowa (powtórzenia odfiltrowuje aplikacja), co przy
+  wielu dokumentach kosztuje zapytania.
 - Usunąć można tylko ostatnie pismo sprawy (wcześniejsze mogą być celem odwołań).
 - Zatwierdzenie podstawy z biblioteki dotyczy urządzenia, nie sprawy: dwie sprawy na tym samym telefonie widzą
   ten sam stan biblioteki.

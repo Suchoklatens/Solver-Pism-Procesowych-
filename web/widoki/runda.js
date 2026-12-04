@@ -4,8 +4,7 @@ import { $, el, przycisk, komunikat, pobierzPlik, odmiana } from '../dom.js';
 import { A } from '../kontekst.js';
 import { MODULY, Niedostepny, ETYKIETY_WAGI } from '../moduly.js';
 import {
-  obliczRunde, odciskRundy, raportRundyMarkdown, wierszeCzesci, opisElementuRoznicy, CZESCI, NAZWY_STRON, STRONY_PISMA,
-  ZASTRZEZENIE_PRZEMILCZANIA,
+  obliczRunde, odciskRundy, raportRundyMarkdown, wierszeCzesci, pozycjeRoznicy, zastrzezeniaRundy, CZESCI, NAZWY_STRON, STRONY_PISMA,
 } from '../pojedynek.js';
 import { nazwaTypu } from '../typy.js';
 
@@ -102,7 +101,7 @@ function widokRaportu(pismo) {
 
   const zastrz = el('div', 'informacja zastrzezenia-rundy');
   const ul = el('ul', 'lista-zwykla');
-  for (const z of [ZASTRZEZENIE_PRZEMILCZANIA, ...(r.zastrzezenia ?? []).filter((x) => x !== ZASTRZEZENIE_PRZEMILCZANIA)]) ul.append(el('li', null, z));
+  for (const z of zastrzezeniaRundy(r)) ul.append(el('li', null, z));
   zastrz.append(el('strong', null, 'Zastrzeżenia'), ul);
   k.append(zastrz);
   if (r.pominiete?.length) {
@@ -112,17 +111,16 @@ function widokRaportu(pismo) {
   }
 
   // różnica względem poprzedniej rundy
-  const roz = r.roznica ?? {};
   const blok = el('details', 'karta roznica');
   blok.id = 'roznica-rundy';
-  const pozycje = [...(roz.pojawilo ?? []).map((z) => ['pojawiło się', z]), ...(roz.zniknelo ?? []).map((z) => ['zniknęło', z]), ...(roz.zmienilo ?? []).map((z) => ['zmieniło się', z])];
+  const pozycje = pozycjeRoznicy(r);
   blok.open = pozycje.length > 0;
   blok.append(el('summary', null, `Różnica względem poprzedniej rundy (${pozycje.length})`));
   if (!pozycje.length) blok.append(el('p', 'opis', 'Bez zmian albo to pierwsza runda.'));
   const lr = el('ul', 'lista-zwykla');
-  for (const [jak, z] of pozycje) {
+  for (const { jak, tekst } of pozycje) {
     const li = el('li');
-    li.append(el('span', 'poziom', jak), ` ${opisElementuRoznicy(z)}`);
+    li.append(el('span', 'poziom', jak), ` ${tekst}`);
     lr.append(li);
   }
   blok.append(lr);

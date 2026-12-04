@@ -11,7 +11,7 @@
 // - rozbior/klient-modelu.js: utworzKlientaModelu({ klucz, adres, model, fetch }), DOSTAWCY, czyLokalny(adres).
 // - rozbior/rozbierz.js: rozbierzPismo({ tekst, typ, dokumenty, klientModelu, maxProb, postep, biblioteka })
 //   -> { rozbior, poprawny, bledy, proby, ostrzezenia }; postep dostaje napis; id pisma to zawsze „pismo”.
-// - rozbior/anonimizacja.js: znajdzDane, kandydaciNaNazwy, anonimizuj, anonimizujWiele(teksty, { nazwy })
+// - rozbior/anonimizacja.js: znajdzDane, kandydaciNaNazwy, anonimizuj, anonimizujWiele(teksty, { nazwy }), anonimizujSprawe(sprawa, { nazwy })
 //   -> { teksty, mapa }, przywroc(wartosc | obiekt, mapa).
 // - rozbior/cytaty.js: przypnijCytaty(rozbior, { idDokumentu: tekst }) -> { bledy, ostrzezenia } (liczy fragment.od/do).
 // - rozbior/sam-model.js: ocenSamymModelem({ tekst, dokumenty, klientModelu }), zestawienie(usterkiSolvera, usterkiModelu, { rozbior }).
@@ -437,29 +437,14 @@ export async function rozbierzSprawe({ ustawienia, tekst, typ, dokumenty, nazwy,
 }
 
 /**
- * Anonimizacja dowolnych danych wysyłanych do modelu (tekst pisma, lista węzłów kontekstu, dokumenty):
- * wszystkie napisy dostają jedną mapę znaczników (anonimizujWiele). Identyfikatory, daty i statusy nie pasują
- * do wzorców danych osobowych ani do nazw, więc zostają bez zmian. Zwraca { dane, mapa }.
+ * Anonimizacja całej sprawy jedną mapą znaczników (anonimizujSprawe z rozbior/anonimizacja.js): pisma, rozbiory,
+ * dokumenty, fakty i nazwy stron. Ta sama osoba ma ten sam znacznik w tekście nowego pisma, w liście węzłów
+ * wcześniejszych pism i w dokumentach. `sprawa` w kształcie kontraktu (sprawaDlaSilnika). Zwraca { sprawa, mapa }.
  */
-export async function anonimizujDane(dane, nazwy = []) {
+export async function anonimizujCalaSprawe(sprawa, nazwy = []) {
   const m = await zaladuj('anonimizacja');
-  if (!m?.anonimizujWiele) throw new Niedostepny(MODULY.anonimizacja.niedostepny);
-  const napisy = [];
-  const zbierz = (v) => {
-    if (typeof v === 'string') { napisy.push(v); return; }
-    if (Array.isArray(v)) v.forEach(zbierz);
-    else if (v && typeof v === 'object') Object.values(v).forEach(zbierz);
-  };
-  zbierz(dane);
-  const { teksty, mapa } = m.anonimizujWiele(napisy, { nazwy });
-  let i = 0;
-  const wstaw = (v) => {
-    if (typeof v === 'string') return teksty[i++];
-    if (Array.isArray(v)) return v.map(wstaw);
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, wstaw(x)]));
-    return v;
-  };
-  return { dane: wstaw(dane), mapa: mapa ?? [] };
+  if (!m?.anonimizujSprawe) throw new Niedostepny(MODULY.anonimizacja.niedostepny);
+  return m.anonimizujSprawe(sprawa, { nazwy });
 }
 
 /**
@@ -467,13 +452,17 @@ export async function anonimizujDane(dane, nazwy = []) {
  * i listę zatwierdzonych węzłów i faktów (kontekstDlaPisma), po anonimizacji, gdy trzeba. Po rozbiorze dane wracają
  * (przywroc), a cytaty są przypinane do oryginalnego tekstu pisma.
  */
-export async function rozbierzPismoWSprawie({ ustawienia, tekst, pismo, kontekst, nazwy, anonimizuj, postep }) {
+export async function rozbierzPismoWSprawie({ ustawienia, sprawa, pismo, nazwy, anonimizuj, postep }) {
   const ws = await zaladuj('wSprawie');
   if (!ws?.rozbierzWSprawie) throw new Niedostepny(MODULY.wSprawie.niedostepny);
+  const ms = await zaladuj('sprawa');
+  if (!ms?.kontekstDlaPisma) throw new Niedostepny(MODULY.sprawa.niedostepny);
   const klient = await klientModelu(ustawienia);
-  let wejscie = { tekst, kontekst };
+  const tekst = sprawa.pisma.find((p) => p.id === pismo.id)?.tekst ?? '';
+  let wysylana = sprawa;
   let mapa = [];
-  if (anonimizuj) ({ dane: wejscie, mapa } = await anonimizujDane(wejscie, nazwy));
+  if (anonimizuj) ({ sprawa: wysylana, mapa } = await anonimizujCalaSprawe(sprawa, nazwy));
+  const wejscie = { tekst: wysylana.pisma.find((p) => p.id === pismo.id)?.tekst ?? '', kontekst: ms.kontekstDlaPisma(wysylana, pismo.id) };
   const bib = dlaSilnika(await biblioteka().catch(() => null));
   const wynik = await ws.rozbierzWSprawie({
     tekst: wejscie.tekst, pismo, kontekst: wejscie.kontekst, klientModelu: klient,
@@ -505,14 +494,21 @@ export async function rozbierzPismoWSprawie({ ustawienia, tekst, pismo, kontekst
 }
 
 /** Fakty z dokumentów stanu faktycznego (wyciagnijFakty); po anonimizacji dane wracają, cytaty są liczone w oryginałach. */
-export async function wyciagnijFaktyZDokumentow({ ustawienia, dokumenty, nazwy, anonimizuj, numerOd, postep }) {
+export async function wyciagnijFaktyZDokumentow({ ustawienia, sprawa, dokumenty, nazwy, anonimizuj, numerOd, postep }) {
   const mf = await zaladuj('fakty');
   if (!mf?.wyciagnijFakty) throw new Niedostepny(MODULY.fakty.niedostepny);
   const klient = await klientModelu(ustawienia);
-  const wejscie = dokumenty.map((d) => ({ id: d.id, tytul: d.tytul ?? '', tekst: d.tekst ?? '' }));
+  const ids = dokumenty.map((d) => d.id);
+  const wybierz = (docs) => ids.map((id) => docs.find((d) => d.id === id)).filter(Boolean).map((d) => ({ id: d.id, tytul: d.tytul ?? '', tekst: d.tekst ?? '' }));
+  const wejscie = wybierz(dokumenty);
   let wysylane = wejscie;
   let mapa = [];
-  if (anonimizuj) ({ dane: wysylane, mapa } = await anonimizujDane(wejscie, nazwy));
+  if (anonimizuj) {
+    // jedna mapa dla całej sprawy: nazwy stron i osoby z pism dostają te same znaczniki co w dokumentach
+    const a = await anonimizujCalaSprawe(sprawa ?? { stanFaktyczny: { dokumenty: wejscie, fakty: [] }, pisma: [] }, nazwy);
+    wysylane = wybierz(a.sprawa.stanFaktyczny.dokumenty);
+    mapa = a.mapa;
+  }
   const wynik = await mf.wyciagnijFakty({ dokumenty: wysylane, klientModelu: klient, maxProb: Number(ustawienia.maxProb) || 3, postep, numerOd });
   let fakty = wynik.fakty ?? [];
   const bledy = [...(wynik.bledy ?? [])];

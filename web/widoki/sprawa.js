@@ -3,7 +3,7 @@ import { $, el, przycisk, pole, wybor, komunikat, pobierzPlik, odmiana } from '.
 import { A } from '../kontekst.js';
 import { MODULY, zaladuj, nazwaTypu, typyPism } from '../moduly.js';
 import { dodajPismo, uzupelnij } from '../stan.js';
-import { odwolaniaZewnetrzne, odciskRundy, STRONY_PISMA, opisElementuRoznicy } from '../pojedynek.js';
+import { odwolaniaZewnetrzne, odciskRundy, STRONY_PISMA, pozycjeRoznicy } from '../pojedynek.js';
 import { PROCEDURY, nazwaProcedury } from '../typy.js';
 
 const ROLE_STRON = [
@@ -168,8 +168,7 @@ function pozycjaRundy(p, i) {
   if (!r) li.append(el('p', 'cichy maly', p.rozbior ? 'Raportu jeszcze nie liczono.' : 'Pismo nie ma rozbioru.'));
   else {
     const aktualny = p.odciskRundy === odciskRundy(d, p.id);
-    const roz = r.roznica ?? {};
-    const zmiany = [...(roz.pojawilo ?? []).map((z) => `+ ${opisElementuRoznicy(z)}`), ...(roz.zniknelo ?? []).map((z) => `− ${opisElementuRoznicy(z)}`), ...(roz.zmienilo ?? []).map((z) => opisElementuRoznicy(z))];
+    const zmiany = pozycjeRoznicy(r).map((z) => `${z.jak}: ${z.tekst}`);
     li.append(el('p', aktualny ? 'cichy maly' : 'ostrzezenie-tekst maly', aktualny ? `Zmian względem poprzedniej rundy: ${zmiany.length}.` : 'Sprawa zmieniła się od policzenia tego raportu.'));
     if (zmiany.length) {
       const ul = el('ul', 'lista-zwykla maly');
