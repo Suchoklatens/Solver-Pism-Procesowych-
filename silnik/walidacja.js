@@ -110,7 +110,8 @@ export function waliduj(rozbior, { zewnetrzne = null } = {}) {
     const c = wezly.get(id);
     if (!c && zewnetrzne && typeof id === 'string' && id.includes('__')) {
       const zDozwolone = ODWOLANIA_ZEWNETRZNE[`${w.rodzaj}.${pole}`];
-      const rodzaj = zewnetrzne.get(id);
+      // fakt ze stanu faktycznego jest w walidacji twierdzeniem (moduł rozbioru podaje rodzaj „fakt”)
+      const rodzaj = zewnetrzne.get(id) === 'fakt' ? 'twierdzenie' : zewnetrzne.get(id);
       if (!zDozwolone) { blad('zle_odwolanie', `Pole ${pole} nie może wskazywać węzła innego pisma ani faktu: ${id}`, w.id); return null; }
       if (rodzaj === undefined) { blad('zle_odwolanie', `Pole ${pole} wskazuje nieznany węzeł innego pisma: ${id}`, w.id); return null; }
       if (!zDozwolone.includes(rodzaj)) {
