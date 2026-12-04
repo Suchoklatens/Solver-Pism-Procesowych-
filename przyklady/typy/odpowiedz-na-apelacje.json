@@ -1,0 +1,27 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "odpowiedz-apelacja",
+    "typ": "odpowiedz_na_apelacje",
+    "procedura": "cywilna",
+    "schematy": ["obrona"],
+    "tytul": "Odpowiedź powoda na apelację pozwanego od wyroku zasądzającego wynagrodzenie (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "apelacja", "rola": "przeciwnik", "tytul": "Apelacja pozwanego (zarzuty zapisane jako reguły, patrz docs/typy-pism.md)" }
+  ],
+  "wezly": [
+    { "id": "ap-z1", "rodzaj": "zadanie", "dokument": "apelacja", "tresc": "Zmiana wyroku i oddalenie powództwa" },
+    { "id": "ap-r1", "rodzaj": "regula", "dokument": "apelacja", "tresc": "Wyrok podlega zmianie, jeżeli sąd błędnie ustalił, że roboty zostały odebrane", "przeslanki": ["ap-p1"], "skutek": "ap-z1" },
+    { "id": "ap-p1", "rodzaj": "przeslanka", "dokument": "apelacja", "tresc": "Sąd błędnie ustalił odbiór robót" },
+    { "id": "ap-t1", "rodzaj": "twierdzenie", "dokument": "apelacja", "tresc": "Protokół odbioru podpisała osoba bez umocowania", "spelnia": ["ap-p1"] },
+    { "id": "ap-r2", "rodzaj": "regula", "dokument": "apelacja", "tresc": "Wyrok podlega zmianie, jeżeli roszczenie było przedawnione, a pozwany podniósł zarzut przedawnienia", "przeslanki": ["ap-p2"], "skutek": "ap-z1" },
+    { "id": "ap-p2", "rodzaj": "przeslanka", "dokument": "apelacja", "tresc": "Roszczenie jest przedawnione" },
+    { "id": "ap-t2", "rodzaj": "twierdzenie", "dokument": "apelacja", "tresc": "Roszczenie stało się wymagalne ponad trzy lata przed wniesieniem pozwu", "spelnia": ["ap-p2"] },
+
+    { "id": "o-z1", "rodzaj": "zadanie", "tresc": "Oddalenie apelacji", "przeciw": "ap-z1" },
+    { "id": "o-a1", "rodzaj": "atak", "typ": "zaprzeczenie", "cel": "ap-t1", "tresc": "Osoba, która podpisała protokół odbioru, była umocowana przez pozwanego" },
+    { "id": "o-t1", "rodzaj": "twierdzenie", "tresc": "Kierownik budowy pozwanego miał pisemne pełnomocnictwo do odbioru robót", "spelnia": ["o-a1"] },
+    { "id": "o-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Pełnomocnictwo złożone do akt w pierwszej instancji", "wspiera": ["o-t1"] }
+  ]
+}

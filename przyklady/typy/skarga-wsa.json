@@ -1,0 +1,29 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "skarga-wsa",
+    "typ": "skarga_do_wsa",
+    "procedura": "sadowoadministracyjna",
+    "schematy": ["kontrola"],
+    "tytul": "Skarga do wojewódzkiego sądu administracyjnego na decyzję o odmowie ustalenia warunków zabudowy (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "decyzja-ii", "rola": "sad", "tytul": "Decyzja organu drugiej instancji utrzymująca w mocy odmowę (rola „sad”, bo schemat nie ma roli organu)" }
+  ],
+  "wezly": [
+    { "id": "d-roz", "rodzaj": "rozstrzygniecie", "dokument": "decyzja-ii", "tresc": "Utrzymanie w mocy decyzji o odmowie ustalenia warunków zabudowy" },
+    { "id": "d-r1", "rodzaj": "regula", "dokument": "decyzja-ii", "tresc": "Warunki zabudowy można ustalić tylko wtedy, gdy co najmniej jedna działka sąsiednia jest zabudowana", "przeslanki": ["d-p1"], "skutek": "d-roz" },
+    { "id": "d-p1", "rodzaj": "przeslanka", "dokument": "decyzja-ii", "tresc": "Żadna działka sąsiednia nie jest zabudowana" },
+    { "id": "d-t1", "rodzaj": "twierdzenie", "dokument": "decyzja-ii", "tresc": "Na działkach graniczących z działką skarżącego nie ma budynków", "spelnia": ["d-p1"] },
+
+    { "id": "s-z1", "rodzaj": "zadanie", "tresc": "Uchylenie zaskarżonej decyzji", "przeciw": "d-roz" },
+    { "id": "s-a1", "rodzaj": "atak", "typ": "wykladnia", "prawo": "materialne", "cel": "d-r1", "tresc": "Organ błędnie zawęził pojęcie działki sąsiedniej do działek graniczących" },
+    { "id": "s-r1", "rodzaj": "regula", "tresc": "Sąd uchyla decyzję, jeżeli stwierdzi naruszenie prawa materialnego, które miało wpływ na wynik sprawy", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/2002/1270", "jednostka": "art. 145 § 1 pkt 1 lit. a", "na_dzien": "2026-12-04" }, "przeslanki": ["s-p1", "s-p2"], "skutek": "s-a1" },
+    { "id": "s-p1", "rodzaj": "przeslanka", "tresc": "Organ naruszył prawo materialne" },
+    { "id": "s-p2", "rodzaj": "przeslanka", "tresc": "Naruszenie miało wpływ na wynik sprawy" },
+    { "id": "s-t1", "rodzaj": "twierdzenie", "tresc": "Organ uznał za sąsiednie wyłącznie działki graniczące z działką skarżącego", "spelnia": ["s-p1"] },
+    { "id": "s-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Uzasadnienie zaskarżonej decyzji", "wspiera": ["s-t1"] },
+
+    { "id": "s-a2", "rodzaj": "atak", "typ": "uchybienie", "prawo": "procesowe", "cel": "d-t1", "tresc": "Organ nie przeprowadził oględzin terenu" }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "przywrocenie",
+    "typ": "wniosek_o_przywrocenie_terminu",
+    "procedura": "cywilna",
+    "schematy": ["wniosek_procesowy"],
+    "tytul": "Wniosek o przywrócenie terminu do wniesienia apelacji (przykład schematyczny)"
+  },
+  "dokumenty": [],
+  "wezly": [
+    { "id": "z-z1", "rodzaj": "zadanie", "tresc": "Przywrócenie terminu do wniesienia apelacji" },
+    { "id": "z-r1", "rodzaj": "regula", "tresc": "Sąd przywraca termin, jeżeli strona nie dokonała czynności w terminie bez swojej winy, uchybienie pociąga ujemne skutki procesowe, wniosek wniesiono w ciągu tygodnia od ustania przyczyny i równocześnie dokonano czynności", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 168 § 1 i 2, art. 169 § 1 i 3", "na_dzien": "2026-12-04" }, "przeslanki": ["z-p1", "z-p2", "z-p3", "z-p4", "z-p5"], "skutek": "z-z1" },
+    { "id": "z-p1", "rodzaj": "przeslanka", "tresc": "Strona nie dokonała czynności procesowej w terminie" },
+    { "id": "z-p2", "rodzaj": "przeslanka", "tresc": "Uchybienie nastąpiło bez winy strony" },
+    { "id": "z-p3", "rodzaj": "przeslanka", "tresc": "Uchybienie terminu pociąga za sobą ujemne dla strony skutki procesowe" },
+    { "id": "z-p4", "rodzaj": "przeslanka", "tresc": "Wniosek wniesiono w ciągu tygodnia od ustania przyczyny uchybienia" },
+    { "id": "z-p5", "rodzaj": "przeslanka", "tresc": "Równocześnie z wnioskiem strona dokonała czynności procesowej" },
+
+    { "id": "z-t1", "rodzaj": "twierdzenie", "tresc": "Termin do wniesienia apelacji upłynął, zanim apelacja została sporządzona", "spelnia": ["z-p1"] },
+    { "id": "z-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Zwrotne potwierdzenie odbioru wyroku z uzasadnieniem w aktach sprawy", "wspiera": ["z-t1"] },
+    { "id": "z-t2", "rodzaj": "twierdzenie", "tresc": "Pełnomocnik strony przebywał w szpitalu od dnia doręczenia wyroku do dnia po upływie terminu", "spelnia": ["z-p2"] },
+    { "id": "z-o2", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Karta informacyjna leczenia szpitalnego", "wspiera": ["z-t2"] },
+    { "id": "z-oc1", "rodzaj": "ocena", "dotyczy": "z-p2", "tresc": "Czy nagła choroba pełnomocnika wyłącza winę strony." },
+    { "id": "z-t3", "rodzaj": "twierdzenie", "tresc": "Bez przywrócenia terminu wyrok uprawomocni się bez kontroli instancyjnej", "spelnia": ["z-p3"] },
+    { "id": "z-o3", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Wyrok z pouczeniem o terminie apelacji", "wspiera": ["z-t3"] },
+    { "id": "z-t4", "rodzaj": "twierdzenie", "tresc": "Wniosek wniesiono piątego dnia po wypisaniu pełnomocnika ze szpitala", "spelnia": ["z-p4"] },
+    { "id": "z-o4", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Data wypisu w karcie informacyjnej i data nadania wniosku", "wspiera": ["z-t4"] }
+  ]
+}

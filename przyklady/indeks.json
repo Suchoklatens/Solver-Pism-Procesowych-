@@ -1,0 +1,17 @@
+[
+  { "plik": "pozew.json", "tytul": "Pozew podwykonawcy o zapłatę wynagrodzenia za roboty budowlane (przykład schematyczny)", "typ": "pozew", "procedura": "cywilna", "schematy": ["roszczenie"] },
+  { "plik": "odpowiedz-na-pozew.json", "tytul": "Odpowiedź na pozew o zapłatę wynagrodzenia (przykład schematyczny)", "typ": "odpowiedz_na_pozew", "procedura": "cywilna", "schematy": ["obrona", "roszczenie"] },
+  { "plik": "apelacja.json", "tytul": "Apelacja powoda od wyroku oddalającego powództwo o zapłatę (przykład schematyczny)", "typ": "apelacja", "procedura": "cywilna", "schematy": ["kontrola"] },
+  { "plik": "typy/zazalenie.json", "tytul": "Zażalenie powoda na postanowienie o odrzuceniu pozwu (przykład schematyczny)", "typ": "zazalenie", "procedura": "cywilna", "schematy": ["kontrola"] },
+  { "plik": "typy/sprzeciw-od-nakazu.json", "tytul": "Sprzeciw od nakazu zapłaty w postępowaniu upominawczym z zarzutem potrącenia (przykład schematyczny)", "typ": "sprzeciw_od_nakazu_zaplaty", "procedura": "cywilna", "schematy": ["obrona", "oswiadczenie"] },
+  { "plik": "typy/wniosek-o-zabezpieczenie.json", "tytul": "Wniosek o zabezpieczenie roszczenia pieniężnego przed wszczęciem postępowania (przykład schematyczny)", "typ": "wniosek_o_zabezpieczenie", "procedura": "cywilna", "schematy": ["wniosek_procesowy"] },
+  { "plik": "typy/wniosek-o-przywrocenie-terminu.json", "tytul": "Wniosek o przywrócenie terminu do wniesienia apelacji (przykład schematyczny)", "typ": "wniosek_o_przywrocenie_terminu", "procedura": "cywilna", "schematy": ["wniosek_procesowy"] },
+  { "plik": "typy/wniosek-dowodowy.json", "tytul": "Wniosek dowodowy o dopuszczenie dowodu z opinii biegłego w piśmie przygotowawczym (przykład schematyczny)", "typ": "wniosek_dowodowy", "procedura": "cywilna", "schematy": ["wniosek_procesowy"] },
+  { "plik": "typy/odpowiedz-na-apelacje.json", "tytul": "Odpowiedź powoda na apelację pozwanego od wyroku zasądzającego wynagrodzenie (przykład schematyczny)", "typ": "odpowiedz_na_apelacje", "procedura": "cywilna", "schematy": ["obrona"] },
+  { "plik": "typy/skarga-kasacyjna.json", "tytul": "Skarga kasacyjna powoda od wyroku oddalającego powództwo o karę umowną (przykład schematyczny)", "typ": "skarga_kasacyjna", "procedura": "cywilna", "schematy": ["kontrola", "wniosek_procesowy"] },
+  { "plik": "typy/cofniecie-pozwu.json", "tytul": "Oświadczenie powoda o cofnięciu pozwu bez zrzeczenia się roszczenia (przykład schematyczny)", "typ": "cofniecie_pozwu", "procedura": "cywilna", "schematy": ["oswiadczenie"] },
+  { "plik": "typy/odwolanie-kpa.json", "tytul": "Odwołanie od decyzji odmawiającej zezwolenia na zajęcie pasa drogowego (przykład schematyczny)", "typ": "odwolanie_od_decyzji", "procedura": "administracyjna", "schematy": ["kontrola"] },
+  { "plik": "typy/skarga-wsa.json", "tytul": "Skarga do wojewódzkiego sądu administracyjnego na decyzję o odmowie ustalenia warunków zabudowy (przykład schematyczny)", "typ": "skarga_do_wsa", "procedura": "sadowoadministracyjna", "schematy": ["kontrola"] },
+  { "plik": "typy/apelacja-karna.json", "tytul": "Apelacja obrońcy od wyroku skazującego za kradzież (przykład schematyczny)", "typ": "apelacja_karna", "procedura": "karna", "schematy": ["kontrola"] },
+  { "plik": "typy/akt-oskarzenia.json", "tytul": "Akt oskarżenia o kradzież roweru (przykład schematyczny)", "typ": "akt_oskarzenia", "procedura": "karna", "schematy": ["roszczenie"] }
+]

@@ -1,0 +1,29 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "zazalenie",
+    "typ": "zazalenie",
+    "procedura": "cywilna",
+    "schematy": ["kontrola"],
+    "tytul": "Zażalenie powoda na postanowienie o odrzuceniu pozwu (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "postanowienie", "rola": "sad", "tytul": "Postanowienie sądu pierwszej instancji o odrzuceniu pozwu z uzasadnieniem" }
+  ],
+  "wezly": [
+    { "id": "p-roz", "rodzaj": "rozstrzygniecie", "dokument": "postanowienie", "tresc": "Pozew odrzucony" },
+    { "id": "p-r1", "rodzaj": "regula", "dokument": "postanowienie", "tresc": "Pozew odrzuca się, gdy sprawa o to samo roszczenie między tymi samymi stronami została już prawomocnie osądzona", "przeslanki": ["p-p1", "p-p2", "p-p3"], "skutek": "p-roz" },
+    { "id": "p-p1", "rodzaj": "przeslanka", "dokument": "postanowienie", "tresc": "Roszczenie jest tożsame z roszczeniem osądzonym wcześniej" },
+    { "id": "p-p2", "rodzaj": "przeslanka", "dokument": "postanowienie", "tresc": "Strony obu spraw są te same" },
+    { "id": "p-p3", "rodzaj": "przeslanka", "dokument": "postanowienie", "tresc": "Wcześniejsze orzeczenie jest prawomocne" },
+    { "id": "p-t1", "rodzaj": "twierdzenie", "dokument": "postanowienie", "tresc": "Wcześniejszy wyrok dotyczył tej samej faktury co pozew", "spelnia": ["p-p1"] },
+    { "id": "p-t2", "rodzaj": "twierdzenie", "dokument": "postanowienie", "tresc": "W obu sprawach powodem i pozwanym są te same podmioty", "spelnia": ["p-p2"] },
+    { "id": "p-t3", "rodzaj": "twierdzenie", "dokument": "postanowienie", "tresc": "Wcześniejszy wyrok jest prawomocny", "spelnia": ["p-p3"] },
+
+    { "id": "z-z1", "rodzaj": "zadanie", "tresc": "Uchylenie postanowienia o odrzuceniu pozwu", "przeciw": "p-roz" },
+    { "id": "z-a1", "rodzaj": "atak", "typ": "zaprzeczenie", "cel": "p-t1", "tresc": "Wcześniejszy wyrok nie dotyczył faktury dochodzonej pozwem" },
+    { "id": "z-t1", "rodzaj": "twierdzenie", "tresc": "Wcześniejszy wyrok dotyczył faktury za inny okres rozliczeniowy", "spelnia": ["z-a1"] },
+    { "id": "z-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Odpis wcześniejszego wyroku z uzasadnieniem", "wspiera": ["z-t1"] },
+    { "id": "z-a2", "rodzaj": "atak", "typ": "uchybienie", "prawo": "procesowe", "cel": "p-t3", "tresc": "Sąd nie sprawdził, czy wcześniejszy wyrok się uprawomocnił" }
+  ]
+}
