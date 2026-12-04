@@ -2,10 +2,11 @@
 import { $, el, przycisk, komunikat, odmiana } from '../dom.js';
 import { A } from '../kontekst.js';
 import {
-  MODULY, Niedostepny, rozbierzModelem, opisPostepu, liczbaProb, listaPrzykladow, wczytajPrzyklad, nazwaTypu, dostawcaZUstawien,
+  MODULY, Niedostepny, rozbierzSprawe, opisPostepu, liczbaProb, listaPrzykladow, wczytajPrzyklad, nazwaTypu, dostawcaZUstawien,
 } from '../moduly.js';
+import { PROCEDURY, nazwaProcedury } from '../typy.js';
 import { adresBezpieczny } from '../stan.js';
-import { przygotujDoModelu, pokazCel, anonimizowac } from './pismo.js';
+import { wejscieModelu, pokazCel, anonimizowac } from './pismo.js';
 
 let trwa = false;
 
@@ -126,30 +127,34 @@ async function rozloz() {
   komunikat(napis, 'Przygotowuję tekst…');
   komunikat(status, '');
   try {
-    const dane = await przygotujDoModelu();
+    const wejscie = await wejscieModelu();
     const maxProb = Number(A.ustawienia.maxProb) || 3;
     let proba = 1;
-    komunikat(napis, `Wysyłam do modelu. Próba 1 z ${maxProb}.`);
-    const wynik = await rozbierzModelem({
+    komunikat(napis, `${wejscie.anonimizuj ? 'Wysyłam tekst po anonimizacji.' : 'Wysyłam tekst.'} Próba 1 z ${maxProb}.`);
+    const wynik = await rozbierzSprawe({
       ustawienia: A.ustawienia,
-      tekst: dane.tekst,
+      tekst: wejscie.tekst,
       typ: s.typ || undefined,
-      dokumenty: dane.dokumenty,
+      dokumenty: wejscie.dokumenty,
+      nazwy: wejscie.nazwy,
+      anonimizuj: wejscie.anonimizuj,
       postep: (p) => {
         const o = opisPostepu(p);
         if (o.proba) proba = o.proba;
-        komunikat(napis, `${o.tekst} Próba ${proba} z ${o.z ?? maxProb}.`);
+        komunikat(napis, `${o.tekst} (próba ${proba} z ${o.z ?? maxProb})`);
         log.append(el('li', null, o.tekst));
       },
     });
     if (!wynik?.rozbior) throw new Error(wynik?.bledy?.[0]?.opis ?? 'Model nie zwrócił rozbioru.');
     s.rozbior = wynik.rozbior;
     s.zrodloRozbioru = 'model';
-    s.odniesienie = { pismo: dane.tekst, dokumenty: Object.fromEntries(dane.dokumenty.map((d) => [d.id, d.tekst])), mapa: dane.mapa, anonimizowane: dane.anonimizowane };
+    // rozbiór ma już przywrócone dane, a fragmenty wskazują teksty oryginalne
+    s.odniesienie = { pismo: wejscie.tekst, dokumenty: Object.fromEntries(wejscie.dokumenty.map((d) => [d.id, d.tekst])), mapa: [], anonimizowane: wynik.anonimizowane };
     s.raportModelu = { poprawny: !!wynik.poprawny, bledy: wynik.bledy ?? [], ostrzezenia: wynik.ostrzezenia ?? [], proby: liczbaProb(wynik.proby) };
     s.zatwierdzone = {};
     s.wynik = null;
     s.odciskWyniku = null;
+    s.porownanie = null;
     if (!s.typ && wynik.rozbior.pismo?.typ) s.typ = wynik.rozbior.pismo.typ;
     A.zmiana({ rozbior: true, natychmiast: true });
     const ile = liczbaProb(wynik.proby);
@@ -158,10 +163,8 @@ async function rozloz() {
     A.idz('zatwierdzanie');
   } catch (e) {
     const tresc = e instanceof Niedostepny ? e.message
-      : (e.status === 401 || /\b401\b/.test(e.message)) ? 'Model nie przyjął klucza. Sprawdź go w ustawieniach.'
-        : dostawcaZUstawien(A.ustawienia).lokalny && (e instanceof TypeError || /fetch|network|ECONNREFUSED/i.test(e.message))
-          ? `Nie udało się połączyć z modelem lokalnym (${dostawcaZUstawien(A.ustawienia).adres}). Sprawdź, czy Ollama działa na tym komputerze; gdy aplikacja jest otwarta z innego adresu niż localhost, Ollama musi go dopuszczać (zmienna OLLAMA_ORIGINS). Na telefonie model lokalny nie działa.`
-          : `Rozbiór się nie udał: ${e.message}`;
+      : e.name === 'BladModelu' ? e.message // klient modelu podaje gotowy polski komunikat (klucz, limit, Ollama i OLLAMA_ORIGINS)
+        : `Rozbiór się nie udał: ${e.message}`;
     komunikat(napis, '');
     komunikat(status, tresc, true);
   } finally {
@@ -180,6 +183,7 @@ function przyjmij(rozbior, zrodlo, { odniesienie }) {
   s.zatwierdzone = {};
   s.wynik = null;
   s.odciskWyniku = null;
+  s.porownanie = null;
   if (rozbior.pismo?.typ) s.typ = rozbior.pismo.typ;
   A.zmiana({ rozbior: true, natychmiast: true });
 }
@@ -208,21 +212,35 @@ function wczytajJson(tekst) {
 async function renderPrzyklady() {
   const k = $('lista-przykladow');
   k.replaceChildren();
-  for (const p of await listaPrzykladow()) {
-    const b = przycisk('', async () => {
-      if (A.sprawa.rozbior && !confirm('Zastąpić bieżący rozbiór i jego zatwierdzenia przykładem?')) return;
-      try {
-        const r = await wczytajPrzyklad(p.plik);
-        // przykład nie ma tekstu pisma, więc fragmenty nie wskazują tekstu z kroku 1
-        przyjmij(r, 'przyklad', { odniesienie: { pismo: '', dokumenty: {}, mapa: [] } });
-        komunikat($('status-rozbioru'), `Wczytano przykład: ${p.tytul}.`);
-        A.idz('zatwierdzanie');
-      } catch (e) {
-        komunikat($('status-rozbioru'), e.message, true);
-      }
-    }, 'przycisk drugorzedny przyklad');
-    b.dataset.plik = p.plik;
-    b.append(el('span', 'przyklad-tytul', p.tytul), el('span', 'przyklad-opis', [nazwaTypu(p.typ), ...(p.schematy ?? [])].filter(Boolean).join(' · ')));
-    k.append(b);
+  const przyklady = await listaPrzykladow();
+  const procedury = [...PROCEDURY.map(([id]) => id), ...new Set(przyklady.map((p) => p.procedura ?? null).filter((p) => !PROCEDURY.some(([id]) => id === p)))];
+  for (const procedura of procedury) {
+    const tej = przyklady.filter((p) => (p.procedura ?? null) === procedura);
+    if (!tej.length) continue;
+    const grupa = el('section', 'grupa-przykladow');
+    grupa.append(el('h4', null, `${nazwaProcedury(procedura)} (${tej.length})`));
+    for (const p of tej) grupa.append(przyciskPrzykladu(p));
+    k.append(grupa);
   }
+}
+
+function przyciskPrzykladu(p) {
+  const b = przycisk('', async () => {
+    if (A.sprawa.rozbior && !confirm('Zastąpić bieżący rozbiór i jego zatwierdzenia przykładem?')) return;
+    try {
+      const r = await wczytajPrzyklad(p.plik);
+      // przykład nie ma tekstu pisma, więc fragmenty nie wskazują tekstu z kroku 1
+      przyjmij(r, 'przyklad', { odniesienie: { pismo: '', dokumenty: {}, mapa: [] } });
+      komunikat($('status-rozbioru'), `Wczytano przykład: ${p.tytul}.`);
+      A.idz('zatwierdzanie');
+    } catch (e) {
+      komunikat($('status-rozbioru'), e.message, true);
+    }
+  }, 'przycisk drugorzedny przyklad');
+  b.dataset.plik = p.plik;
+  b.append(
+    el('span', 'przyklad-tytul', p.tytul.replace(/\s*\(przykład schematyczny\)\s*$/, '')),
+    el('span', 'przyklad-opis', [nazwaTypu(p.typ), ...(p.schematy ?? []).map((x) => x.replace(/_/g, ' '))].filter(Boolean).join(' · ')),
+  );
+  return b;
 }

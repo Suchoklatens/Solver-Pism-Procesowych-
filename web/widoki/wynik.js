@@ -1,7 +1,11 @@
 // Krok 4: wynik solvera: stan żądań, usterki, pismo z podkreśleniami, drzewo, założenia, scenariusze.
 import { $, el, przycisk, odmiana } from '../dom.js';
 import { A } from '../kontekst.js';
-import { ETYKIETY_WAG, ETYKIETY_WAGI, ETYKIETY_STANU, ETYKIETY_RODZAJOW } from '../moduly.js';
+import {
+  ETYKIETY_WAG, ETYKIETY_WAGI, ETYKIETY_STANU, ETYKIETY_RODZAJOW, ETYKIETY_SKUTKOW, ETYKIETY_CIEZARU, zatwierdzonePodstawy,
+} from '../moduly.js';
+import { blokZrodel } from '../zrodla.js';
+import * as porownanie from './porownanie.js';
 import { cytatZOtoczeniem, dlaCzlowieka, stanWezla, dokumentDla } from '../fragmenty.js';
 import { zbudujDrzewo } from '../drzewo.js';
 import { podgladPisma, pokazWezel } from '../podglad.js';
@@ -12,7 +16,10 @@ let wyroznij = null;
 
 const KOLEJNOSC_WAG = ['usterka', 'ostrzezenie', 'uwaga'];
 
-export const nieaktualny = () => !!A.sprawa.wynik && A.sprawa.odciskWyniku !== odcisk(A.sprawa.rozbior);
+/** Odcisk tego, od czego zależy wynik: rozbioru i podstaw zatwierdzonych lokalnie w bibliotece. */
+export const odciskStanu = () => odcisk([A.sprawa.rozbior, Object.keys(zatwierdzonePodstawy()).sort()]);
+
+export const nieaktualny = () => !!A.sprawa.wynik && A.sprawa.odciskWyniku !== odciskStanu();
 
 export function ustawZakladke(z, id) {
   zakladka = z;
@@ -37,8 +44,8 @@ export function render() {
   st.setAttribute('role', 'status');
   const w = s.wynik;
   if (!w) st.textContent = 'Wynik nie był jeszcze liczony.';
-  else if (nieaktualny()) { st.textContent = 'Rozbiór zmienił się od ostatniego przeliczenia. Przelicz, żeby zobaczyć aktualny wynik.'; st.classList.add('ostrzezenie-tekst'); }
-  else st.textContent = `Przeliczono ${new Date(w.kiedy ?? Date.now()).toLocaleString('pl-PL')}${w.ms !== undefined ? ` w ${w.ms} ms` : ''}.`;
+  else if (nieaktualny()) { st.textContent = 'Rozbiór albo zatwierdzenia w bibliotece zmieniły się od ostatniego przeliczenia. Przelicz, żeby zobaczyć aktualny wynik.'; st.classList.add('ostrzezenie-tekst'); }
+  else st.textContent = `Przeliczono ${new Date(w.kiedy ?? Date.now()).toLocaleString('pl-PL')}${w.ms !== undefined ? ` w ${w.ms} ms` : ''}${w.poprawny ? `; poziomy: ${(w.poziomy ?? [1]).join(', ')}` : ''}.`;
   const ile = r.wezly.length;
   const zatw = r.wezly.filter((x) => s.zatwierdzone[x.id]).length;
   pasek.append(b, st);
@@ -91,7 +98,8 @@ export function render() {
     ...(szeroki ? [] : [['pismo', 'Pismo']]),
     ['drzewo', 'Drzewo'],
     ['zalozenia', `Założenia (${w.zalozenia.length})`],
-    ...(scen.length ? [['scenariusze', `Scenariusze (${scen.length})`]] : []),
+    ...(scen.length || (w.poziomy ?? []).includes(3) ? [['scenariusze', `Scenariusze (${scen.length})`]] : []),
+    ['porownanie', 'Solver a model'],
   ];
   if (!zakladki.some(([z]) => z === zakladka)) zakladka = 'usterki';
   const lista = el('div', 'zakladki');
@@ -125,13 +133,21 @@ export function render() {
   if (zakladka === 'drzewo') panel.append(zbudujDrzewo(r, w, { tekst: (t) => dlaCzlowieka(s, t), naWezel: pokazWezel }));
   if (zakladka === 'zalozenia') panel.append(widokZalozen(w));
   if (zakladka === 'scenariusze') panel.append(widokScenariuszy(scen, wezly));
+  if (zakladka === 'porownanie') porownanie.render(panel);
+}
+
+const maPoziom = (w, n) => (w.poziomy ?? [1]).includes(n);
+
+/** Znaczek przy wyniku opartym na podstawie z biblioteki, której prawnik jeszcze nie zatwierdził. */
+function znaczekNiezatwierdzonej() {
+  return el('span', 'znacznik-niezw', 'oparte na niezatwierdzonej regule');
 }
 
 function widokUsterek(w, wezly) {
   const s = A.sprawa;
   const k = el('div', 'usterki-wynik');
   if (!w.usterki.length) {
-    k.append(el('p', 'czysto', w.rozszerzony ? 'Nie znaleziono usterek.' : 'Nie znaleziono usterek na poziomie 1.'));
+    k.append(el('p', 'czysto', maPoziom(w, 2) ? `Nie znaleziono usterek (poziomy ${w.poziomy.join(', ')}).` : 'Nie znaleziono usterek na poziomie 1.'));
     return k;
   }
   const wagi = [...KOLEJNOSC_WAG, ...new Set(w.usterki.map((u) => u.waga).filter((x) => !KOLEJNOSC_WAG.includes(x)))];
@@ -143,7 +159,9 @@ function widokUsterek(w, wezly) {
     for (const u of tej) {
       const d = el('details', `usterka-karta ${waga}`);
       const sum = el('summary');
-      sum.append(el('span', 'waga', ETYKIETY_WAGI[u.waga] ?? u.waga), el('span', 'poziom', `poziom ${u.poziom ?? 1}`), el('span', 'opis-usterki', dlaCzlowieka(s, u.opis)));
+      sum.append(el('span', 'waga', ETYKIETY_WAGI[u.waga] ?? u.waga), el('span', 'poziom', `poziom ${u.poziom ?? 1}`));
+      if (u.oparte_na_niezweryfikowanej) sum.append(znaczekNiezatwierdzonej());
+      sum.append(el('span', 'opis-usterki', dlaCzlowieka(s, u.opis)));
       if (u.poprawka) {
         const pop = el('span', 'poprawka');
         pop.append(el('strong', null, 'Propozycja poprawki: '), dlaCzlowieka(s, String(u.poprawka)));
@@ -165,9 +183,14 @@ function szczegolyUsterki(u, wezly) {
   const s = A.sprawa;
   const r = s.rozbior;
   const k = el('div', 'szczegoly');
-  const meta = [`kod: ${u.kod}`];
-  if (u.zrodlo) meta.push(`źródło: ${typeof u.zrodlo === 'string' ? u.zrodlo : JSON.stringify(u.zrodlo)}`);
-  k.append(el('p', 'cichy maly', meta.join(' · ')));
+  k.append(el('p', 'cichy maly', `kod: ${u.kod}`));
+  const zrodla = blokZrodel(u.zrodlo, { otwarty: true });
+  if (zrodla) k.append(zrodla);
+  if (u.oparte_na_niezweryfikowanej) {
+    const p = el('p', 'informacja', 'Ta usterka wynika z podstawy prawnej z biblioteki, której prawnik jeszcze nie zatwierdził. ');
+    p.append(przycisk('Otwórz bibliotekę', () => A.idz('biblioteka'), 'przycisk-link'));
+    k.append(p);
+  }
   for (const id of [...new Set(u.wezly ?? [])]) {
     const w = wezly.get(id);
     if (!w) continue;
@@ -208,16 +231,45 @@ function widokZalozen(w) {
 }
 
 function widokScenariuszy(scen, wezly) {
+  const s = A.sprawa;
   const k = el('div');
-  k.append(el('p', 'opis', 'Co może odpowiedzieć przeciwnik albo sąd, nawet gdy wszystkie twierdzenia pisma są prawdziwe.'));
+  k.append(el('p', 'opis', 'Poziom 3: co może odpowiedzieć przeciwnik, nawet gdy wszystkie twierdzenia pisma są prawdziwe. Każdy scenariusz to jeden zarzut z biblioteki podstaw prawnych.'));
+  if (!scen.length) {
+    k.append(el('p', 'opis', 'Brak scenariuszy: żadna reguła żądania nie wskazuje podstawy z biblioteki (pole „Podstawa prawna z biblioteki” przy regule).'));
+    return k;
+  }
   for (const sc of scen) {
-    const karta = el('div', 'karta scenariusz');
-    karta.append(el('h4', null, sc.nazwa ?? 'Scenariusz'));
-    if (sc.zadanie) karta.append(el('p', 'cichy maly', `Żądanie: ${dlaCzlowieka(A.sprawa, wezly.get(sc.zadanie)?.tresc ?? sc.zadanie)}`));
-    if (sc.zarzut) karta.append(el('p', 'cichy maly', `Zarzut: ${dlaCzlowieka(A.sprawa, wezly.get(sc.zarzut)?.tresc ?? sc.zarzut)}`));
-    if (sc.opis) karta.append(el('p', 'tekst-prawniczy', dlaCzlowieka(A.sprawa, sc.opis)));
-    karta.append(el('p', `stan ${sc.uprzedzony ? 'stan-zamkniete' : 'stan-otwarte'}`, sc.uprzedzony ? 'pismo uprzedza ten zarzut' : 'pismo nie uprzedza tego zarzutu'));
-    if (sc.zrodlo) karta.append(el('p', 'cichy maly', `Źródło: ${typeof sc.zrodlo === 'string' ? sc.zrodlo : JSON.stringify(sc.zrodlo)}`));
+    const karta = el('details', `karta scenariusz skutek-${sc.skutek ?? 'brak'}`);
+    const sum = el('summary');
+    sum.append(el('span', 'nazwa-scenariusza', sc.nazwa ?? 'Scenariusz'));
+    if (sc.skutek) sum.append(el('span', `stan ${{ upada: 'stan-upada', upada_w_czesci: 'stan-otwarte', zalezy_od_oceny: 'stan-zalezy_od_oceny', nie_upada: 'stan-zamkniete' }[sc.skutek] ?? ''}`, ETYKIETY_SKUTKOW[sc.skutek] ?? sc.skutek));
+    sum.append(el('span', `stan ${sc.uprzedzony ? 'stan-zamkniete' : 'stan-otwarte'}`, sc.uprzedzony ? 'pismo uprzedza' : 'pismo nie uprzedza'));
+    if (sc.oparte_na_niezweryfikowanej) sum.append(znaczekNiezatwierdzonej());
+    karta.append(sum);
+    if (sc.zadanie) {
+      const p = el('p', 'cichy maly', 'Żądanie: ');
+      p.append(przycisk(dlaCzlowieka(s, wezly.get(sc.zadanie)?.tresc ?? sc.zadanie), () => pokazWezel(sc.zadanie), 'przycisk-link'));
+      karta.append(p);
+    }
+    if (sc.opis) karta.append(el('p', 'tekst-prawniczy', dlaCzlowieka(s, sc.opis)));
+    if (sc.ciezar_dowodu) karta.append(el('p', 'cichy maly', `Ciężar dowodu zarzutu: ${ETYKIETY_CIEZARU[sc.ciezar_dowodu] ?? sc.ciezar_dowodu}.`));
+    if (sc.przeslanki?.length) {
+      const ul = el('ul', 'lista-zwykla');
+      for (const p of sc.przeslanki) ul.append(el('li', null, typeof p === 'string' ? p : p.tresc ?? JSON.stringify(p)));
+      karta.append(el('p', 'etykieta-pola', 'Co przeciwnik musi wykazać'), ul);
+    }
+    for (const [pole, etykieta] of [['uprzedzajace', 'Twierdzenia pisma, które uprzedzają zarzut'], ['uprzedzajace_sporne', 'Uprzedzające, ale podważone przez przeciwnika']]) {
+      if (!sc[pole]?.length) continue;
+      const ul = el('ul', 'lista-zwykla');
+      for (const id of sc[pole]) {
+        const li = el('li');
+        li.append(przycisk(dlaCzlowieka(s, wezly.get(id)?.tresc ?? id), () => pokazWezel(id), 'przycisk-link'));
+        ul.append(li);
+      }
+      karta.append(el('p', 'etykieta-pola', etykieta), ul);
+    }
+    const zrodla = blokZrodel(sc.zrodlo);
+    if (zrodla) karta.append(zrodla);
     k.append(karta);
   }
   return k;

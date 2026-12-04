@@ -2,9 +2,9 @@
 // i service worker. Wiedza o modułach (także tych, których jeszcze nie ma) jest w web/moduly.js.
 import { $, el, przycisk, skroc } from './dom.js';
 import { A } from './kontekst.js';
-import { wczytajSprawe, zapiszSprawe, usunSprawe, nowaSprawa, widokBiezacego, czytajUstawienia, odcisk, bladZapisu } from './stan.js';
-import { dostepnosc, sprawdzRozbior, plikiDoPamieci, nazwaTypu } from './moduly.js';
-import { dlaCzlowieka } from './fragmenty.js';
+import { wczytajSprawe, zapiszSprawe, usunSprawe, nowaSprawa, widokBiezacego, czytajUstawienia, bladZapisu } from './stan.js';
+import { dostepnosc, sprawdzRozbior, biblioteka, nazwaTypu } from './moduly.js';
+import { dlaCzlowieka, tekstDokumentu } from './fragmenty.js';
 import { podgladPisma } from './podglad.js';
 import * as pismo from './widoki/pismo.js';
 import * as rozbior from './widoki/rozbior.js';
@@ -12,6 +12,7 @@ import * as zatwierdzanie from './widoki/zatwierdzanie.js';
 import * as wynik from './widoki/wynik.js';
 import * as przepisy from './widoki/przepisy.js';
 import * as formalne from './widoki/formalne.js';
+import * as widokBiblioteki from './widoki/biblioteka.js';
 import * as raport from './widoki/raport.js';
 import * as ustawienia from './widoki/ustawienia.js';
 
@@ -22,6 +23,7 @@ const KROKI = {
   wynik: { widok: wynik, tytul: 'Wynik' },
   przepisy: { widok: przepisy, tytul: 'Przepisy' },
   formalne: { widok: formalne, tytul: 'Formalne' },
+  biblioteka: { widok: widokBiblioteki, tytul: 'Biblioteka' },
   raport: { widok: raport, tytul: 'Raport' },
   ustawienia: { widok: ustawienia, tytul: 'Ustawienia' },
 };
@@ -55,10 +57,10 @@ A.przelicz = async () => {
     const start = performance.now();
     const w = await sprawdzRozbior(s.rozbior);
     s.wynik = { ...w, kiedy: new Date().toISOString(), ms: Math.round(performance.now() - start) };
-    s.odciskWyniku = odcisk(s.rozbior);
+    s.odciskWyniku = wynik.odciskStanu();
   } catch (e) {
     s.wynik = { poprawny: false, bledy: [{ kod: 'blad_solvera', opis: `Solver zgłosił błąd: ${e.message}` }], stany: {}, usterki: [], zalozenia: [], stanyWezlow: {}, kiedy: new Date().toISOString() };
-    s.odciskWyniku = odcisk(s.rozbior);
+    s.odciskWyniku = wynik.odciskStanu();
   }
   A.zmiana({ natychmiast: true });
   odswiezPodglad();
@@ -107,6 +109,7 @@ async function pokaz(krok, { start = false } = {}) {
   A.zamknijArkusz();
   document.body.dataset.widok = krok;
 
+  if (krok === 'wynik' && opcje.przelicz) wynik.ustawZakladke('usterki'); // po przeliczeniu zaczynamy od listy problemów
   if (krok === 'wynik' && A.sprawa.rozbior && (opcje.przelicz || !A.sprawa.wynik || wynik.nieaktualny())) {
     wynik.render();
     await A.przelicz();
@@ -122,7 +125,10 @@ async function pokaz(krok, { start = false } = {}) {
 
 function odswiezPodglad(wyroznij) {
   const boczny = $('boczny-podglad');
-  const widac = szeroki.matches && Z_PODGLADEM.has(biezacy) && !!A.sprawa.rozbior;
+  // panel boczny ma sens tylko wtedy, gdy jest tekst pisma albo któregoś dokumentu (przykłady go nie mają)
+  const r = A.sprawa.rozbior;
+  const jestTekst = !!r && [r.pismo?.id, ...(r.dokumenty ?? []).map((d) => d.id)].some((id) => tekstDokumentu(A.sprawa, id));
+  const widac = szeroki.matches && Z_PODGLADEM.has(biezacy) && jestTekst;
   boczny.hidden = !widac;
   document.body.classList.toggle('z-podgladem', widac);
   if (!widac) return;
@@ -209,9 +215,7 @@ async function zarejestrujPracownika() {
       przeladowano = true;
       location.reload();
     });
-    const gotowy = await navigator.serviceWorker.ready;
-    // pliki opcjonalne (przyszłe moduły, przykłady) zapamiętuje sw.js pojedynczo, ignorując brakujące
-    gotowy.active?.postMessage({ typ: 'zapamietaj', pliki: await plikiDoPamieci() });
+    await navigator.serviceWorker.ready;
     // sprawdzanie aktualizacji przy powrocie do aplikacji
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rej.update().catch(() => {}); });
   } catch (e) {
@@ -237,6 +241,7 @@ async function start() {
   A.sprawa = widokBiezacego(await wczytajSprawe());
   A.ustawienia = czytajUstawienia();
   A.dostepne = await dostepnosc();
+  try { A.biblioteka = await biblioteka(); } catch { A.biblioteka = null; }
 
   for (const k of Object.values(KROKI)) k.widok.podlacz?.();
   $('nowa-sprawa').addEventListener('click', () => A.nowaSprawa());

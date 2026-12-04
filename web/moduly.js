@@ -1,29 +1,27 @@
 // Jedno miejsce z wiedzą o modułach, z których korzysta interfejs.
 //
-// Część modułów istnieje od początku (silnik poziomu 1, kontrola powołań). Pozostałe powstają równolegle
-// i mogą jeszcze nie istnieć: są ładowane dynamicznie, a gdy ich brak, interfejs pokazuje funkcję
-// jako niedostępną z jednym zdaniem wyjaśnienia (MODULY[nazwa].niedostepny).
+// Moduły spoza web/ są ładowane dynamicznie spod ścieżek z MODULY. Gdy któregoś nie ma (stara kopia offline,
+// błąd w module), interfejs pokazuje funkcję jako niedostępną z jednym zdaniem wyjaśnienia i działa dalej.
 //
-// Kontrakty modułów opcjonalnych (stan na 4 grudnia 2026 r.):
-// - silnik/przegladarka.js: wczytajZasoby({ fetch, baza }) -> { reguly, biblioteka };
-//   potem sprawdz(rozbior, { reguly, biblioteka, uruchom }); wynik może mieć scenariusze,
-//   a usterki pola poziom (1, 2, 3) i zrodlo.
-// - rozbior/klient-modelu.js: utworzKlientaModelu({ klucz, adres, model, fetch }) -> { zapytaj(...) }.
-// - rozbior/rozbierz.js: rozbierzPismo({ tekst, typ, dokumenty: [{ id, rola, tytul, tekst }], klientModelu,
-//   maxProb, postep }) -> { rozbior, poprawny, bledy: [{ kod, opis, wezel }], proby, ostrzezenia };
-//   węzły mają fragment { od, do, cytat } w tekście swojego dokumentu (tekst przekazany do rozbioru).
-// - rozbior/anonimizacja.js: znajdzDane(tekst) -> [{ rodzaj, wartosc, od, do }], kandydaciNaNazwy(tekst) -> string[],
-//   anonimizuj(tekst, { nazwy }) -> { tekst, mapa: [{ znacznik, wartosc, rodzaj }] }, przywroc(wartosc, mapa).
-// - rozbior/wczytaj.js: tekstZPliku(nazwa, bajty, { pdfjs }) -> Promise<string> (txt, md, docx, pdf).
-// - prawo/na-dzien.js: utworzBrzmienieNaDzien({ klient, sprawdzStan }) -> brzmienieNaDzien(akt, numer, dzien)
-//   -> { status, tekst, zrodlo, podstawa, nowelizacje, uwagi }; utworzKontrolePowolan przyjmuje wtedy
-//   brzmienieNaDzien, a kontrolujPowolania(tekst, { naDzien, naDzienZdarzenia }).
-// - formalne/sprawdz.js: sprawdzFormalne({ typ, metryka, tekst, naDzien }) -> { usterki, wyliczenia };
-//   formalne/pola.js: POLA_METRYKI = [{ id, etykieta, rodzaj, opcje?, dotyczy, podpowiedz? }].
+// Interfejsy modułów (stan na 4 grudnia 2026 r., po scaleniu strumieni):
+// - silnik/przegladarka.js: wczytajZasoby({ fetch }) -> { reguly: { 'poziom1.lp', … }, biblioteka: { indeks, podstawy } }
+//   (ścieżki liczone względem silnik/); sprawdz(rozbior, { reguly, biblioteka, uruchom }) -> wynik z polami
+//   scenariusze, poziomy; usterki mają poziom, poprawka, zrodlo (tablica źródeł), oparte_na_niezweryfikowanej.
+//   Status podstawy inny niż „zweryfikowana” oznacza wynik jako niezweryfikowany (silnik/biblioteka.js, wynik.js).
+// - rozbior/klient-modelu.js: utworzKlientaModelu({ klucz, adres, model, fetch }), DOSTAWCY, czyLokalny(adres).
+// - rozbior/rozbierz.js: rozbierzPismo({ tekst, typ, dokumenty, klientModelu, maxProb, postep, biblioteka })
+//   -> { rozbior, poprawny, bledy, proby, ostrzezenia }; postep dostaje napis; id pisma to zawsze „pismo”.
+// - rozbior/anonimizacja.js: znajdzDane, kandydaciNaNazwy, anonimizuj, anonimizujWiele(teksty, { nazwy })
+//   -> { teksty, mapa }, przywroc(wartosc | obiekt, mapa).
+// - rozbior/cytaty.js: przypnijCytaty(rozbior, { idDokumentu: tekst }) -> { bledy, ostrzezenia } (liczy fragment.od/do).
+// - rozbior/sam-model.js: ocenSamymModelem({ tekst, dokumenty, klientModelu }), zestawienie(usterkiSolvera, usterkiModelu, { rozbior }).
+// - rozbior/wczytaj.js: tekstZPliku(nazwa, bajty, { pdfjs }).
+// - prawo/na-dzien.js: utworzBrzmienieNaDzien({ klient, sprawdzStan }) -> brzmienieNaDzien(akt, numer, dzien).
+// - formalne/sprawdz.js: sprawdzFormalne({ typ, metryka, tekst, naDzien }); formalne/pola.js: POLA_METRYKI, TYPY_PISM.
 // - przyklady/indeks.json: [{ plik, tytul, typ, procedura, schematy }].
 //
-// Lista plików do zapamiętania przez service worker (PLIKI_OPCJONALNE) też jest tutaj:
-// aplikacja przekazuje ją do sw.js po rejestracji, a brak pliku nie psuje instalacji.
+// Lista plików do pracy offline nie jest tutaj: wytwarza ją narzedzia/lista-plikow.js do web/pliki.json,
+// a test/web-pliki.test.js pilnuje, żeby ścieżki z MODULY na niej były.
 
 import clingo from '../vendor/clingo-wasm/index.web.js';
 import { sprawdz, atomyZModelu } from '../silnik/sprawdz.js';
@@ -32,9 +30,14 @@ import { utworzSprawdzanieStanu } from '../prawo/stan-tekstu.js';
 import { utworzKontrolePowolan } from '../prawo/kontrola-powolan.js';
 import { Problem } from '../prawo/adresy.js';
 import { AKTY } from '../prawo/akty.js';
-import { RODZAJE, ROLE, TYPY_ATAKU, TYPY_OPARCIA, waliduj, dokumentWezla } from '../silnik/walidacja.js';
+import {
+  RODZAJE, ROLE, TYPY_ATAKU, TYPY_OPARCIA, WNIOSKI, PODSTAWY_UCHYLENIA, waliduj, dokumentWezla,
+} from '../silnik/walidacja.js';
+import { listaTypow, nazwaTypu, typFormalny } from './typy.js';
 
-export { AKTY, Problem, RODZAJE, ROLE, TYPY_ATAKU, TYPY_OPARCIA, waliduj, dokumentWezla };
+export {
+  AKTY, Problem, RODZAJE, ROLE, TYPY_ATAKU, TYPY_OPARCIA, WNIOSKI, PODSTAWY_UCHYLENIA, waliduj, dokumentWezla, nazwaTypu, typFormalny,
+};
 
 const BAZA = new URL('../', import.meta.url);
 const adres = (sciezka) => new URL(sciezka, BAZA).href;
@@ -42,56 +45,55 @@ const adres = (sciezka) => new URL(sciezka, BAZA).href;
 export const MODULY = {
   przegladarka: {
     sciezka: 'silnik/przegladarka.js',
-    nazwa: 'Biblioteka reguł (poziomy 2 i 3)',
-    niedostepny: 'Biblioteka reguł nie jest jeszcze dołączona, więc solver sprawdza tylko poziom 1.',
+    nazwa: 'Biblioteka podstaw prawnych (poziomy 2 i 3)',
+    niedostepny: 'Biblioteka podstaw prawnych jest niedostępna, więc solver sprawdza tylko poziom 1.',
   },
   klientModelu: {
     sciezka: 'rozbior/klient-modelu.js',
     nazwa: 'Klient modelu językowego',
-    niedostepny: 'Klient modelu językowego nie jest jeszcze dołączony do tej wersji aplikacji.',
+    niedostepny: 'Klient modelu językowego jest niedostępny w tej kopii aplikacji.',
   },
   rozbierz: {
     sciezka: 'rozbior/rozbierz.js',
     nazwa: 'Rozbiór pisma przez model',
-    niedostepny: 'Rozbiór przez model nie jest jeszcze dołączony; wklej rozbiór albo wczytaj przykład.',
+    niedostepny: 'Rozbiór przez model jest niedostępny; wklej rozbiór albo wczytaj przykład.',
   },
   anonimizacja: {
     sciezka: 'rozbior/anonimizacja.js',
     nazwa: 'Anonimizacja',
-    niedostepny: 'Moduł anonimizacji nie jest jeszcze dołączony, więc aplikacja nie wykrywa danych osobowych.',
+    niedostepny: 'Moduł anonimizacji jest niedostępny, więc aplikacja nie wykrywa danych osobowych.',
+  },
+  cytaty: {
+    sciezka: 'rozbior/cytaty.js',
+    nazwa: 'Przypinanie cytatów do tekstu',
+    niedostepny: 'Moduł cytatów jest niedostępny; po anonimizacji pozycje fragmentów mogą się nie zgadzać z tekstem.',
+  },
+  samModel: {
+    sciezka: 'rozbior/sam-model.js',
+    nazwa: 'Porównanie „solver kontra sam model”',
+    niedostepny: 'Porównanie z samym modelem jest niedostępne w tej kopii aplikacji.',
   },
   wczytaj: {
     sciezka: 'rozbior/wczytaj.js',
     nazwa: 'Odczyt plików DOCX i PDF',
-    niedostepny: 'Odczyt plików DOCX i PDF nie jest jeszcze dołączony; pliki TXT i MD działają, resztę wklej jako tekst.',
+    niedostepny: 'Odczyt plików DOCX i PDF jest niedostępny; pliki TXT i MD działają, resztę wklej jako tekst.',
   },
   naDzien: {
     sciezka: 'prawo/na-dzien.js',
     nazwa: 'Brzmienie przepisu na dzień',
-    niedostepny: 'Brzmienie przepisu na dzień zdarzenia nie jest jeszcze dołączone; kontrola czyta najnowszy tekst jednolity.',
+    niedostepny: 'Brzmienie przepisu na dzień zdarzenia jest niedostępne; kontrola czyta najnowszy tekst jednolity.',
   },
   formalne: {
     sciezka: 'formalne/sprawdz.js',
     nazwa: 'Kontrole formalne',
-    niedostepny: 'Kontrole formalne (terminy, opłaty, właściwość) nie są jeszcze dołączone do tej wersji aplikacji.',
+    niedostepny: 'Kontrole formalne (elementy pisma, opłata, termin) są niedostępne w tej kopii aplikacji.',
   },
   pola: {
     sciezka: 'formalne/pola.js',
     nazwa: 'Formularz metryki pisma',
-    niedostepny: 'Formularz metryki pisma nie jest jeszcze dołączony do tej wersji aplikacji.',
+    niedostepny: 'Formularz metryki pisma jest niedostępny w tej kopii aplikacji.',
   },
 };
-
-/** Pliki, które warto mieć offline, choć mogą jeszcze nie istnieć. Service worker ignoruje brakujące. */
-export const PLIKI_OPCJONALNE = [
-  ...Object.values(MODULY).map((m) => m.sciezka),
-  'przyklady/indeks.json',
-  'przyklady/apelacja.json',
-  'przyklady/pozew.json',
-  'przyklady/odpowiedz-na-pozew.json',
-  // moduły pomocnicze, które zapowiedzieli wykonawcy; dopisz tu każdy nowy plik
-  // z katalogów rozbior/, formalne/, biblioteka/ i przyklady/typy/
-];
 
 export class Niedostepny extends Error {}
 
@@ -108,54 +110,96 @@ export function zaladuj(nazwa) {
   return zaladowane.get(nazwa);
 }
 
-/** { nazwa: true/false } dla wszystkich modułów opcjonalnych. */
+/** { nazwa: true/false } dla wszystkich modułów; przy okazji wczytuje dostawców modelu i funkcję przywracania. */
 export async function dostepnosc() {
   const wynik = {};
   await Promise.all(Object.keys(MODULY).map(async (n) => { wynik[n] = !!(await zaladuj(n)); }));
   await wczytajDostawcow();
+  przywracanie = (await zaladuj('anonimizacja'))?.przywroc ?? null;
   wynik.model = wynik.klientModelu && wynik.rozbierz;
   wynik.formularzFormalny = wynik.formalne && wynik.pola;
+  try { wynik.biblioteka = !!(await biblioteka()); } catch { wynik.biblioteka = false; }
   return wynik;
 }
 
-/** Pliki do zapamiętania offline: lista stała plus przykłady wymienione w indeksie. */
-export async function plikiDoPamieci() {
-  const pliki = new Set(PLIKI_OPCJONALNE);
-  for (const p of await listaPrzykladow()) pliki.add(`przyklady/${p.plik}`);
-  return [...pliki];
-}
+// ---------------------------------------------------------------- solver i biblioteka
 
-// ---------------------------------------------------------------- solver
-
+const KLUCZ_ZATWIERDZEN = 'solverito.biblioteka';
 let zasoby = null;
 
-async function zasobySilnika() {
+function zasobySilnika() {
   zasoby ??= (async () => {
     const p = await zaladuj('przegladarka');
     if (p?.wczytajZasoby) {
       try {
-        const z = await p.wczytajZasoby({ fetch: globalThis.fetch.bind(globalThis), baza: BAZA.href });
-        return { reguly: z.reguly, biblioteka: z.biblioteka, rozszerzony: true };
+        const z = await p.wczytajZasoby({ fetch: globalThis.fetch.bind(globalThis) });
+        return { reguly: z.reguly, biblioteka: z.biblioteka };
       } catch (e) {
-        console.warn('Solverito: nie udało się wczytać biblioteki reguł, sprawdzam poziom 1.', e);
+        console.warn('Solverito: nie udało się wczytać biblioteki podstaw prawnych, sprawdzam poziom 1.', e);
       }
     }
     const odp = await fetch(adres('silnik/poziom1.lp'));
     if (!odp.ok) throw new Error(`Nie udało się wczytać reguł solvera (odpowiedź ${odp.status}).`);
-    return { reguly: await odp.text(), biblioteka: undefined, rozszerzony: false };
+    return { reguly: await odp.text(), biblioteka: null };
   })();
   zasoby.catch(() => { zasoby = null; });
   return zasoby;
 }
 
-/** Wynik silnika dla rozbioru: { poprawny, bledy, stany, usterki, zalozenia, stanyWezlow, scenariusze? }. */
+/** Podstawy zatwierdzone przez prawnika na tym urządzeniu: { id: { kiedy } }. */
+export function zatwierdzonePodstawy() {
+  try {
+    const z = JSON.parse(localStorage.getItem(KLUCZ_ZATWIERDZEN) ?? '{}');
+    return z && typeof z === 'object' ? z : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Zatwierdza podstawę lokalnie albo cofa zatwierdzenie. Zwraca false, gdy zapis się nie udał. */
+export function zatwierdzPodstawe(id, zatwierdzona) {
+  const z = zatwierdzonePodstawy();
+  if (zatwierdzona) z[id] = { kiedy: new Date().toISOString() }; else delete z[id];
+  try {
+    localStorage.setItem(KLUCZ_ZATWIERDZEN, JSON.stringify(z));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Biblioteka w postaci dla interfejsu: kopia plików z biblioteka/, w której podstawy zatwierdzone lokalnie
+ * mają status „zweryfikowana” (silnik oznacza wynik jako niezweryfikowany dla każdego innego statusu).
+ * Pola `statusZPliku` i `zatwierdzonaLokalnie` są pomocnicze. Null, gdy biblioteki nie ma.
+ */
+export async function biblioteka() {
+  const { biblioteka: surowa } = await zasobySilnika();
+  if (!surowa) return null;
+  const lokalne = zatwierdzonePodstawy();
+  const podstawy = {};
+  for (const [id, p] of Object.entries(surowa.podstawy ?? {})) {
+    podstawy[id] = { ...p, statusZPliku: p.status, zatwierdzonaLokalnie: lokalne[id]?.kiedy ?? null, status: lokalne[id] ? 'zweryfikowana' : p.status };
+  }
+  return { indeks: surowa.indeks, podstawy };
+}
+
+// pola pomocnicze nie należą do formatu podstawy; silnik i model dostają czystą kopię
+function dlaSilnika(bib) {
+  if (!bib) return null;
+  return { indeks: bib.indeks, podstawy: Object.fromEntries(Object.entries(bib.podstawy).map(([id, { statusZPliku, zatwierdzonaLokalnie, ...p }]) => [id, p])) };
+}
+
+const uruchomClingo = async (program, liczbaModeli = 0) => atomyZModelu(await clingo.run(program, liczbaModeli));
+
+/** Wynik silnika dla rozbioru: { poprawny, bledy, stany, usterki, zalozenia, stanyWezlow, scenariusze, poziomy }. */
 export async function sprawdzRozbior(rozbior) {
-  const { reguly, biblioteka, rozszerzony } = await zasobySilnika();
-  const opcje = { reguly, uruchom: async (program) => atomyZModelu(await clingo.run(program, 0)) };
-  if (biblioteka !== undefined) opcje.biblioteka = biblioteka;
-  const wynik = await sprawdz(rozbior, opcje);
+  const { reguly } = await zasobySilnika();
+  const bib = dlaSilnika(await biblioteka());
+  const wynik = await sprawdz(rozbior, { reguly, ...(bib ? { biblioteka: bib } : {}), uruchom: uruchomClingo });
   delete wynik.atomy; // duże i niepotrzebne w zapisie sprawy
-  return { ...wynik, rozszerzony };
+  wynik.poziomy ??= [1];
+  return wynik;
 }
 
 // ---------------------------------------------------------------- przepisy
@@ -172,7 +216,8 @@ let przepisyObietnica = null;
 /** { klient, kontrolujPowolania, brzmienieNaDzien | null, naDzien: boolean }. */
 export function przepisy() {
   przepisyObietnica ??= (async () => {
-    const klient = utworzKlienta({ pdfjs: ladujPdfjs });
+    // odstęp między zapytaniami: brzmienie na dzień pyta API kilkanaście razy, a API odpowiada 503 przy serii
+    const klient = utworzKlienta({ pdfjs: ladujPdfjs, odstepMs: 400 });
     const { sprawdzStan } = utworzSprawdzanieStanu(klient);
     const nd = await zaladuj('naDzien');
     let brzmienieNaDzien = null;
@@ -188,9 +233,8 @@ export function przepisy() {
 // ---------------------------------------------------------------- model językowy
 
 /**
- * Dostawcy modelu. Gdy rozbior/klient-modelu.js eksportuje DOSTAWCY i czyLokalny(adres), używamy ich;
- * do tego czasu ta sama lista wpisana awaryjnie. Pierwszy dostawca jest domyślny: model lokalny,
- * żeby pismo nie wychodziło z komputera.
+ * Dostawcy modelu z rozbior/klient-modelu.js (DOSTAWCY, czyLokalny). Lista awaryjna jest używana tylko wtedy,
+ * gdy modułu nie da się wczytać. Pierwszy dostawca jest domyślny: model lokalny, żeby pismo nie wychodziło z komputera.
  */
 export const DOSTAWCY_AWARYJNI = [
   {
@@ -199,32 +243,42 @@ export const DOSTAWCY_AWARYJNI = [
     adres: 'http://localhost:11434/v1',
     wymagaKlucza: false,
     lokalny: true,
-    model: '',
-    uwagi: 'Model działa na tym komputerze (Ollama), więc pismo zostaje na urządzeniu. Telefon nie uruchomi takiego modelu: ten tryb działa tylko na komputerze z zainstalowaną Ollamą.',
+    // polski model Bielik (SpeakLeash); pobranie: ollama pull SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M
+    model: 'SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M',
+    uwagi: 'Pismo nie wychodzi z komputera. Wymaga zainstalowanej Ollama i pobranego modelu (polski Bielik); na telefonie nie zadziała.',
   },
   {
     id: 'groq',
-    nazwa: 'Groq (zewnętrzny serwer)',
+    nazwa: 'Groq (serwer zewnętrzny)',
     adres: 'https://api.groq.com/openai/v1',
     wymagaKlucza: true,
     lokalny: false,
     model: '',
-    uwagi: 'Tekst po anonimizacji trafia na serwery Groq. Klucz tworzysz na console.groq.com/keys.',
+    uwagi: 'Pismo po anonimizacji trafia na serwer Groq. Potrzebny klucz API.',
   },
   {
-    id: 'wlasny',
-    nazwa: 'Inny adres zgodny z OpenAI',
-    adres: '',
+    id: 'mistral-eu',
+    nazwa: 'Mistral (serwer zewnętrzny w UE)',
+    adres: 'https://api.eu.mistral.ai/v1',
     wymagaKlucza: true,
     lokalny: false,
     model: '',
-    uwagi: 'Dowolna usługa z API zgodnym z OpenAI. Adres lokalny (localhost) jest traktowany jak model na tym komputerze.',
+    uwagi: 'Pismo po anonimizacji trafia na serwer Mistral w Unii Europejskiej. Potrzebny klucz API.',
+  },
+  {
+    id: 'wlasny',
+    nazwa: 'Inny dostawca zgodny z OpenAI',
+    adres: '',
+    wymagaKlucza: false,
+    lokalny: false,
+    model: '',
+    uwagi: 'Adres kończący się na /v1 i nazwa modelu u tego dostawcy. Przy serwerze zewnętrznym pismo po anonimizacji trafia na ten serwer.',
   },
 ];
 
-function czyLokalnyAwaryjnie(adres) {
+function czyLokalnyAwaryjnie(a) {
   try {
-    const h = new URL(adres).hostname.replace(/^\[|\]$/g, '');
+    const h = new URL(a).hostname.replace(/^\[|\]$/g, '');
     return h === 'localhost' || h === '::1' || /^127\./.test(h) || h.endsWith('.localhost');
   } catch {
     return false;
@@ -234,7 +288,6 @@ function czyLokalnyAwaryjnie(adres) {
 let dostawcyModulu = null;
 let czyLokalnyModulu = null;
 
-/** Ładuje listę dostawców z modułu klienta modelu (wywoływane przy starcie, w dostepnosc()). */
 async function wczytajDostawcow() {
   const km = await zaladuj('klientModelu');
   if (Array.isArray(km?.DOSTAWCY) && km.DOSTAWCY.length) dostawcyModulu = km.DOSTAWCY;
@@ -243,88 +296,152 @@ async function wczytajDostawcow() {
 
 export const dostawcy = () => dostawcyModulu ?? DOSTAWCY_AWARYJNI;
 
-export function czyLokalny(adres) {
+export function czyLokalny(a) {
   if (czyLokalnyModulu) {
-    try { return !!czyLokalnyModulu(adres); } catch { /* niżej wersja awaryjna */ }
+    try { return !!czyLokalnyModulu(a); } catch { /* niżej wersja awaryjna */ }
   }
-  return czyLokalnyAwaryjnie(adres);
+  return czyLokalnyAwaryjnie(a);
 }
 
-/** Dostawca z ustawień: { ...dostawca, adres, lokalny, wymagaKlucza } dla bieżącego adresu. */
+/** Dostawca z ustawień: { ...dostawca, adres, host, lokalny, wymagaKlucza } dla bieżącego adresu. */
 export function dostawcaZUstawien(u) {
   const lista = dostawcy();
   const d = lista.find((x) => x.id === u.dostawca) ?? lista.find((x) => x.adres && x.adres === u.adres) ?? lista.find((x) => x.id === 'wlasny') ?? lista.at(-1);
-  const adres = u.adres || d?.adres || '';
-  const lokalny = czyLokalny(adres);
+  const a = u.adres || d?.adres || '';
+  const lokalny = czyLokalny(a);
   let host = '';
-  try { host = new URL(adres).host; } catch { /* zły adres */ }
-  return { ...d, adres, host, lokalny, wymagaKlucza: lokalny ? false : (d?.wymagaKlucza ?? true) };
+  try { host = new URL(a).host; } catch { /* zły adres */ }
+  return { ...d, adres: a, host, lokalny, wymagaKlucza: lokalny ? false : !!d?.wymagaKlucza };
+}
+
+async function klientModelu(ustawienia) {
+  const km = await zaladuj('klientModelu');
+  if (!km?.utworzKlientaModelu) throw new Niedostepny(MODULY.klientModelu.niedostepny);
+  const d = dostawcaZUstawien(ustawienia);
+  const opcje = { fetch: globalThis.fetch.bind(globalThis) };
+  if (ustawienia.klucz) opcje.klucz = ustawienia.klucz;
+  if (d.adres) opcje.adres = d.adres;
+  const model = ustawienia.model || d.model; // puste w ustawieniach: model dostawcy z listy, a bez niego domyślny klienta
+  if (model) opcje.model = model;
+  return km.utworzKlientaModelu(opcje);
 }
 
 /**
- * Rozbiór pisma modelem. `ustawienia` z web/stan.js, `dokumenty` po anonimizacji.
- * Rzuca Niedostepny, gdy brakuje modułów.
+ * Teksty sprawy przygotowane dla modelu. Przy anonimizacji wszystkie teksty dostają jedną mapę znaczników
+ * (anonimizujWiele), więc ta sama osoba ma ten sam znacznik w piśmie i w dokumentach.
+ * @param {{ tekst: string, dokumenty: { id, rola, tytul, tekst }[], nazwy: string[], anonimizuj: boolean }} o
+ * @returns {Promise<{ tekst, dokumenty, mapa, anonimizowane }>}
  */
-export async function rozbierzModelem({ ustawienia, tekst, typ, dokumenty, postep }) {
-  const [km, rz] = await Promise.all([zaladuj('klientModelu'), zaladuj('rozbierz')]);
-  if (!km?.utworzKlientaModelu) throw new Niedostepny(MODULY.klientModelu.niedostepny);
-  if (!rz?.rozbierzPismo) throw new Niedostepny(MODULY.rozbierz.niedostepny);
-  const d = dostawcaZUstawien(ustawienia);
-  const opcje = { klucz: ustawienia.klucz ?? '', fetch: globalThis.fetch.bind(globalThis) };
-  if (d.adres) opcje.adres = d.adres;
-  const model = ustawienia.model || d.model;
-  if (model) opcje.model = model;
-  const klientModelu = km.utworzKlientaModelu(opcje);
-  return rz.rozbierzPismo({ tekst, typ, dokumenty, klientModelu, maxProb: Number(ustawienia.maxProb) || 3, postep });
+export async function przygotujTeksty({ tekst, dokumenty, nazwy = [], anonimizuj }) {
+  const surowe = { tekst, dokumenty: dokumenty.map((d) => ({ ...d })), mapa: [], anonimizowane: false };
+  if (!anonimizuj) return surowe;
+  const m = await zaladuj('anonimizacja');
+  if (!m?.anonimizuj) throw new Niedostepny(MODULY.anonimizacja.niedostepny);
+  const teksty = [tekst, ...dokumenty.map((d) => d.tekst ?? '')];
+  let wynik;
+  if (m.anonimizujWiele) wynik = m.anonimizujWiele(teksty, { nazwy });
+  else {
+    // starsza wersja modułu: osobno, ze wspólną listą nazw (znaczniki mogą się wtedy różnić między tekstami)
+    const mapa = [];
+    wynik = { teksty: teksty.map((t) => { const r = m.anonimizuj(t, { nazwy }); mapa.push(...(r.mapa ?? [])); return r.tekst; }), mapa };
+  }
+  const [pismo, ...reszta] = wynik.teksty;
+  return { tekst: pismo, dokumenty: dokumenty.map((d, i) => ({ ...d, tekst: reszta[i] })), mapa: wynik.mapa ?? [], anonimizowane: true };
 }
 
-/** Opis kroku postępu, cokolwiek moduł rozbioru przekaże (napis albo obiekt). */
+/**
+ * Cały obieg rozbioru: (anonimizacja) → model → przywrócenie danych → przypięcie cytatów do oryginalnych tekstów.
+ * Zwrócony rozbiór zawiera prawdziwe dane i pozycje fragmentów w tekstach oryginalnych; zostaje na urządzeniu.
+ */
+export async function rozbierzSprawe({ ustawienia, tekst, typ, dokumenty, nazwy, anonimizuj, postep }) {
+  const rz = await zaladuj('rozbierz');
+  if (!rz?.rozbierzPismo) throw new Niedostepny(MODULY.rozbierz.niedostepny);
+  const klient = await klientModelu(ustawienia);
+  const wyslane = await przygotujTeksty({ tekst, dokumenty, nazwy, anonimizuj });
+  const bib = dlaSilnika(await biblioteka().catch(() => null));
+  const wynik = await rz.rozbierzPismo({
+    tekst: wyslane.tekst,
+    typ,
+    dokumenty: wyslane.dokumenty,
+    klientModelu: klient,
+    maxProb: Number(ustawienia.maxProb) || 3,
+    postep,
+    ...(bib ? { biblioteka: bib } : {}),
+  });
+  let rozbior = wynik.rozbior;
+  const bledy = [...(wynik.bledy ?? [])];
+  const ostrzezenia = [...(wynik.ostrzezenia ?? [])];
+  let bledyPoPrzywroceniu = 0;
+  if (rozbior && wyslane.anonimizowane) {
+    rozbior = przywroc(rozbior, wyslane.mapa);
+    const cytaty = await zaladuj('cytaty');
+    if (cytaty?.przypnijCytaty && rozbior?.pismo?.id) {
+      // po przywróceniu danych pozycje trzeba policzyć od nowa, w tekstach oryginalnych
+      const teksty = { [rozbior.pismo.id]: tekst };
+      for (const d of dokumenty) if (typeof d.tekst === 'string' && d.tekst.trim()) teksty[d.id] = d.tekst;
+      const po = cytaty.przypnijCytaty(rozbior, teksty);
+      const znane = new Set(bledy.map((b) => `${b.wezel}|${b.kod}`));
+      for (const b of po.bledy ?? []) {
+        if (znane.has(`${b.wezel}|${b.kod}`)) continue;
+        bledy.push({ ...b, opis: `Po przywróceniu danych: ${b.opis}` });
+        bledyPoPrzywroceniu += 1;
+      }
+    } else {
+      ostrzezenia.push(MODULY.cytaty.niedostepny);
+    }
+  }
+  return {
+    rozbior,
+    poprawny: !!wynik.poprawny && bledyPoPrzywroceniu === 0,
+    bledy: wyslane.anonimizowane ? przywroc(bledy, wyslane.mapa) : bledy,
+    ostrzezenia: wyslane.anonimizowane ? przywroc(ostrzezenia, wyslane.mapa) : ostrzezenia,
+    proby: wynik.proby,
+    anonimizowane: wyslane.anonimizowane,
+  };
+}
+
+/** Opis kroku postępu: moduł rozbioru przekazuje napis; obiekt też jest przyjmowany. */
 export function opisPostepu(p) {
   if (p === null || p === undefined) return { tekst: '' };
-  if (typeof p === 'string') return { tekst: p };
+  if (typeof p === 'string') {
+    const m = /pr[óo]ba (\d+) z (\d+)/i.exec(p);
+    return { tekst: p, proba: m ? Number(m[1]) : null, z: m ? Number(m[2]) : null };
+  }
   const tekst = p.opis ?? p.komunikat ?? p.etap ?? p.tekst ?? JSON.stringify(p);
-  const proba = p.proba ?? p.nrProby ?? null;
-  const z = p.maxProb ?? p.z ?? p.proby ?? null;
-  return { tekst: String(tekst), proba, z: typeof z === 'number' ? z : null };
+  const z = p.maxProb ?? p.z ?? null;
+  return { tekst: String(tekst), proba: p.proba ?? null, z: typeof z === 'number' ? z : null };
 }
 
 export const liczbaProb = (proby) => (Array.isArray(proby) ? proby.length : typeof proby === 'number' ? proby : null);
 
-// ---------------------------------------------------------------- anonimizacja
+/**
+ * Test „solver kontra sam model”: ten sam model szuka usterek w tych samych tekstach bez solvera,
+ * a zestawienie kładzie obie listy obok siebie. Zwraca { wiersze, usterkiModelu, anonimizowane }.
+ */
+export async function porownajZSamymModelem({ ustawienia, tekst, dokumenty, nazwy, anonimizuj, usterkiSolvera, rozbior }) {
+  const sm = await zaladuj('samModel');
+  if (!sm?.ocenSamymModelem || !sm?.zestawienie) throw new Niedostepny(MODULY.samModel.niedostepny);
+  const klient = await klientModelu(ustawienia);
+  const wyslane = await przygotujTeksty({ tekst, dokumenty, nazwy, anonimizuj });
+  let usterkiModelu = await sm.ocenSamymModelem({ tekst: wyslane.tekst, dokumenty: wyslane.dokumenty, klientModelu: klient });
+  if (wyslane.anonimizowane) usterkiModelu = przywroc(usterkiModelu, wyslane.mapa);
+  const z = sm.zestawienie(usterkiSolvera, usterkiModelu, { rozbior });
+  return { wiersze: z.wiersze, usterkiModelu, anonimizowane: wyslane.anonimizowane };
+}
 
-const GRANICA = '\n\n=====SOLVERITO-GRANICA-DOKUMENTU=====\n\n';
+// ---------------------------------------------------------------- anonimizacja
 
 export const anonimizacja = () => zaladuj('anonimizacja');
 
-/**
- * Anonimizacja kilku tekstów naraz, żeby ta sama osoba miała ten sam znacznik w piśmie i w dokumentach.
- * Zwraca { teksty, mapa }. Gdy modułu nie ma, zwraca null.
- */
-export async function anonimizujTeksty(teksty, nazwy) {
-  const m = await anonimizacja();
-  if (!m?.anonimizuj) return null;
-  const razem = m.anonimizuj(teksty.join(GRANICA), { nazwy });
-  const czesci = razem.tekst.split(GRANICA);
-  if (czesci.length === teksty.length) return { teksty: czesci, mapa: razem.mapa ?? [] };
-  // granica uległa zmianie: anonimizujemy osobno i łączymy mapy (znaczniki mogą się wtedy powtarzać)
-  const mapa = [];
-  const wynik = teksty.map((t) => {
-    const r = m.anonimizuj(t, { nazwy });
-    mapa.push(...(r.mapa ?? []));
-    return r.tekst;
-  });
-  return { teksty: wynik, mapa };
-}
-
-/** Przywrócenie prawdziwych wartości w tekście z modelu (do pokazania prawnikowi i do raportu). */
+/** Przywrócenie prawdziwych wartości (napis albo zagnieżdżony obiekt); bez modułu prosta zamiana znaczników. */
 let przywracanie = null;
-anonimizacja().then((m) => { przywracanie = m?.przywroc ?? null; });
 
 export function przywroc(wartosc, mapa) {
-  if (!mapa?.length || typeof wartosc !== 'string') return wartosc;
+  if (!mapa?.length) return wartosc;
   if (przywracanie) {
     try { return przywracanie(wartosc, mapa); } catch { /* niżej prosta zamiana */ }
   }
+  if (typeof wartosc !== 'string') return wartosc;
   let w = wartosc;
   for (const { znacznik, wartosc: v } of mapa) if (znacznik) w = w.split(znacznik).join(v);
   return w;
@@ -343,13 +460,17 @@ export async function tekstZPliku(plik) {
 
 // ---------------------------------------------------------------- kontrole formalne
 
-/** { pola: POLA_METRYKI | null, sprawdzFormalne | null }. */
+/** { pola: POLA_METRYKI | null, typyFormalne: string[], sprawdzFormalne | null }. */
 export async function formalne() {
   const [p, s] = await Promise.all([zaladuj('pola'), zaladuj('formalne')]);
-  return { pola: Array.isArray(p?.POLA_METRYKI) ? p.POLA_METRYKI : null, sprawdzFormalne: s?.sprawdzFormalne ?? null };
+  return {
+    pola: Array.isArray(p?.POLA_METRYKI) ? p.POLA_METRYKI : null,
+    typyFormalne: Array.isArray(p?.TYPY_PISM) ? p.TYPY_PISM : ['pozew', 'apelacja', 'zazalenie', 'pismo_procesowe'],
+    sprawdzFormalne: s?.sprawdzFormalne ?? null,
+  };
 }
 
-/** Pola metryki właściwe dla typu pisma (pole bez listy `dotyczy` dotyczy wszystkich typów). */
+/** Pola metryki właściwe dla typu formalnego (pole bez listy `dotyczy` dotyczy wszystkich typów). */
 export function polaDlaTypu(pola, typ) {
   return (pola ?? []).filter((p) => !p.dotyczy?.length || !typ || p.dotyczy.includes(typ));
 }
@@ -384,39 +505,10 @@ export async function wczytajPrzyklad(plik) {
   return odp.json();
 }
 
-export const TYPY_PISM = [
-  ['pozew', 'Pozew'],
-  ['odpowiedz_na_pozew', 'Odpowiedź na pozew'],
-  ['pismo_przygotowawcze', 'Pismo przygotowawcze'],
-  ['apelacja', 'Apelacja'],
-  ['zazalenie', 'Zażalenie'],
-  ['sprzeciw_od_nakazu', 'Sprzeciw od nakazu zapłaty'],
-  ['sprzeciw_od_wyroku_zaocznego', 'Sprzeciw od wyroku zaocznego'],
-  ['skarga_kasacyjna', 'Skarga kasacyjna'],
-  ['wniosek', 'Wniosek'],
-  ['wniosek_o_zabezpieczenie', 'Wniosek o zabezpieczenie'],
-  ['odwolanie', 'Odwołanie od decyzji'],
-  ['skarga_do_wsa', 'Skarga do sądu administracyjnego'],
-  ['inne', 'Inne pismo'],
-];
-
-export function nazwaTypu(typ) {
-  const znany = TYPY_PISM.find(([id]) => id === typ);
-  if (znany) return znany[1];
-  const t = String(typ ?? '').replace(/_/g, ' ').trim();
-  return t ? t[0].toUpperCase() + t.slice(1) : '';
-}
-
-/** Typy pism: lista podstawowa uzupełniona o typy z przykładów i z formularza metryki. */
+/** Typy pism do pola wyboru: jedna lista z web/typy.js, uzupełniona o typy przykładów, których tam jeszcze nie ma. */
 export async function typyPism() {
-  const ids = new Set(TYPY_PISM.map(([id]) => id));
-  const dodatkowe = [];
-  const dodaj = (t) => { if (t && !ids.has(t)) { ids.add(t); dodatkowe.push([t, nazwaTypu(t)]); } };
-  for (const p of await listaPrzykladow()) dodaj(p.typ);
-  const { pola } = await formalne();
-  for (const p of pola ?? []) for (const t of p.dotyczy ?? []) dodaj(t);
-  const inne = TYPY_PISM.at(-1);
-  return [...TYPY_PISM.slice(0, -1), ...dodatkowe, inne];
+  const przyklady = await listaPrzykladow();
+  return listaTypow(przyklady.map((p) => ({ id: p.typ, procedura: p.procedura })));
 }
 
 // ---------------------------------------------------------------- słowniki etykiet
@@ -433,6 +525,26 @@ export const ETYKIETY_RODZAJOW_MN = {
 export const ETYKIETY_TYPOW_ATAKU = { zaprzeczenie: 'zaprzeczenie', zarzut: 'zarzut', uchybienie: 'zarzut uchybienia', wykladnia: 'spór o wykładnię' };
 export const ETYKIETY_TYPOW_OPARCIA = { dowod: 'dowód', przyznanie: 'przyznanie', brak_zaprzeczenia: 'brak zaprzeczenia', domniemanie: 'domniemanie', fakt_powszechnie_znany: 'fakt powszechnie znany' };
 export const ETYKIETY_STATUSU_REGULY = { z_pisma: 'z pisma', niezweryfikowana: 'niezweryfikowana', zweryfikowana: 'zweryfikowana' };
+export const ETYKIETY_WNIOSKOW = {
+  zmiana: 'zmiana orzeczenia',
+  uchylenie_i_przekazanie: 'uchylenie i przekazanie do ponownego rozpoznania',
+  uchylenie_i_odrzucenie_lub_umorzenie: 'uchylenie i odrzucenie pozwu albo umorzenie postępowania',
+};
+export const ETYKIETY_PODSTAW_UCHYLENIA = {
+  niewaznosc_postepowania: 'nieważność postępowania',
+  nierozpoznanie_istoty_sprawy: 'nierozpoznanie istoty sprawy',
+  postepowanie_dowodowe_w_calosci: 'konieczność przeprowadzenia postępowania dowodowego w całości',
+  odrzucenie_pozwu: 'podstawa do odrzucenia pozwu',
+  umorzenie_postepowania: 'podstawa do umorzenia postępowania',
+};
+export const ETYKIETY_SKUTKOW = {
+  upada: 'żądanie upada',
+  upada_w_czesci: 'żądanie upada w części',
+  zalezy_od_oceny: 'zależy od oceny',
+  nie_upada: 'żądanie nie upada',
+};
+export const ETYKIETY_SKUTKOW_ZARZUTU = { oddalenie: 'oddalenie', czesciowe_oddalenie: 'częściowe oddalenie', zalezy_od_oceny: 'zależy od oceny' };
+export const ETYKIETY_CIEZARU = { dochodzacy: 'dowodzi dochodzący', zobowiazany: 'dowodzi zobowiązany' };
 export const ETYKIETY_WAG = { usterka: 'Usterki', ostrzezenie: 'Ostrzeżenia', uwaga: 'Uwagi' };
 export const ETYKIETY_WAGI = { usterka: 'usterka', ostrzezenie: 'ostrzeżenie', uwaga: 'uwaga' };
 export const ETYKIETY_STANU = {

@@ -1,7 +1,11 @@
 // Krok „Raport”: wynik do pliku Markdown i do wydruku.
 import { $, el, przycisk, pobierzPlik } from '../dom.js';
 import { A } from '../kontekst.js';
-import { ETYKIETY_WAG, ETYKIETY_WAGI, ETYKIETY_STANU, ETYKIETY_STATUSU_REGULY, ETYKIETY_RODZAJOW, nazwaTypu, dokumentWezla } from '../moduly.js';
+import {
+  ETYKIETY_WAGI, ETYKIETY_STANU, ETYKIETY_STATUSU_REGULY, ETYKIETY_RODZAJOW, ETYKIETY_SKUTKOW, nazwaTypu, dokumentWezla, zatwierdzonePodstawy,
+} from '../moduly.js';
+import { listaZrodel, zrodloTekstem } from '../zrodla.js';
+import { opisWyliczen } from './formalne.js';
 import { dlaCzlowieka } from '../fragmenty.js';
 import { nieaktualny } from './wynik.js';
 
@@ -40,7 +44,7 @@ export function zbierzRaport(s) {
     if (!w) p(wyn, 'Wynik nie był liczony.');
     else {
       if (nieaktualny()) p(wyn, 'Uwaga: rozbiór zmienił się po ostatnim przeliczeniu; wynik może być nieaktualny.');
-      if (w.kiedy) p(wyn, `Przeliczono: ${new Date(w.kiedy).toLocaleString('pl-PL')}.`);
+      if (w.kiedy) p(wyn, `Przeliczono: ${new Date(w.kiedy).toLocaleString('pl-PL')}.${w.poprawny ? ` Sprawdzone poziomy: ${(w.poziomy ?? [1]).join(', ')}.` : ''}`);
       if (!w.poprawny) {
         p(wyn, 'Rozbiór zawiera błędy, solver nie został uruchomiony:');
         for (const b of w.bledy) li(wyn, `${b.wezel ? `${b.wezel}: ` : ''}${b.opis}`);
@@ -55,7 +59,9 @@ export function zbierzRaport(s) {
         const wagi = [...new Set(['usterka', 'ostrzezenie', 'uwaga', ...w.usterki.map((u) => u.waga)])];
         for (const waga of wagi) {
           for (const u of w.usterki.filter((x) => x.waga === waga)) {
-            li(ust, `[${ETYKIETY_WAGI[waga] ?? waga}, poziom ${u.poziom ?? 1}] ${t(u.opis)} (${u.kod}${u.zrodlo ? `; źródło: ${typeof u.zrodlo === 'string' ? u.zrodlo : JSON.stringify(u.zrodlo)}` : ''})`,
+            const zr = listaZrodel(u.zrodlo).map((z) => zrodloTekstem(z)).join('; ');
+            const niezatw = u.oparte_na_niezweryfikowanej ? ' [oparte na niezatwierdzonej regule]' : '';
+            li(ust, `[${ETYKIETY_WAGI[waga] ?? waga}, poziom ${u.poziom ?? 1}]${niezatw} ${t(u.opis)} (${u.kod}${zr ? `; źródło: ${zr}` : ''})`,
               u.poprawka ? `Propozycja poprawki: ${t(String(u.poprawka))}` : null);
           }
         }
@@ -66,7 +72,10 @@ export function zbierzRaport(s) {
 
         if (w.scenariusze?.length) {
           const sc = sekcja('Scenariusze');
-          for (const x of w.scenariusze) li(sc, `${x.nazwa ?? 'Scenariusz'}: ${t(x.opis ?? '')} (${x.uprzedzony ? 'pismo uprzedza' : 'pismo nie uprzedza'})`);
+          for (const x of w.scenariusze) {
+            const zr = listaZrodel(x.zrodlo).map((z) => zrodloTekstem(z)).join('; ');
+            li(sc, `${x.nazwa ?? 'Scenariusz'} [${ETYKIETY_SKUTKOW[x.skutek] ?? x.skutek ?? 'skutek nieokreślony'}; ${x.uprzedzony ? 'pismo uprzedza' : 'pismo nie uprzedza'}${x.oparte_na_niezweryfikowanej ? '; oparte na niezatwierdzonej regule' : ''}]: ${t(x.opis ?? '')}${zr ? ` Źródło: ${zr}.` : ''}`);
+          }
         }
       }
     }
@@ -77,6 +86,23 @@ export function zbierzRaport(s) {
     for (const x of niezw) {
       const zr = x.zrodlo ? ` (${[x.zrodlo.jednostka, x.zrodlo.akt].filter(Boolean).join(' ')})` : '';
       li(reg, `${t(x.tresc)}${zr}: ${ETYKIETY_STATUSU_REGULY[x.status ?? 'z_pisma']}`);
+    }
+
+    // biblioteka: z których podstaw korzysta rozbiór i które prawnik zatwierdził na tym urządzeniu
+    const uzyte = [...new Set(r.wezly.filter((x) => x.rodzaj === 'regula' && x.wzorzec).map((x) => x.wzorzec))];
+    const lokalne = zatwierdzonePodstawy();
+    if (uzyte.length || Object.keys(lokalne).length) {
+      const bib = sekcja('Biblioteka podstaw prawnych');
+      for (const id of uzyte) {
+        const pod = A.biblioteka?.podstawy?.[id];
+        const stan = !pod ? 'nie ma jej w bibliotece'
+          : lokalne[id] ? `zatwierdzona przez prawnika na tym urządzeniu ${new Date(lokalne[id].kiedy).toLocaleString('pl-PL')}`
+            : pod.status === 'zweryfikowana' ? 'zatwierdzona w bibliotece' : 'NIEZATWIERDZONA: wyniki poziomu 2 i 3 oparte na niej są niezweryfikowane';
+        li(bib, `${pod?.nazwa ?? id}: ${stan}`);
+      }
+      const inne = Object.keys(lokalne).filter((id) => !uzyte.includes(id));
+      for (const id of inne) li(bib, `${A.biblioteka?.podstawy?.[id]?.nazwa ?? id}: zatwierdzona przez prawnika na tym urządzeniu ${new Date(lokalne[id].kiedy).toLocaleString('pl-PL')} (to pismo z niej nie korzysta)`);
+      if (!uzyte.length) p(bib, 'Żadna reguła pisma nie wskazuje podstawy z biblioteki, więc poziomy 2 i 3 nie miały czego porównać.');
     }
 
     const niezatw = r.wezly.filter((x) => !s.zatwierdzone[x.id]);
@@ -97,12 +123,17 @@ export function zbierzRaport(s) {
   if (fw) {
     const x = sekcja('Kontrola formalna');
     if (!fw.usterki.length) p(x, 'Nie znaleziono usterek formalnych.');
-    for (const u of fw.usterki) li(x, `[${ETYKIETY_WAGI[u.waga] ?? u.waga}] ${u.opis}${u.zrodlo ? ` (${typeof u.zrodlo === 'string' ? u.zrodlo : JSON.stringify(u.zrodlo)})` : ''}`);
-    const wyl = fw.wyliczenia;
-    if (wyl && typeof wyl === 'object') {
-      const wpisy = Array.isArray(wyl) ? wyl.map((v, i) => [v?.etykieta ?? v?.nazwa ?? `Pozycja ${i + 1}`, v]) : Object.entries(wyl);
-      for (const [k, v] of wpisy) li(x, `${k}: ${typeof v === 'object' && v !== null ? v.wartosc ?? v.wynik ?? JSON.stringify(v) : v}`);
+    for (const u of fw.usterki) {
+      const zr = listaZrodel(u.zrodlo).map((z) => zrodloTekstem(z)).join('; ');
+      li(x, `[${ETYKIETY_WAGI[u.waga] ?? u.waga}] ${u.opis}${zr ? ` (${zr})` : ''}`);
     }
+    for (const [etykieta, wartosc] of opisWyliczen(fw.wyliczenia)) li(x, `${etykieta}: ${wartosc}`);
+  }
+  const por = s.porownanie;
+  if (por?.wiersze) {
+    const x = sekcja('Solver kontra sam model');
+    const ile = (z, o) => por.wiersze.filter((v) => v.zrodlo === z && (o === undefined || v.potwierdzona === o)).length;
+    p(x, `Porównanie z ${new Date(por.kiedy).toLocaleString('pl-PL')}. Tylko solver: ${ile('solver')} (potwierdzone przez prawnika: ${ile('solver', 'tak')}). Tylko model: ${ile('model')} (potwierdzone: ${ile('model', 'tak')}). Oba: ${ile('oba')} (potwierdzone: ${ile('oba', 'tak')}).`);
   }
   return sekcje;
 }

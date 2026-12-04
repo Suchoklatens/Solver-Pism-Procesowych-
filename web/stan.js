@@ -40,6 +40,7 @@ export function nowePismo({ strona = 'moja', typ = '', tekst = '' } = {}) {
     metryka: {},
     przepisy: { naDzien: '', naDzienZdarzenia: '', tekst: null, wynik: null },
     formalne: { wynik: null },
+    porownanie: null, // test „solver kontra sam model”: { kiedy, wiersze: [{ zrodlo, opis, waga, cytat, dopasowanie, potwierdzona }] }
   };
 }
 
@@ -82,7 +83,7 @@ export function dokumentyPowiazane(dane) {
 const POLA_PISMA = {
   tekst: 'tekst', typ: 'typ', data: 'data', rozbior: 'rozbior', zatwierdzone: 'zatwierdzenia', zrodloRozbioru: 'zrodloRozbioru',
   odniesienie: 'odniesienie', raportModelu: 'raportModelu', wynik: 'wynik', odciskWyniku: 'odciskWyniku', metryka: 'metryka',
-  przepisy: 'przepisy', formalne: 'formalne',
+  przepisy: 'przepisy', formalne: 'formalne', porownanie: 'porownanie',
 };
 
 /**

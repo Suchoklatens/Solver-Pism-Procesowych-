@@ -2,8 +2,9 @@
 import { $, el, przycisk, pole, wybor, komunikat, rosnace, odmiana, skroc } from '../dom.js';
 import { A } from '../kontekst.js';
 import {
-  MODULY, ROLE, ETYKIETY_ROL, typyPism, tekstZPliku, anonimizacja, anonimizujTeksty, Niedostepny, dostawcaZUstawien,
+  MODULY, ROLE, ETYKIETY_ROL, typyPism, tekstZPliku, anonimizacja, przygotujTeksty, Niedostepny, dostawcaZUstawien,
 } from '../moduly.js';
+import { PROCEDURY, nazwaProcedury } from '../typy.js';
 
 let odlozonaAnonimizacja = null;
 
@@ -11,7 +12,16 @@ export async function render() {
   const s = A.sprawa;
   const typ = $('typ-pisma');
   typ.replaceChildren(new Option('— wybierz typ pisma —', ''));
-  for (const [id, nazwa] of await typyPism()) typ.append(new Option(nazwa, id));
+  const typy = await typyPism();
+  const procedury = [...PROCEDURY.map(([id]) => id), ...new Set(typy.map((t) => t.procedura).filter((p) => !PROCEDURY.some(([id]) => id === p)))];
+  for (const p of procedury) {
+    const tej = typy.filter((t) => t.procedura === p);
+    if (!tej.length) continue;
+    const grupa = document.createElement('optgroup');
+    grupa.label = nazwaProcedury(p);
+    for (const t of tej) grupa.append(new Option(t.nazwa, t.id));
+    typ.append(grupa);
+  }
   if (s.typ && ![...typ.options].some((o) => o.value === s.typ)) typ.append(new Option(s.typ, s.typ));
   typ.value = s.typ ?? '';
 
@@ -172,7 +182,7 @@ function renderDokumenty() {
 
 const RODZAJE_DANYCH = {
   pesel: 'PESEL', nip: 'NIP', regon: 'REGON', krs: 'KRS', email: 'adres e-mail', telefon: 'telefon', iban: 'numer rachunku',
-  rachunek: 'numer rachunku', adres: 'adres', kod_pocztowy: 'kod pocztowy', dowod: 'dowód osobisty', sygnatura: 'sygnatura',
+  rachunek: 'numer rachunku', ksiega_wieczysta: 'księga wieczysta', adres: 'adres', kod_pocztowy: 'kod pocztowy', dowod: 'dowód osobisty', sygnatura: 'sygnatura',
   data_urodzenia: 'data urodzenia', nazwisko: 'nazwisko', osoba: 'osoba', firma: 'firma',
 };
 
@@ -195,29 +205,26 @@ async function nazwy(m) {
 }
 
 /**
- * Teksty gotowe do wysłania do modelu. Rzuca błąd z wyjaśnieniem, gdy wysłanie nie jest dozwolone.
- * Zwraca { tekst, dokumenty: [{ id, rola, tytul, tekst }], mapa, anonimizowane }.
+ * Wejście do modelu dla pisma bieżącego: oryginalne teksty, potwierdzone nazwy i decyzja o anonimizacji.
+ * Rzuca błąd z wyjaśnieniem, gdy wysłanie nie jest dozwolone (model zewnętrzny bez modułu anonimizacji i bez zgody).
+ * Zwraca { tekst, dokumenty: [{ id, rola, tytul, tekst }], nazwy, anonimizuj }.
  */
-export async function przygotujDoModelu() {
+export async function wejscieModelu() {
   const s = A.sprawa;
-  const powiazane = s.powiazane; // dokumenty stanu faktycznego i pozostałe pisma sprawy
-  const surowe = () => ({ tekst: s.tekst, dokumenty: powiazane, mapa: [], anonimizowane: false });
   const lokalny = dostawcaZUstawien(A.ustawienia).lokalny;
-  if (!anonimizowac()) return surowe();
   const m = await anonimizacja();
-  if (!m?.anonimizuj) {
-    if (lokalny) return surowe(); // tekst i tak nie opuszcza urządzenia
-    throw new Error('Brak modułu anonimizacji, a model jest zewnętrzny. Wybierz model lokalny albo zaznacz w kroku „Pismo”, że świadomie wysyłasz tekst bez anonimizacji.');
+  let anonimizuj = anonimizowac();
+  if (anonimizuj && !m?.anonimizuj) {
+    if (!lokalny) throw new Error('Brak modułu anonimizacji, a model jest zewnętrzny. Wybierz model lokalny albo zaznacz w kroku „Pismo”, że świadomie wysyłasz tekst bez anonimizacji.');
+    anonimizuj = false; // tekst i tak nie opuszcza urządzenia
   }
-  const { wybrane } = await nazwy(m);
-  const wynik = await anonimizujTeksty(teksty(), wybrane);
-  const [tekst, ...reszta] = wynik.teksty;
-  return {
-    tekst,
-    dokumenty: powiazane.map((d, i) => ({ id: d.id, rola: d.rola, tytul: d.tytul, tekst: reszta[i] })),
-    mapa: wynik.mapa,
-    anonimizowane: true,
-  };
+  const { wybrane } = anonimizuj ? await nazwy(m) : { wybrane: [] };
+  return { tekst: s.tekst, dokumenty: s.powiazane, nazwy: wybrane, anonimizuj };
+}
+
+/** Teksty dokładnie w tej postaci, w jakiej trafią do modelu (podgląd przed wysłaniem). */
+export async function przygotujDoModelu() {
+  return przygotujTeksty(await wejscieModelu());
 }
 
 async function renderAnonimizacja() {
@@ -332,6 +339,13 @@ async function renderAnonimizacja() {
   const rzad = el('div', 'rzad dolem');
   rzad.append(pole('Dodaj nazwę do ukrycia', dodaj), przycisk('Dodaj', dodajNazwe, 'przycisk drugorzedny'));
   panel.append(rzad);
+
+  const granice = el('details', 'granice-anonimizacji');
+  granice.append(
+    el('summary', null, 'Czego anonimizacja nie łapie'),
+    el('p', 'opis', 'To pomoc przed wysłaniem tekstu, nie gwarancja. Nie łapie osób i firm, których nie zaznaczysz na liście, odmiany z obocznością (Paweł, Pawła), dat urodzenia, numerów rejestracyjnych, faktur i działek, adresów bez „ul.” ani opisu, który identyfikuje osobę bez nazwiska. Nazwy sądów zostają celowo. Zawsze przeczytaj podgląd poniżej.'),
+  );
+  panel.append(granice);
 
   // podgląd
   const podglad = el('details', 'podglad-anonimizacji');

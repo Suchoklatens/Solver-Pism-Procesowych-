@@ -2,8 +2,8 @@
 import { $, el, przycisk, pole, wybor, skroc, lista, rosnace, odmiana, komunikat } from '../dom.js';
 import { A } from '../kontekst.js';
 import {
-  RODZAJE, TYPY_ATAKU, TYPY_OPARCIA, AKTY, waliduj, ETYKIETY_RODZAJOW, ETYKIETY_RODZAJOW_MN, ETYKIETY_ROL,
-  ETYKIETY_TYPOW_ATAKU, ETYKIETY_TYPOW_OPARCIA, ETYKIETY_STATUSU_REGULY, ETYKIETY_STANU,
+  RODZAJE, TYPY_ATAKU, TYPY_OPARCIA, WNIOSKI, PODSTAWY_UCHYLENIA, AKTY, waliduj, ETYKIETY_RODZAJOW, ETYKIETY_RODZAJOW_MN, ETYKIETY_ROL,
+  ETYKIETY_TYPOW_ATAKU, ETYKIETY_TYPOW_OPARCIA, ETYKIETY_STATUSU_REGULY, ETYKIETY_STANU, ETYKIETY_WNIOSKOW, ETYKIETY_PODSTAW_UCHYLENIA,
 } from '../moduly.js';
 import { cytatZOtoczeniem, dokumentDla, dlaCzlowieka, stanWezla } from '../fragmenty.js';
 
@@ -29,21 +29,61 @@ function opcjeWezlow(r, filtrWezla) {
   });
 }
 
-// Pola właściwe dla rodzaju węzła. `cele(r, w)` filtruje węzły, które można wskazać.
+// ---------------------------------------------------------------- listy wyboru spoza węzłów
+
+const osobyRozbioru = (r) => (r.osoby ?? []).map((o) => [o.id, `${o.nazwa}${o.rola ? ` (${o.rola})` : ''}`]);
+const podstawyBiblioteki = () => Object.values(A.biblioteka?.podstawy ?? {});
+const WNIOSKI_OPCJE = WNIOSKI.map((x) => [x, ETYKIETY_WNIOSKOW[x] ?? x]);
+
+/** Przesłanki wzorców tych reguł, do których należy przesłanka `w`. */
+function przeslankiWzorcow(r, w) {
+  const opcje = [];
+  for (const reg of r.wezly.filter((x) => x.rodzaj === 'regula' && x.wzorzec && lista(x.przeslanki).includes(w.id))) {
+    const p = A.biblioteka?.podstawy?.[reg.wzorzec];
+    for (const x of p?.przeslanki ?? []) if (!opcje.some(([id]) => id === x.id)) opcje.push([x.id, `${skroc(x.tresc, 90)}${x.obowiazkowa === false ? ' (nieobowiązkowa)' : ''}`]);
+  }
+  return opcje;
+}
+
+/** Zarzuty z podstaw, na które powołują się reguły rozbioru (gdy żadna nie ma wzorca: ze wszystkich podstaw). */
+function zarzutyBiblioteki(r) {
+  const uzyte = new Set(r.wezly.filter((x) => x.rodzaj === 'regula' && x.wzorzec).map((x) => x.wzorzec));
+  const podstawy = podstawyBiblioteki().filter((p) => !uzyte.size || uzyte.has(p.id));
+  const opcje = [];
+  for (const p of podstawy) for (const z of p.zarzuty ?? []) if (!opcje.some(([id]) => id === z.id)) opcje.push([z.id, z.nazwa ?? z.id]);
+  return opcje;
+}
+
+// Pola właściwe dla rodzaju węzła. `cele(r, w)` filtruje węzły, które można wskazać; `opcje(r, w)` daje listę
+// spoza węzłów (osoby, biblioteka, wartości zamknięte). Pola z `dodatkowe` (poziomy 2 i 3, daty, osoby)
+// są na karcie węzła w rozwijanym bloku, żeby nie zasłaniały podstawowych.
 const innyDokument = (r, w) => (c) => dokumentDla(r, c) !== dokumentDla(r, w);
 const POLA = {
   zadanie: [
     { pole: 'przeciw', etykieta: 'Zwalcza tezę innego dokumentu', jeden: true, pusty: 'nie zwalcza cudzej tezy', cele: (r, w) => (c) => ['zadanie', 'rozstrzygniecie'].includes(c.rodzaj) && innyDokument(r, w)(c) },
     { pole: 'ewentualne_wobec', etykieta: 'Ewentualne wobec żądania', jeden: true, pusty: 'żądanie główne', cele: (r, w) => (c) => c.rodzaj === 'zadanie' && c.id !== w.id },
     { pole: 'kwota', etykieta: 'Kwota', kwota: true },
+    { pole: 'wniosek', etykieta: 'Rodzaj wniosku środka zaskarżenia', enum: [['', 'nie dotyczy'], ...WNIOSKI_OPCJE], dodatkowe: true },
+    { pole: 'od_kogo', etykieta: 'Od kogo żądanie jest dochodzone', wiele: true, opcje: osobyRozbioru, pusto: 'Najpierw dodaj osoby w bloku „Dane pisma i osoby”.', dodatkowe: true },
+    { pole: 'data_wymagalnosci', etykieta: 'Data wymagalności wskazana w piśmie', data: true, dodatkowe: true },
+    { pole: 'odsetki_od', etykieta: 'Odsetki od dnia', data: true, dodatkowe: true },
   ],
   regula: [
     { pole: 'skutek', etykieta: 'Skutek: do czego reguła prowadzi', jeden: true, wymagane: true, cele: (r, w) => (c) => ['zadanie', 'rozstrzygniecie', 'przeslanka', 'atak'].includes(c.rodzaj) && c.id !== w.id },
     { pole: 'przeslanki', etykieta: 'Przesłanki reguły', wiele: true, cele: () => (c) => c.rodzaj === 'przeslanka' },
+    { pole: 'wzorzec', etykieta: 'Podstawa prawna z biblioteki (wzorzec)', enum: () => [['', 'bez wzorca'], ...podstawyBiblioteki().map((p) => [p.id, `${p.nazwa}${p.status === 'zweryfikowana' ? '' : ' (niezatwierdzona)'}`])], zachowajNieznane: true, dodatkowe: true },
+    { pole: 'zobowiazany', etykieta: 'Kogo reguła czyni zobowiązanym', wiele: true, opcje: osobyRozbioru, pusto: 'Najpierw dodaj osoby w bloku „Dane pisma i osoby”.', dodatkowe: true },
+  ],
+  przeslanka: [
+    { pole: 'odpowiada', etykieta: 'Odpowiada przesłankom wzorca', wiele: true, opcje: przeslankiWzorcow, pusto: 'Reguła tej przesłanki nie ma wzorca z biblioteki.', dodatkowe: true },
   ],
   twierdzenie: [
     { pole: 'spelnia', etykieta: 'Spełnia przesłanki albo uzasadnia ataki', wiele: true, cele: () => (c) => ['przeslanka', 'atak'].includes(c.rodzaj) },
     { pole: 'wyklucza', etykieta: 'Wyklucza się z twierdzeniami', wiele: true, cele: (r, w) => (c) => c.rodzaj === 'twierdzenie' && c.id !== w.id },
+    { pole: 'uprzedza', etykieta: 'Uprzedza zarzuty przeciwnika (z biblioteki)', wiele: true, opcje: zarzutyBiblioteki, pusto: 'Biblioteka nie ma zarzutów dla podstaw tego pisma.', dodatkowe: true },
+    { pole: 'zobowiazany', etykieta: 'Kogo twierdzenie wskazuje jako zobowiązanego', wiele: true, opcje: osobyRozbioru, pusto: 'Najpierw dodaj osoby w bloku „Dane pisma i osoby”.', dodatkowe: true },
+    { pole: 'data_wymagalnosci', etykieta: 'Data wymagalności wynikająca z twierdzenia', data: true, dodatkowe: true },
+    { pole: 'data_oddania', etykieta: 'Data oddania dzieła albo obiektu', data: true, dodatkowe: true },
   ],
   oparcie: [
     { pole: 'typ', etykieta: 'Typ oparcia', enum: TYPY_OPARCIA.map((t) => [t, ETYKIETY_TYPOW_OPARCIA[t] ?? t]), wymagane: true },
@@ -54,6 +94,8 @@ const POLA = {
     { pole: 'cel', etykieta: 'Cel ataku: co podważa', jeden: true, wymagane: true, cele: (r, w) => (c) => c.id !== w.id },
     { pole: 'prawo', etykieta: 'Prawo', enum: [['', 'nie wskazano'], ['procesowe', 'procesowe'], ['materialne', 'materialne']] },
     { pole: 'wplyw_na_wynik', etykieta: 'Czy pismo wskazuje wpływ uchybienia na wynik', tak_nie: true },
+    { pole: 'uzasadnia', etykieta: 'Uzasadnia wniosek o', wiele: true, opcje: () => WNIOSKI_OPCJE, dodatkowe: true },
+    { pole: 'podstawa_uchylenia', etykieta: 'Podstawa uchylenia (art. 386 § 2–4 KPC)', enum: [['', 'nie wskazano'], ...PODSTAWY_UCHYLENIA.map((x) => [x, ETYKIETY_PODSTAW_UCHYLENIA[x] ?? x])], dodatkowe: true },
   ],
   ocena: [
     { pole: 'dotyczy', etykieta: 'Czego dotyczy ocena sądu', jeden: true, wymagane: true, cele: (r, w) => (c) => c.id !== w.id },
@@ -83,7 +125,7 @@ export function render(opcje = {}) {
   const bledyWezlow = new Map();
   for (const b of bledy) if (b.wezel) bledyWezlow.set(b.wezel, [...(bledyWezlow.get(b.wezel) ?? []), b]);
 
-  k.append(pasek(r));
+  k.append(pasek(r), danePisma(r));
 
   if (bledy.length) {
     const box = el('div', 'karta karta-bledow');
@@ -214,9 +256,24 @@ function karta(r, w, bledy) {
     k.append(el('p', 'cichy maly', reguly.length ? `Przesłanka reguły: ${reguly.map(tytulWezla).join('; ')}` : 'Ta przesłanka nie należy jeszcze do żadnej reguły; wskaż ją w regule.'));
   }
 
-  for (const def of POLA[w.rodzaj] ?? []) k.append(edytorPola(r, w, def));
+  const pola = POLA[w.rodzaj] ?? [];
+  for (const def of pola.filter((d) => !d.dodatkowe)) k.append(edytorPola(r, w, def));
   if (w.rodzaj === 'regula') k.append(statusReguly(w), zrodloReguly(w));
   if (w.rodzaj === 'zadanie') k.append(skladniki(w));
+  const dodatkowe = pola.filter((d) => d.dodatkowe);
+  if (dodatkowe.length) {
+    const wypelnione = dodatkowe.filter((d) => w[d.pole] !== undefined).length;
+    const blok = el('details', 'pola-dodatkowe');
+    const idBloku = `f-${w.id}-dodatkowe`;
+    blok.id = idBloku;
+    blok.open = otwarteListy.has(idBloku);
+    blok.addEventListener('toggle', () => { if (blok.open) otwarteListy.add(idBloku); else otwarteListy.delete(idBloku); });
+    const sum = el('summary');
+    sum.append(el('span', 'etykieta-pola', 'Osoby, daty, biblioteka'), el('span', 'wybrane', wypelnione ? `wypełnione: ${wypelnione} z ${dodatkowe.length}` : 'puste'));
+    blok.append(sum);
+    for (const def of dodatkowe) blok.append(edytorPola(r, w, def));
+    k.append(blok);
+  }
 
   const dokumenty = dokumentyRozbioru(r);
   if (dokumenty.length > 1) {
@@ -253,7 +310,9 @@ function karta(r, w, bledy) {
 function edytorPola(r, w, def) {
   const id = `f-${w.id}-${def.pole}`;
   if (def.enum) {
-    const opcje = def.wymagane && !w[def.pole] ? [['', '— wybierz —'], ...def.enum] : def.enum;
+    const wartosci = typeof def.enum === 'function' ? def.enum(r, w) : def.enum;
+    const opcje = def.wymagane && !w[def.pole] ? [['', '— wybierz —'], ...wartosci] : [...wartosci];
+    if (w[def.pole] && !opcje.some(([v]) => v === w[def.pole])) opcje.push([w[def.pole], `${w[def.pole]} (spoza listy)`]);
     const s = wybor(opcje, w[def.pole] ?? '', (v) => {
       if (v) w[def.pole] = v; else delete w[def.pole];
       zmienione({ odswiez: true });
@@ -270,6 +329,17 @@ function edytorPola(r, w, def) {
     s.id = id;
     return pole(def.etykieta, s);
   }
+  if (def.data) {
+    const i = el('input');
+    i.id = id;
+    i.type = 'date';
+    i.value = w[def.pole] ?? '';
+    i.addEventListener('change', () => {
+      if (i.value) w[def.pole] = i.value; else delete w[def.pole];
+      zmienione({ odswiez: true });
+    });
+    return pole(def.etykieta, i);
+  }
   if (def.kwota) {
     const i = el('input');
     i.id = id;
@@ -284,7 +354,7 @@ function edytorPola(r, w, def) {
     });
     return pole(def.etykieta, i);
   }
-  const filtrWezla = def.cele(r, w);
+  const filtrWezla = def.cele?.(r, w);
   if (def.jeden) {
     const opcje = opcjeWezlow(r, filtrWezla);
     const wartosc = w[def.pole] ?? '';
@@ -302,14 +372,16 @@ function edytorPola(r, w, def) {
   blok.id = id;
   blok.open = otwarteListy.has(id);
   blok.addEventListener('toggle', () => { if (blok.open) otwarteListy.add(id); else otwarteListy.delete(id); });
-  const nazwy = wybrane.map((v) => { const c = r.wezly.find((x) => x.id === v); return c ? tytulWezla(c) : `${v} (nie istnieje)`; });
+  // opcje: węzły rozbioru albo lista spoza węzłów (osoby, biblioteka, wartości zamknięte)
+  const opcje = def.opcje ? def.opcje(r, w) : opcjeWezlow(r, filtrWezla);
+  for (const v of wybrane) if (!opcje.some(([o]) => o === v)) opcje.push([v, `${v} (nie ma na liście)`]);
+  const nazwy = wybrane.map((v) => opcje.find(([o]) => o === v)?.[1] ?? v);
   const sum = el('summary');
   sum.append(el('span', 'etykieta-pola', def.etykieta), el('span', 'wybrane', wybrane.length ? nazwy.join('; ') : 'nic nie wybrano'));
   blok.append(sum);
   const fs = el('fieldset', 'lista-wyboru');
   fs.append(el('legend', 'sr', def.etykieta));
-  const opcje = opcjeWezlow(r, filtrWezla);
-  if (!opcje.length) fs.append(el('p', 'cichy maly', 'Brak węzłów, które można tu wskazać.'));
+  if (!opcje.length) fs.append(el('p', 'cichy maly', def.pusto ?? 'Brak węzłów, które można tu wskazać.'));
   for (const [v, e] of opcje) {
     const l = el('label', 'wybor-pole');
     const c = el('input');
@@ -405,7 +477,15 @@ function skladniki(w) {
     kwota.inputMode = 'decimal';
     kwota.value = s.kwota ?? '';
     kwota.addEventListener('input', () => { const v = kwota.value.trim(); s.kwota = /^\d+(\.\d+)?$/.test(v) ? Number(v) : v; zmienione(); });
-    rzad.append(pole('Opis', opis), pole('Kwota', kwota), przycisk('Usuń', () => {
+    const dataPola = (klucz) => {
+      const d = el('input');
+      d.type = 'date';
+      d.id = `${id}-${i}-${klucz}`;
+      d.value = s[klucz] ?? '';
+      d.addEventListener('change', () => { if (d.value) s[klucz] = d.value; else delete s[klucz]; zmienione(); });
+      return d;
+    };
+    rzad.append(pole('Opis', opis), pole('Kwota', kwota), pole('Wymagalność', dataPola('data_wymagalnosci')), pole('Odsetki od', dataPola('odsetki_od')), przycisk('Usuń', () => {
       w.skladniki.splice(i, 1);
       if (!w.skladniki.length) delete w.skladniki;
       zmienione({ odswiez: true });
@@ -414,6 +494,66 @@ function skladniki(w) {
   });
   blok.append(przycisk('Dodaj składnik', () => {
     w.skladniki = [...(w.skladniki ?? []), { opis: '', kwota: 0 }];
+    otwarteListy.add(id);
+    zmienione({ odswiez: true });
+  }, 'przycisk maly drugorzedny'));
+  return blok;
+}
+
+/** Dane pisma (tytuł, data wniesienia) i lista osób, na które wskazują pola „od kogo” i „zobowiązany”. */
+function danePisma(r) {
+  const blok = el('details', 'karta dane-pisma');
+  const id = 'f-dane-pisma';
+  blok.id = id;
+  blok.open = otwarteListy.has(id);
+  blok.addEventListener('toggle', () => { if (blok.open) otwarteListy.add(id); else otwarteListy.delete(id); });
+  const ile = r.osoby?.length ?? 0;
+  const sum = el('summary');
+  sum.append(el('span', 'etykieta-pola', 'Dane pisma i osoby'), el('span', 'wybrane', [r.pismo.data_wniesienia ? `wniesione ${r.pismo.data_wniesienia}` : 'bez daty wniesienia', ile ? `osób: ${ile}` : 'bez listy osób'].join(', ')));
+  blok.append(sum);
+  const tytul = el('input');
+  tytul.id = 'f-pismo-tytul';
+  tytul.value = r.pismo.tytul ?? '';
+  tytul.addEventListener('input', () => { if (tytul.value.trim()) r.pismo.tytul = tytul.value; else delete r.pismo.tytul; zmienione(); });
+  const data = el('input');
+  data.type = 'date';
+  data.id = 'f-pismo-data';
+  data.value = r.pismo.data_wniesienia ?? '';
+  data.addEventListener('change', () => { if (data.value) r.pismo.data_wniesienia = data.value; else delete r.pismo.data_wniesienia; zmienione({ odswiez: true }); });
+  blok.append(pole('Tytuł pisma', tytul), pole('Data wniesienia pisma', data, 'Od tego dnia solver liczy, czy upłynął termin przedawnienia.'));
+
+  blok.append(el('h4', null, 'Osoby'));
+  (r.osoby ?? []).forEach((o, i) => {
+    const rzad = el('div', 'rzad dolem skladnik');
+    const nazwa = el('input');
+    nazwa.id = `f-osoba-${i}-nazwa`;
+    nazwa.value = o.nazwa ?? '';
+    nazwa.addEventListener('input', () => { o.nazwa = nazwa.value; zmienione(); });
+    const rola = el('input');
+    rola.id = `f-osoba-${i}-rola`;
+    rola.value = o.rola ?? '';
+    rola.placeholder = 'np. powód, pozwany, inwestor';
+    rola.addEventListener('input', () => { if (rola.value.trim()) o.rola = rola.value.trim(); else delete o.rola; zmienione(); });
+    rzad.append(pole('Nazwa', nazwa), pole('Rola', rola), przycisk('Usuń', () => {
+      if (!confirm(`Usunąć osobę „${o.nazwa || o.id}”? Zniknie też z pól „od kogo” i „zobowiązany”.`)) return;
+      r.osoby.splice(i, 1);
+      if (!r.osoby.length) delete r.osoby;
+      for (const w of r.wezly) {
+        for (const p of ['od_kogo', 'zobowiazany']) {
+          if (w[p] === undefined) continue;
+          const nowe = lista(w[p]).filter((v) => v !== o.id);
+          if (nowe.length) w[p] = nowe; else delete w[p];
+        }
+      }
+      zmienione({ odswiez: true });
+    }, 'przycisk maly drugorzedny'));
+    blok.append(rzad);
+  });
+  blok.append(przycisk('Dodaj osobę', () => {
+    const ids = new Set([...(r.osoby ?? []).map((o) => o.id), ...r.wezly.map((w) => w.id), r.pismo.id, ...(r.dokumenty ?? []).map((d) => d.id)]);
+    let n = 1;
+    while (ids.has(`osoba-${n}`)) n += 1;
+    r.osoby = [...(r.osoby ?? []), { id: `osoba-${n}`, nazwa: `Osoba ${n}` }];
     otwarteListy.add(id);
     zmienione({ odswiez: true });
   }, 'przycisk maly drugorzedny'));

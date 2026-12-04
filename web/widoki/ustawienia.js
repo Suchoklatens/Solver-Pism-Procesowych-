@@ -27,10 +27,10 @@ function pokazDostawce() {
   const lokalny = czyLokalny(adres);
   const wymaga = !lokalny && (d?.wymagaKlucza ?? true);
   $('uwagi-dostawcy').textContent = [d?.uwagi, lokalny ? 'Klucz nie jest potrzebny.' : ''].filter(Boolean).join(' ');
-  $('pole-klucza').hidden = !wymaga && !$('klucz-modelu').value;
-  $('status-klucza').textContent = wymaga
-    ? (A.ustawienia.klucz ? 'Klucz jest zapisany na tym urządzeniu.' : 'Ten dostawca wymaga klucza.')
-    : 'Przy modelu lokalnym klucz nie jest potrzebny.';
+  $('pole-klucza').hidden = lokalny && !$('klucz-modelu').value;
+  $('status-klucza').textContent = lokalny ? 'Przy modelu lokalnym klucz nie jest potrzebny.'
+    : A.ustawienia.klucz ? 'Klucz jest zapisany na tym urządzeniu.'
+      : wymaga ? 'Ten dostawca wymaga klucza.' : 'Wpisz klucz, jeśli dostawca go wymaga.';
 }
 
 export function podlacz() {
