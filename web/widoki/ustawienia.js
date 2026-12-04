@@ -69,9 +69,11 @@ export function podlacz() {
     };
     const ok = zapiszUstawienia(nowe);
     A.ustawienia = nowe;
-    komunikat($('status-ustawien'), ok ? 'Zapisano na tym urządzeniu.' : 'Nie udało się zapisać (pamięć przeglądarki niedostępna, np. tryb prywatny). Ustawienia działają do zamknięcia karty.', !ok);
+    const zapisano = ok ? 'Zapisano na tym urządzeniu.' : 'Nie udało się zapisać (pamięć przeglądarki niedostępna, np. tryb prywatny). Ustawienia działają do zamknięcia karty.';
+    komunikat($('status-ustawien'), `${zapisano} Sprawdzam połączenie…`, !ok);
     A.zmiana();
     render();
+    sprawdzPolaczenie(nowe, d).then(({ tekst, blad }) => komunikat($('status-ustawien'), `${zapisano} ${tekst}`, blad || !ok));
   });
   $('pokaz-klucz').addEventListener('click', () => {
     const p = $('klucz-modelu');
@@ -91,6 +93,31 @@ export function podlacz() {
   $('usun-dane').addEventListener('click', () => A.nowaSprawa?.());
   $('motyw').addEventListener('change', (e) => ustawMotyw(e.target.value));
   document.addEventListener('motyw', (e) => { $('motyw').value = e.detail; });
+}
+
+/** Jak „Zapisz i sprawdź” w S-ucham: GET {adres}/models z kluczem. Mówi, czy klucz działa i czy model jest u dostawcy. */
+async function sprawdzPolaczenie(u, d) {
+  const nazwa = d?.nazwa?.split(' (')[0] ?? 'dostawca';
+  const model = u.model || d?.model;
+  let r;
+  try {
+    r = await fetch(`${u.adres}/models`, {
+      headers: u.klucz ? { Authorization: `Bearer ${u.klucz}` } : {},
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    return czyLokalny(u.adres)
+      ? { tekst: 'Brak połączenia z modelem lokalnym: czy Ollama jest uruchomiona na tym komputerze (z OLLAMA_ORIGINS dla tej strony)?', blad: true }
+      : { tekst: `Brak połączenia z ${nazwa}. Sprawdź internet i adres API.`, blad: true };
+  }
+  if (r.status === 401 || r.status === 403) return { tekst: 'Klucz jest nieprawidłowy.', blad: true };
+  if (!r.ok) return { tekst: `${nazwa} odpowiada błędem ${r.status}.`, blad: true };
+  let ids = [];
+  try { ids = ((await r.json()).data ?? []).map((x) => x.id); } catch { /* lista modeli nieczytelna: klucz i tak działa */ }
+  if (model && ids.length && !ids.includes(model)) {
+    return { tekst: `Klucz działa, ale modelu „${model}” nie ma u dostawcy. Dostępne np.: ${ids.slice(0, 5).join(', ')}.`, blad: true };
+  }
+  return { tekst: 'Działa. Klucz i model są w porządku.', blad: false };
 }
 
 function renderModuly() {

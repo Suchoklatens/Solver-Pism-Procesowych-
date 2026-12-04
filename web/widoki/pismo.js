@@ -56,8 +56,8 @@ export function opisCelu() {
   return {
     lokalny: false,
     tekst: anon
-      ? `Tekst po anonimizacji trafi do: ${d.nazwa ?? d.host}.`
-      : `Uwaga: tekst trafi do ${d.nazwa ?? d.host} bez anonimizacji.`,
+      ? `Tekst po anonimizacji trafi do: ${(d.nazwa ?? d.host).split(' (')[0]}.`
+      : `Uwaga: tekst trafi do ${(d.nazwa ?? d.host).split(' (')[0]} bez anonimizacji.`,
     ostrzezenie: !anon,
   };
 }
@@ -86,6 +86,7 @@ function naglowekPisma() {
 function licznik() {
   const n = A.sprawa.tekst.trim() ? A.sprawa.tekst.trim().split(/\s+/).length : 0;
   $('info-pisma').textContent = n ? `${n} ${odmiana(n, ['słowo', 'słowa', 'słów'])}` : 'Brak tekstu';
+  $('wstaw-przyklad').hidden = n > 0;
 }
 
 export function podlacz() {
@@ -109,6 +110,23 @@ export function podlacz() {
     $('tekst-pisma').dispatchEvent(new Event('input'));
   });
   $('dodaj-dokument').addEventListener('click', () => dodajDokument($('lista-dokumentow')));
+  $('wstaw-przyklad').addEventListener('click', wstawPrzyklad);
+}
+
+/** Fikcyjna apelacja z wyrokiem (przyklady/teksty/): do wypróbowania modelu bez własnego pisma, także na telefonie. */
+async function wstawPrzyklad() {
+  const status = $('status-pliku');
+  try {
+    const p = await (await fetch('przyklady/teksty/apelacja-z-wyrokiem.json')).json();
+    A.sprawa.typ = p.typ;
+    A.sprawa.tekst = p.tekst;
+    for (const d of p.dokumenty ?? []) A.sprawa.dokumenty.push(nowyDokument(A.sprawa.dane, d));
+    A.zmiana();
+    await render();
+    komunikat(status, 'Wstawiono przykładową apelację z wyrokiem (dane fikcyjne). Teraz „Dalej: rozbiór”.');
+  } catch (e) {
+    komunikat(status, `Nie udało się wczytać przykładu: ${e.message}`, true);
+  }
 }
 
 async function czytajPlik(plik, status) {

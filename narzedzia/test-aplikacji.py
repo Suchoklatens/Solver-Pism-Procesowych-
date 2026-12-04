@@ -43,6 +43,7 @@ ZRZUTY = None
 TELEFON = {'width': 390, 'height': 844}
 EKRAN = {'width': 1280, 'height': 800}
 
+MODELE_ATRAPY = ['openai/gpt-oss-120b', 'SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M', 'mistral-large-latest']
 APELACJA = (KORZEN / 'test/fixtures/rozbior/apelacja.txt').read_text(encoding='utf-8')
 WYROK = (KORZEN / 'test/fixtures/rozbior/wyrok.txt').read_text(encoding='utf-8')
 # dane z fixture, które nie mogą trafić do modelu zewnętrznego (jak w test/rozbior-rozbierz.test.js)
@@ -422,6 +423,10 @@ def test_model(przegladarka, url, okno, nazwa_okna):
     def model(route, request):
         if request.method == 'OPTIONS':
             route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST'})
+            return
+        if request.method == 'GET' and request.url.endswith('/models'):
+            # „Zapisz i sprawdź” w ustawieniach: lista modeli dostawcy, nie liczy się jako zapytanie do modelu
+            route.fulfill(status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json', body=json.dumps({'data': [{'id': m} for m in MODELE_ATRAPY]}))
             return
         cialo = request.post_data or ''
         wyslane.append({'adres': request.url, 'cialo': cialo, 'naglowki': request.headers})
@@ -844,6 +849,10 @@ def test_pojedynek(przegladarka, url, okno, nazwa_okna):
     def model(route, request):
         if request.method == 'OPTIONS':
             route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST'})
+            return
+        if request.method == 'GET' and request.url.endswith('/models'):
+            # „Zapisz i sprawdź” w ustawieniach: lista modeli dostawcy, nie liczy się jako zapytanie do modelu
+            route.fulfill(status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json', body=json.dumps({'data': [{'id': m} for m in MODELE_ATRAPY]}))
             return
         wyslane.append(request.post_data or '')
         route.fulfill(status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json', body=json.dumps(odpowiedz_pojedynku(request.post_data or '')))
