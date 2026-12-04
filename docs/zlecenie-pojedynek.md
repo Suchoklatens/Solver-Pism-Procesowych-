@@ -63,6 +63,7 @@ Jedna rzecz wymaga nowej logiki. Dzisiejszy silnik zakłada, że każdy atak spr
 - Ciężar dowodu po zaprzeczeniu: zaprzeczone twierdzenie bez dowodu autora to usterka autora.
 - Różnica między rundami: co zmieniło się po ostatnim piśmie.
 - Każda usterka ma pole `poprawka`.
+- Test dwunastu typów pism (`docs/typy-pism.md`) wskazał dwa braki, które ta sama logika ma usunąć: silnik nie ocenia ataków przeciwnika, więc odpowiedź na apelację wychodzi jako zarzuty chybione, oraz warunków dopuszczalności środka zaskarżenia nie da się połączyć z zasadnością przez „i”.
 
 ### Rozbiór z kontekstem
 
