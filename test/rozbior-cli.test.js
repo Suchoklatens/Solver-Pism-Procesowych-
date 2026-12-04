@@ -69,7 +69,8 @@ test('cli: rozbierz przez lokalny serwer API; model dostaje tekst zanonimizowany
     req.on('end', () => {
       const z = JSON.parse(cialo);
       zapytania.push({ url: req.url, z });
-      const tekst = z.messages.at(-1).content;
+      // pierwsza wiadomość użytkownika niesie teksty; przy prośbie o poprawkę ostatnia ich nie ma
+      const tekst = z.messages.find((m) => m.role === 'user').content;
       // „model”: przykład z repozytorium; cytaty wzięte z tego, co faktycznie przyszło
       const rozbior = structuredClone(PRZYKLAD);
       rozbior.pismo.id = 'pismo';
@@ -100,6 +101,7 @@ test('cli: rozbierz przez lokalny serwer API; model dostaje tekst zanonimizowany
     assert.equal(zapytania.length, 1);
     assert.equal(zapytania[0].url, '/v1/chat/completions');
     assert.equal(zapytania[0].z.model, 'atrapa');
+    assert.match(zapytania[0].z.messages[0].content, /- wzorzec "wynagrodzenie_roboty_budowlane"/, 'CLI podaje modelowi bibliotekę');
     const wyslane = JSON.stringify(zapytania[0].z);
     for (const dana of ['Kowalski', 'Budex', '44051401359']) assert.ok(!wyslane.includes(dana), dana);
 

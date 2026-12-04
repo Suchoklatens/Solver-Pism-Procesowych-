@@ -12,6 +12,7 @@
 import { waliduj } from '../silnik/walidacja.js';
 import { sprawdzKsztalt, uporzadkuj } from './ksztalt.js';
 import { przypnijCytaty } from './cytaty.js';
+import { sprawdzWzorce } from './wzorce.js';
 import { zbudujPolecenie, zbudujWiadomosc, zbudujProsbeOPoprawke, ID_PISMA } from './prompt.js';
 
 const ID = /^[a-z][a-z0-9_-]*$/;
@@ -60,8 +61,12 @@ function pierwszyObiekt(tekst) {
   return null;
 }
 
-/** Wszystkie kontrole jednej wersji rozbioru. Zmienia rozbiór (porządki, pozycje cytatów). */
-export function sprawdzRozbior(rozbior, { tekst, typ, dokumenty = [] }) {
+/**
+ * Wszystkie kontrole jednej wersji rozbioru. Zmienia rozbiór (porządki, pozycje cytatów).
+ * `biblioteka`: gdy podana, pola wzorzec, odpowiada i uprzedza muszą wskazywać jej identyfikatory;
+ * gdy jej nie ma, wypełnienie tych pól jest błędem, bo nie da się ich sprawdzić.
+ */
+export function sprawdzRozbior(rozbior, { tekst, typ, dokumenty = [], biblioteka = null }) {
   const ostrzezenia = uporzadkuj(rozbior, { typ, dokumenty });
   const bledy = sprawdzKsztalt(rozbior);
   const strukturaCzytelna = rozbior && typeof rozbior === 'object' && rozbior.pismo && typeof rozbior.pismo === 'object'
@@ -74,6 +79,7 @@ export function sprawdzRozbior(rozbior, { tekst, typ, dokumenty = [] }) {
     } catch (e) {
       bledy.push({ kod: 'zly_ksztalt', opis: `Walidacja nie mogła odczytać rozbioru: ${e.message}` });
     }
+    bledy.push(...sprawdzWzorce(rozbior, biblioteka));
     const teksty = new Map(dokumenty.filter((d) => typeof d.tekst === 'string').map((d) => [d.id, d.tekst]));
     if (typeof rozbior.pismo.id === 'string') teksty.set(rozbior.pismo.id, tekst);
     const cytaty = przypnijCytaty(rozbior, teksty);
@@ -101,11 +107,16 @@ function sprawdzWejscie({ tekst, dokumenty, klientModelu, maxProb }) {
  * Rozbiór pisma przez model.
  * `maxProb` to łączna liczba zapytań do modelu: pierwsza próba i najwyżej maxProb - 1 poprawek.
  * Błędy klienta modelu (klucz, limit, sieć) nie są łapane: przerywają rozbiór wyjątkiem BladModelu.
+ * `biblioteka` (opcjonalna): obiekt `biblioteka` zwracany przez wczytajZasoby z silnik/przegladarka.js albo
+ * silnik/node.js, czyli { indeks, podstawy: { id: podstawa } }. Gdy jest, polecenie zawiera listę wzorców
+ * (id, nazwa, przesłanki, zarzuty), a model może wskazać regula.wzorzec, przeslanka.odpowiada i twierdzenie.uprzedza
+ * wyłącznie spośród jej identyfikatorów; identyfikator spoza biblioteki wraca do modelu jako błąd.
+ * Bez niej model ma tych pól nie wypełniać.
  * @returns {Promise<{ rozbior: object|null, poprawny: boolean, bledy: {kod, opis, wezel}[], proby: number, ostrzezenia: string[] }>}
  */
-export async function rozbierzPismo({ tekst, typ, dokumenty = [], klientModelu, maxProb = 3, postep }) {
+export async function rozbierzPismo({ tekst, typ, dokumenty = [], klientModelu, maxProb = 3, postep, biblioteka = null }) {
   sprawdzWejscie({ tekst, dokumenty, klientModelu, maxProb });
-  const system = zbudujPolecenie();
+  const system = zbudujPolecenie({ biblioteka });
   const wiadomosci = [{ rola: 'user', tresc: zbudujWiadomosc({ tekst, typ, dokumenty }) }];
   let najlepsza = null;
   let proby = 0;
@@ -120,7 +131,7 @@ export async function rozbierzPismo({ tekst, typ, dokumenty = [], klientModelu, 
     try {
       rozbior = wyjmijJson(odpowiedz);
       postep?.('Sprawdzam rozbiór i cytaty…');
-      wynik = sprawdzRozbior(rozbior, { tekst, typ, dokumenty });
+      wynik = sprawdzRozbior(rozbior, { tekst, typ, dokumenty, biblioteka });
     } catch (e) {
       wynik = { bledy: [{ kod: 'zly_json', opis: `${e.message} Zwróć wyłącznie jeden obiekt JSON.` }], ostrzezenia: [] };
     }

@@ -3,8 +3,9 @@
 // nieznane pola i złe typy; model językowy produkuje takie rzeczy, więc łapiemy je tutaj.
 // Tabela pól odpowiada schematowi; test/rozbior-ksztalt.test.js porównuje wynik z walidatorem ajv.
 
+import { poprawnaData, WNIOSKI, PODSTAWY_UCHYLENIA } from '../silnik/walidacja.js';
+
 const ID = /^[a-z][a-z0-9_-]*$/;
-const DATA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 const jestObiektem = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -16,6 +17,7 @@ const logiczna = (v) => (typeof v === 'boolean' ? null : 'true albo false');
 const jedenZ = (...wartosci) => (v) => (wartosci.includes(v) ? null : `jedna z wartości: ${wartosci.join(', ')}`);
 const kwota = (v) => (typeof v === 'number' || typeof v === 'string' ? null : 'liczba albo napis z kwotą');
 const calkowita = (v) => (Number.isInteger(v) && v >= 0 ? null : 'nieujemna liczba całkowita');
+const data = (v) => (typeof v === 'string' && poprawnaData(v) ? null : 'istniejący dzień w zapisie RRRR-MM-DD');
 
 const obiekt = (pola, wymagane = []) => (v, sciezka, blad) => {
   if (!jestObiektem(v)) { blad(sciezka, 'obiekt'); return; }
@@ -33,7 +35,7 @@ function sprawdzWartosc(regula, v, sciezka, blad) {
 }
 
 const FRAGMENT = obiekt({ od: calkowita, do: calkowita, cytat: napis });
-const SKLADNIK = obiekt({ opis: napis, kwota }, ['kwota']);
+const SKLADNIK = obiekt({ opis: napis, kwota, odsetki_od: data, data_wymagalnosci: data }, ['kwota']);
 const tablicaZ = (element) => (v, sciezka, blad) => {
   if (!Array.isArray(v)) { blad(sciezka, 'tablica'); return; }
   v.forEach((x, i) => sprawdzWartosc(element, x, `${sciezka}[${i}]`, blad));
@@ -44,7 +46,16 @@ export const POLA_WSPOLNE = { id, rodzaj: napis, tresc: niepusty, dokument: id, 
 /** Pola każdego rodzaju węzła (poza wspólnymi) i pola wymagane. */
 export const POLA_WEZLOW = {
   zadanie: {
-    pola: { przeciw: id, ewentualne_wobec: id, kwota, skladniki: tablicaZ(SKLADNIK) },
+    pola: {
+      przeciw: id,
+      ewentualne_wobec: id,
+      kwota,
+      skladniki: tablicaZ(SKLADNIK),
+      od_kogo: ids,
+      odsetki_od: data,
+      data_wymagalnosci: data,
+      wniosek: jedenZ(...WNIOSKI),
+    },
     wymagane: [],
   },
   rozstrzygniecie: { pola: {}, wymagane: [] },
@@ -56,13 +67,18 @@ export const POLA_WEZLOW = {
       zrodlo: obiekt({
         akt: napis,
         jednostka: napis,
-        na_dzien: (v) => (typeof v === 'string' && DATA.test(v) ? null : 'data RRRR-MM-DD'),
+        na_dzien: data,
       }),
+      zobowiazany: ids,
+      wzorzec: id,
     },
     wymagane: ['skutek'],
   },
-  przeslanka: { pola: {}, wymagane: [] },
-  twierdzenie: { pola: { spelnia: ids, wyklucza: ids }, wymagane: [] },
+  przeslanka: { pola: { odpowiada: ids }, wymagane: [] },
+  twierdzenie: {
+    pola: { spelnia: ids, wyklucza: ids, zobowiazany: ids, data_wymagalnosci: data, data_oddania: data, uprzedza: ids },
+    wymagane: [],
+  },
   oparcie: {
     pola: { typ: jedenZ('dowod', 'przyznanie', 'brak_zaprzeczenia', 'domniemanie', 'fakt_powszechnie_znany'), wspiera: ids },
     wymagane: ['typ'],
@@ -73,6 +89,8 @@ export const POLA_WEZLOW = {
       cel: id,
       prawo: jedenZ('procesowe', 'materialne'),
       wplyw_na_wynik: logiczna,
+      uzasadnia: tablicaZ(jedenZ(...WNIOSKI)),
+      podstawa_uchylenia: jedenZ(...PODSTAWY_UCHYLENIA),
     },
     wymagane: ['typ', 'cel'],
   },
@@ -86,7 +104,9 @@ const PISMO = obiekt({
   procedura: jedenZ('cywilna', 'administracyjna', 'sadowoadministracyjna', 'karna'),
   schematy: tablicaZ(jedenZ('roszczenie', 'obrona', 'kontrola', 'wniosek_procesowy', 'oswiadczenie', 'ogolny')),
   tytul: napis,
+  data_wniesienia: data,
 }, ['id']);
+const OSOBA = obiekt({ id, nazwa: niepusty, rola: napis }, ['id', 'nazwa']);
 const DOKUMENT = obiekt({ id, rola: jedenZ('sad', 'przeciwnik', 'wlasne', 'zalacznik'), tytul: napis }, ['id', 'rola']);
 
 /** Lista błędów kształtu: [{ kod: 'zly_ksztalt', opis, wezel }]. Pusta, gdy rozbiór pasuje do schematu. */
@@ -101,6 +121,7 @@ export function sprawdzKsztalt(rozbior) {
     if (k === 'wersja') { if (v !== '0.1') blad('wersja', 'musi mieć wartość "0.1"'); }
     else if (k === 'pismo') PISMO(v, 'pismo', blad);
     else if (k === 'dokumenty') tablicaZ(DOKUMENT)(v, 'dokumenty', blad);
+    else if (k === 'osoby') tablicaZ(OSOBA)(v, 'osoby', blad);
     else if (k === 'wezly') {
       if (!Array.isArray(v)) { blad('wezly', 'tablica'); continue; }
       v.forEach((w, i) => {
@@ -117,7 +138,7 @@ export function sprawdzKsztalt(rozbior) {
   return bledy;
 }
 
-const POLA_LIST = ['przeslanki', 'spelnia', 'wyklucza', 'wspiera'];
+const POLA_LIST = ['przeslanki', 'spelnia', 'wyklucza', 'wspiera', 'od_kogo', 'zobowiazany', 'odpowiada', 'uprzedza', 'uzasadnia'];
 
 /**
  * Poprawki, które niczego nie dopisują do treści: brakująca wersja, pojedynczy identyfikator zamiast tablicy,

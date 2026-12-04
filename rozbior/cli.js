@@ -2,12 +2,13 @@
 // Rozbiór pisma przez model językowy z wiersza poleceń.
 //
 //   node rozbior/cli.js rozbierz <plik> [--typ apelacja] [--dokument wyrok:sad:wyrok.txt]... [--nazwy "Jan Kowalski;Budex sp. z o.o."]
-//                                [--bez-anonimizacji] [--prob 3] [--wyjscie rozbior.json]
+//                                [--bez-anonimizacji] [--bez-biblioteki] [--prob 3] [--wyjscie rozbior.json]
 //   node rozbior/cli.js anonimizuj <plik> [--nazwy "..."] [--mapa mapa.json]
 //   node rozbior/cli.js tekst <plik.docx|pdf|txt>
 //
 // Model: SOLVERITO_DOSTAWCA=ollama (lokalnie, bez klucza, pismo nie wychodzi z komputera) albo groq (domyślnie),
 // SOLVERITO_KLUCZ (klucz API), SOLVERITO_ADRES i SOLVERITO_MODEL (nadpisują adres i model dostawcy).
+// Model dostaje listę wzorców z biblioteka/ i może wskazać podstawę reguły (--bez-biblioteki wyłącza).
 // Przed wysłaniem tekst jest anonimizowany (dane rozpoznawalne wzorcem i nazwy z --nazwy); po odpowiedzi dane wracają.
 import { writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
@@ -15,9 +16,10 @@ import { tekstZDysku, klientZeSrodowiska } from './node.js';
 import { rozbierzPismo } from './rozbierz.js';
 import { anonimizuj, anonimizujWiele, przywroc, kandydaciNaNazwy, znajdzDane } from './anonimizacja.js';
 import { przypnijCytaty } from './cytaty.js';
+import { wczytajZasoby } from '../silnik/node.js';
 
 const UZYCIE = `Użycie:
-  node rozbior/cli.js rozbierz <plik> [--typ apelacja] [--dokument id:rola:plik]... [--nazwy "A;B"] [--bez-anonimizacji] [--prob 3] [--wyjscie plik.json]
+  node rozbior/cli.js rozbierz <plik> [--typ apelacja] [--dokument id:rola:plik]... [--nazwy "A;B"] [--bez-anonimizacji] [--bez-biblioteki] [--prob 3] [--wyjscie plik.json]
   node rozbior/cli.js anonimizuj <plik> [--nazwy "A;B"] [--mapa mapa.json]
   node rozbior/cli.js tekst <plik>
 Role dokumentów: sad, przeciwnik, wlasne, zalacznik.
@@ -28,6 +30,7 @@ function argumenty(lista) {
   for (let i = 0; i < lista.length; i += 1) {
     const a = lista[i];
     if (a === '--bez-anonimizacji') wynik.bezAnonimizacji = true;
+    else if (a === '--bez-biblioteki') wynik.bezBiblioteki = true;
     else if (['--typ', '--dokument', '--nazwy', '--prob', '--wyjscie', '--mapa'].includes(a)) {
       const v = lista[i += 1];
       if (v === undefined) throw new Error(`Brak wartości po ${a}.`);
@@ -78,6 +81,7 @@ async function rozbierz(o) {
     typ: o.typ,
     klientModelu,
     maxProb: o.prob ? Number(o.prob) : 3,
+    biblioteka: o.bezBiblioteki ? null : (await wczytajZasoby()).biblioteka,
     postep: (k) => blad(k),
   });
 

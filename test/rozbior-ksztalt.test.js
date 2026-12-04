@@ -26,6 +26,35 @@ test('kształt: tabela pól odpowiada schematowi', () => {
   }
 });
 
+test('kształt: każde pole schematu poza węzłami (korzeń, pismo, dokumenty, osoby, składniki, źródło, fragment) jest przyjmowane', () => {
+  // Rozbiór, który wypełnia wszystkie pola opcjonalne schematu; gdyby tabela w ksztalt.js nie znała któregoś, zgłosiłaby „pole nieznane”.
+  const pelny = {
+    wersja: '0.1',
+    pismo: { id: 'pismo', typ: 'pozew', procedura: 'cywilna', schematy: ['roszczenie'], tytul: 't', data_wniesienia: '2026-12-04' },
+    dokumenty: [{ id: 'wyrok', rola: 'sad', tytul: 't' }],
+    osoby: [{ id: 'pozwany', nazwa: 'Budex sp. z o.o.', rola: 'pozwany' }],
+    wezly: [
+      { id: 'z', rodzaj: 'zadanie', tresc: 'x', kwota: 10, od_kogo: ['pozwany'], odsetki_od: '2026-01-02', data_wymagalnosci: '2026-01-01', wniosek: 'zmiana',
+        skladniki: [{ opis: 'a', kwota: 10, odsetki_od: '2026-01-02', data_wymagalnosci: '2026-01-01' }], fragment: { cytat: 'c', od: 0, do: 1 } },
+      { id: 'r', rodzaj: 'regula', tresc: 'x', skutek: 'z', przeslanki: ['p'], status: 'z_pisma', zobowiazany: ['pozwany'], wzorzec: 'zaplata_z_umowy',
+        zrodlo: { akt: 'DU/1964/93', jednostka: 'art. 1', na_dzien: '2026-12-04' } },
+      { id: 'p', rodzaj: 'przeslanka', tresc: 'x', odpowiada: ['zobowiazanie'] },
+      { id: 't', rodzaj: 'twierdzenie', tresc: 'x', spelnia: ['p'], zobowiazany: ['pozwany'], data_wymagalnosci: '2026-01-01', data_oddania: '2025-12-01', uprzedza: ['przedawnienie'] },
+    ],
+  };
+  assert.equal(ajvWaliduj(pelny), true, JSON.stringify(ajvWaliduj.errors));
+  assert.deepEqual(sprawdzKsztalt(pelny), []);
+  // i odwrotnie: wszystkie pola schematu w tych miejscach są w rozbiorze „pelny”, więc test obejmuje cały schemat
+  const maPola = (obiekt, def, gdzie) => assert.deepEqual(Object.keys(obiekt).sort(), Object.keys(def.properties).sort(), gdzie);
+  maPola(pelny, SCHEMAT, 'korzeń');
+  maPola(pelny.pismo, SCHEMAT.properties.pismo, 'pismo');
+  maPola(pelny.dokumenty[0], SCHEMAT.properties.dokumenty.items, 'dokumenty');
+  maPola(pelny.osoby[0], SCHEMAT.properties.osoby.items, 'osoby');
+  maPola(pelny.wezly[0].skladniki[0], SCHEMAT.$defs.zadanie.properties.skladniki.items, 'skladniki');
+  maPola(pelny.wezly[0].fragment, SCHEMAT.$defs.fragment, 'fragment');
+  maPola(pelny.wezly[1].zrodlo, SCHEMAT.$defs.regula.properties.zrodlo, 'zrodlo');
+});
+
 // Zmiany jednego przykładu: każda daje rozbiór, który ajv przyjmuje albo odrzuca; nasza kontrola ma orzec tak samo.
 const PRZYPADKI = [
   ['bez zmian', (r) => r],
@@ -58,6 +87,30 @@ const PRZYPADKI = [
   ['składnik bez kwoty', (r) => { r.wezly.find((w) => w.rodzaj === 'zadanie').skladniki = [{ opis: 'a' }]; return r; }],
   ['kwota jako obiekt', (r) => { r.wezly.find((w) => w.rodzaj === 'zadanie').kwota = { zl: 1 }; return r; }],
   ['odesłanie ze złym typem', (r) => { r.wezly.push({ id: 'x1', rodzaj: 'odeslanie', cel: 'w-t1', typ: 'atak', tresc: 'x' }); return r; }],
+  ['data wniesienia', (r) => { r.pismo.data_wniesienia = '2026-12-04'; return r; }],
+  ['data wniesienia, której nie ma w kalendarzu', (r) => { r.pismo.data_wniesienia = '2026-02-30'; return r; }],
+  ['data wniesienia w zapisie polskim', (r) => { r.pismo.data_wniesienia = '4 grudnia 2026 r.'; return r; }],
+  ['osoby', (r) => { r.osoby = [{ id: 'powod', nazwa: 'Jan Kowalski', rola: 'powod' }, { id: 'pozwany', nazwa: 'Budex' }]; return r; }],
+  ['osoba bez nazwy', (r) => { r.osoby = [{ id: 'powod' }]; return r; }],
+  ['osoba z pustą nazwą', (r) => { r.osoby = [{ id: 'powod', nazwa: '' }]; return r; }],
+  ['osoba z nieznanym polem', (r) => { r.osoby = [{ id: 'powod', nazwa: 'x', pesel: '1' }]; return r; }],
+  ['osoby jako obiekt', (r) => { r.osoby = { powod: 'x' }; return r; }],
+  ['żądanie: od kogo, odsetki, wymagalność, wniosek', (r) => { Object.assign(r.wezly.find((w) => w.rodzaj === 'zadanie'), { od_kogo: ['pozwany'], odsetki_od: '2026-03-02', data_wymagalnosci: '2026-03-01', wniosek: 'uchylenie_i_przekazanie' }); return r; }],
+  ['żądanie: od kogo jako napis', (r) => { r.wezly.find((w) => w.rodzaj === 'zadanie').od_kogo = 'pozwany'; return r; }],
+  ['żądanie: nieznany wniosek', (r) => { r.wezly.find((w) => w.rodzaj === 'zadanie').wniosek = 'uchylenie'; return r; }],
+  ['żądanie: zła data odsetek', (r) => { r.wezly.find((w) => w.rodzaj === 'zadanie').odsetki_od = '2026-13-01'; return r; }],
+  ['składnik z datami', (r) => { r.wezly.find((w) => w.rodzaj === 'zadanie').skladniki = [{ kwota: 1, odsetki_od: '2026-03-02', data_wymagalnosci: '2026-03-01' }]; return r; }],
+  ['składnik ze złą datą', (r) => { r.wezly.find((w) => w.rodzaj === 'zadanie').skladniki = [{ kwota: 1, data_wymagalnosci: 'marzec' }]; return r; }],
+  ['reguła: zobowiązany i wzorzec', (r) => { Object.assign(r.wezly[1], { zobowiazany: ['pozwany'], wzorzec: 'zaplata_z_umowy' }); return r; }],
+  ['reguła: wzorzec o złym kształcie', (r) => { r.wezly[1].wzorzec = 'Art. 647 KC'; return r; }],
+  ['przesłanka: odpowiada', (r) => { r.wezly.find((w) => w.rodzaj === 'przeslanka').odpowiada = ['umowa', 'wykonanie']; return r; }],
+  ['przesłanka: odpowiada jako napis', (r) => { r.wezly.find((w) => w.rodzaj === 'przeslanka').odpowiada = 'umowa'; return r; }],
+  ['twierdzenie: daty, zobowiązany, uprzedza', (r) => { Object.assign(r.wezly.find((w) => w.rodzaj === 'twierdzenie'), { zobowiazany: ['pozwany'], data_wymagalnosci: '2024-02-29', data_oddania: '2024-01-31', uprzedza: ['przedawnienie'] }); return r; }],
+  ['twierdzenie: 29 lutego w roku zwykłym', (r) => { r.wezly.find((w) => w.rodzaj === 'twierdzenie').data_oddania = '2025-02-29'; return r; }],
+  ['atak: uzasadnia i podstawa uchylenia', (r) => { Object.assign(r.wezly.find((w) => w.rodzaj === 'atak'), { uzasadnia: ['zmiana', 'uchylenie_i_przekazanie'], podstawa_uchylenia: 'nierozpoznanie_istoty_sprawy' }); return r; }],
+  ['atak: nieznany rodzaj wniosku w uzasadnia', (r) => { r.wezly.find((w) => w.rodzaj === 'atak').uzasadnia = ['kasacja']; return r; }],
+  ['atak: uzasadnia jako napis', (r) => { r.wezly.find((w) => w.rodzaj === 'atak').uzasadnia = 'zmiana'; return r; }],
+  ['atak: nieznana podstawa uchylenia', (r) => { r.wezly.find((w) => w.rodzaj === 'atak').podstawa_uchylenia = 'razaca_niesprawiedliwosc'; return r; }],
   ['oparcie ze złym typem', (r) => { r.wezly.push({ id: 'x2', rodzaj: 'oparcie', typ: 'swiadek', tresc: 'x' }); return r; }],
 ];
 
@@ -81,13 +134,13 @@ test('kształt: błąd wskazuje węzeł i pole', () => {
 });
 
 test('porządki: wersja, pojedynczy identyfikator, typ i dokumenty z wejścia; treści nie zmieniają', () => {
-  const r = { pismo: { id: 'pismo' }, wezly: [{ id: 'r', rodzaj: 'regula', tresc: 'x', przeslanki: 'p', skutek: 'z', fragment: { cytat: 'c', od: 'zero', do: -1 } }] };
+  const r = { pismo: { id: 'pismo' }, wezly: [{ id: 'r', rodzaj: 'regula', tresc: 'x', przeslanki: 'p', skutek: 'z', zobowiazany: 'pozwany', fragment: { cytat: 'c', od: 'zero', do: -1 } }] };
   const ostrzezenia = uporzadkuj(r, { typ: 'pozew', dokumenty: [{ id: 'wyrok', rola: 'sad', tekst: 'pominięty' }] });
   assert.deepEqual(r, {
     wersja: '0.1',
     pismo: { id: 'pismo', typ: 'pozew' },
     dokumenty: [{ id: 'wyrok', rola: 'sad' }],
-    wezly: [{ id: 'r', rodzaj: 'regula', tresc: 'x', przeslanki: ['p'], skutek: 'z', fragment: { cytat: 'c' } }],
+    wezly: [{ id: 'r', rodzaj: 'regula', tresc: 'x', przeslanki: ['p'], skutek: 'z', zobowiazany: ['pozwany'], fragment: { cytat: 'c' } }],
   });
   assert.equal(ostrzezenia.length, 1);
 });

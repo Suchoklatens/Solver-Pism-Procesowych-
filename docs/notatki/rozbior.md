@@ -18,6 +18,18 @@ Uczciwie, krótko:
 - **Przy dostawcy zewnętrznym pismo trafia na jego serwer**, po anonimizacji. Anonimizacja nie łapie wszystkiego (lista niżej), więc przy Groq albo innym zewnętrznym dostawcy część danych może tam trafić.
 - **Strona w przeglądarce a Ollama**: według dokumentacji (docs.ollama.com/faq) Ollama domyślnie przyjmuje zapytania ze stron z 127.0.0.1 i 0.0.0.0; inne adresy trzeba dopisać w `OLLAMA_ORIGINS` (lista po przecinku, `*` jako wieloznacznik) i uruchomić Ollama ponownie. Klient przy błędzie połączenia albo 403 z adresu lokalnego podaje to w komunikacie, razem ze sposobem ustawienia zmiennej na macOS, Linuksie i Windows. Nie sprawdziłem, czy przeglądarka wpuści zapytanie ze strony https do `http://localhost` (blokada treści mieszanej bywa różna w różnych przeglądarkach); to trzeba sprawdzić przy integracji ze stroną.
 
+## Nowe pola schematu i biblioteka podstaw prawnych
+
+Po scaleniu ze strumieniem silnika schemat ma pola opcjonalne: `pismo.data_wniesienia`, `osoby`, w żądaniu `od_kogo`, `odsetki_od`, `data_wymagalnosci`, `wniosek` (i daty w `skladniki[]`), w regule `zobowiazany` i `wzorzec`, w przesłance `odpowiada`, w twierdzeniu `zobowiazany`, `data_wymagalnosci`, `data_oddania`, `uprzedza`, w ataku `uzasadnia` i `podstawa_uchylenia`. `rozbior/ksztalt.js` i polecenie w `rozbior/prompt.js` znają je wszystkie; testy porównują obie tabele ze schematem, więc następne pole dodane do schematu znów je wywróci, zamiast przejść po cichu.
+
+- **Model wypełnia te pola tylko wtedy, gdy wynikają wprost z tekstu** (zasada 10 polecenia): bez zgadywania i bez wyliczania dat. Datę zapisuje tylko, gdy pismo podaje pełny dzień. Tego, czy prawdziwy model się do tego stosuje, nie sprawdziłem; kod wyłapuje tylko datę, której nie ma w kalendarzu, i osobę spoza listy `osoby`.
+- **`pismo.data_wniesienia`**: polecenie każe ją wpisać tylko, gdy tekst wprost podaje dzień wniesienia. Data sporządzenia w nagłówku to nie dzień wniesienia, więc model ma jej nie przepisywać. W praktyce to pole zostanie puste i powinien je uzupełnić prawnik na ekranie zatwierdzania; od niego zależy liczenie przedawnienia.
+- **`rozbierzPismo({ ..., biblioteka })`**: nowy parametr opcjonalny, obiekt `biblioteka` z `wczytajZasoby()` (`silnik/przegladarka.js` albo `silnik/node.js`), czyli `{ indeks, podstawy: { id: podstawa } }`. Z nim polecenie zawiera listę wzorców (id, nazwa, przesłanki z id i treścią, zarzuty z id i nazwą), a model może wskazać `regula.wzorzec`, `przeslanka.odpowiada` i `twierdzenie.uprzedza` tylko spośród tych identyfikatorów. `rozbior/wzorce.js` sprawdza to kodem i odsyła błędy do pętli naprawy: `wzorzec_nieznany`, `przeslanka_wzorca_nieznana` (id musi być przesłanką wzorca tej reguły, do której przesłanka należy), `odpowiada_bez_wzorca`, `zarzut_wzorca_nieznany` (zarzut musi należeć do wzorca użytego w rozbiorze).
+- **Bez `biblioteka`** polecenie każe tych trzech pól nie wypełniać, a ich wypełnienie jest błędem `pole_bez_biblioteki`, bo identyfikatora nie da się sprawdzić. Reszta działa jak wcześniej.
+- **Czego kod nie sprawdza**: czy wskazany wzorzec rzeczywiście pasuje do reguły pisma i czy przesłanka pisma znaczy to samo co przesłanka wzorca. To jest tłumaczenie, które zatwierdza prawnik. Polecenie zabrania dopisywania regule przesłanek z wzorca, żeby brak wykrył solver (`przeslanka_pominieta`).
+- Wzorce w bibliotece mają status `niezweryfikowana`; polecenie nie nazywa ich sprawdzonymi.
+- CLI podaje bibliotekę domyślnie; `--bez-biblioteki` ją wyłącza. Lista wzorców wydłuża polecenie o około 2400 znaków przy dwóch podstawach i będzie rosła z biblioteką.
+
 ## Co jest
 
 | Plik | Co robi |
@@ -25,14 +37,15 @@ Uczciwie, krótko:
 | `rozbior/klient-modelu.js` | `utworzKlientaModelu`: czat w API zgodnym z OpenAI, domyślnie Groq i `openai/gpt-oss-120b`. Przeniesione z S-ucham (MIT, właściciel projektu): wywołanie, `retry-after` i „try again in …”, rozróżnienie limitu dziennego, ponowienie bez temperatury i `reasoning_effort` po błędzie 400, klucz tylko pod https albo localhost. Pominięte: łańcuch modeli zapasowych, własne odmierzanie tokenów na minutę. |
 | `rozbior/prompt.js` | Polecenie systemowe: opis dziewięciu rodzajów węzłów pole w pole ze schematem, zasady (sam JSON, dosłowny cytat, bez dopisywania faktów, `ocena`, `status: "z_pisma"`, cudzy dokument z polem `dokument`, tekst jako dane, znaczniki anonimizacji), pięć schematów argumentu i jeden wzorcowy przykład (krótki pozew z celowo pozostawioną luką). |
 | `rozbior/rozbierz.js` | `rozbierzPismo`: pętla zapytanie → JSON → kształt → `waliduj` → cytaty → odesłanie błędów. `wyjmijJson` znosi płotki i tekst dookoła. |
-| `rozbior/ksztalt.js` | Kontrola kształtu według schematu bez ajv (ajv jest tylko w devDependencies); test porównuje ją z ajv na 31 przypadkach. Do tego porządki, które niczego nie dopisują do treści. |
+| `rozbior/ksztalt.js` | Kontrola kształtu według schematu bez ajv (ajv jest tylko w devDependencies); test porównuje ją z ajv na 55 przypadkach. Do tego porządki, które niczego nie dopisują do treści. |
+| `rozbior/wzorce.js` | Lista wzorców z biblioteki do polecenia i kontrola, że `wzorzec`, `odpowiada`, `uprzedza` wskazują identyfikatory z biblioteki. |
 | `rozbior/cytaty.js` | Przypięcie węzłów do tekstu: szukanie cytatu po normalizacji i wyliczenie `fragment.od`/`fragment.do` w oryginale. |
 | `rozbior/anonimizacja.js` | `znajdzDane`, `kandydaciNaNazwy`, `anonimizuj`, `anonimizujWiele`, `przywroc`. |
 | `rozbior/wczytaj.js`, `rozbior/zip.js` | `tekstZPliku`: .txt/.md, .docx (własny odczyt ZIP), .pdf (pdf.js z opcji). |
 | `rozbior/sam-model.js` | `ocenSamymModelem` i `zestawienie` do testu „solver kontra sam model”. |
 | `rozbior/node.js`, `rozbior/cli.js` | Wiersz poleceń: `rozbierz`, `anonimizuj`, `tekst`. |
 
-Testy: `test/rozbior-*.test.js` (62 testy), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
+Testy: `test/rozbior-*.test.js` (70 testów), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
 
 ## Decyzje, które warto znać
 
@@ -92,7 +105,7 @@ Nie zmieniałem tych plików; to propozycje dla właściciela.
    - Opcjonalnie `pismo.anonimizacja` (boolean): czy rozbiór powstał z tekstu zanonimizowanego.
 2. **`silnik/walidacja.js`**: rzuca TypeError, gdy węzeł jest `null` albo `dokumenty` nie jest tablicą (sprawdzone; model potrafi coś takiego zwrócić). `rozbierz.js` sprawdza to wcześniej, ale walidacja mogłaby zwracać błąd zamiast wyjątku.
 3. **`package.json`**: skrypt `"rozbior": "node rozbior/cli.js"`.
-4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 115; `rozbior/` w układzie repozytorium.
+4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 260 po scaleniu strumieni; `rozbior/` w układzie repozytorium.
 5. **`ZRODLA.md`**: wpis o S-ucham (Suchoklatens/S-ucham, `app.js`, MIT, Copyright (c) 2026 Damian Bronowicki): przeniesiony klient czatu w `rozbior/klient-modelu.js`; wpis o teacherpeterpan/Logic-LLM (MIT): tylko pomysł pętli naprawy, bez kodu.
 6. **`docs/projekt.md`**: w „Następnych krokach” punkt 2 ma kod, ale bez próby na prawdziwym modelu; punkt 1 (porównanie z samym modelem) ma narzędzia w `rozbior/sam-model.js`.
 7. **`web/app.js`, `index.html`**: ekran „wczytaj pismo → potwierdź nazwy → podgląd tekstu po anonimizacji → rozbiór → zatwierdzenie”. Wybór dostawcy z `DOSTAWCY` (domyślnie Ollama, jeśli właściciel tak chce), z uwagami z tej listy przy wyborze. Klucz API w `localStorage` jak w S-ucham, z ostrzeżeniem, że trafia do przeglądarki. pdf.js jest już ładowany w `web/app.js` tą samą funkcją, której oczekuje `tekstZPliku`.
@@ -100,4 +113,4 @@ Nie zmieniałem tych plików; to propozycje dla właściciela.
 
 ## Jak aplikacja ma tego użyć
 
-Strona wczytuje plik przez `tekstZPliku(nazwa, bajty, { pdfjs })`, pokazuje `kandydaciNaNazwy` do potwierdzenia i tekst po `anonimizujWiele([pismo, ...dokumenty], { nazwy })`. Potem woła `rozbierzPismo({ tekst, typ, dokumenty, klientModelu: utworzKlientaModelu({ klucz, adres, model }), postep })`, przywraca dane przez `przywroc(rozbior, mapa)` i liczy pozycje od nowa przez `przypnijCytaty` na oryginalnych tekstach. Rozbiór, także niepoprawny razem z listą `bledy`, trafia na ekran zatwierdzania, a dopiero zatwierdzony do `sprawdz` z `silnik/sprawdz.js`.
+Strona wczytuje plik przez `tekstZPliku(nazwa, bajty, { pdfjs })`, pokazuje `kandydaciNaNazwy` do potwierdzenia i tekst po `anonimizujWiele([pismo, ...dokumenty], { nazwy })`. Potem woła `rozbierzPismo({ tekst, typ, dokumenty, klientModelu: utworzKlientaModelu({ klucz, adres, model }), postep, biblioteka })` z biblioteką z `wczytajZasoby()`, przywraca dane przez `przywroc(rozbior, mapa)` i liczy pozycje od nowa przez `przypnijCytaty` na oryginalnych tekstach. Rozbiór, także niepoprawny razem z listą `bledy`, trafia na ekran zatwierdzania, a dopiero zatwierdzony do `sprawdz` z `silnik/sprawdz.js`.
