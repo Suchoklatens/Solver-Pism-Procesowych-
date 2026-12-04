@@ -218,7 +218,7 @@ main:focus { outline: none; }
   display: inline-grid;
   place-items: center;
   width: 24px; height: 24px;
-  border-radius: 50%;
+  border-radius: 6px; /* kwadrat z lekko zaokrąglonymi rogami, jak przycisk motywu */
   border: 1px solid var(--linia-mocna);
   font: 500 12px/1 var(--czcionka-kodu);
   font-variant-numeric: tabular-nums;
