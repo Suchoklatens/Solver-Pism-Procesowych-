@@ -128,11 +128,13 @@ Sprawa wzorcowa (agent 5): pozew podwykonawcy o zapłatę, odpowiedź na pozew, 
 - Node w tym środowisku ma sieć tylko z `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=$HOME/.ccr/ca-bundle.crt`. Przeglądarka testowa nie ma sieci; zapytania trzeba przechwytywać.
 - Każdy agent zapisuje propozycje zmian w cudzych plikach i listę rzeczy do weryfikacji przez prawnika w `docs/notatki/`.
 
-## Decyzje dla użytkownika przed startem
+## Decyzje użytkownika (4 grudnia 2026)
 
-1. Czy stan faktyczny wpisujesz sam, czy model ma go wyciągać z dokumentów do Twojego zatwierdzenia. Zlecenie zakłada obie drogi.
-2. Czy raport ma być zawsze z Twojej perspektywy, czy ma dać się przełączyć na perspektywę przeciwnika. Zlecenie zakłada przełącznik.
-3. Na której prawdziwej sprawie przetestować pojedynek po sprawie wzorcowej.
+1. Stan faktyczny wynika z dokumentów, które przesyła użytkownik. Model wyciąga z nich fakty, użytkownik je zatwierdza.
+2. Raport ma obie perspektywy naraz, moją i przeciwnika, w tej samej budowie pięciu części.
+3. Sprawę testową znajdujemy sami, z opublikowanych wyroków.
+
+Kontrakty wykonawców: `docs/notatki/kontrakty-pojedynek.md`.
 
 ## Jak uruchomić
 

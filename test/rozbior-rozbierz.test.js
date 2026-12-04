@@ -281,3 +281,104 @@ test('rozbiór przez model lokalny (Ollama) bez klucza: zapytanie idzie na local
   assert.ok(!('Authorization' in wywolania[0].init.headers));
   assert.equal(JSON.parse(wywolania[0].init.body).model, 'qwen3:8b');
 });
+
+// ---------------------------------------------------------------- biblioteka podstaw prawnych i nowe pola
+
+const { wczytajZasoby } = await import('../silnik/node.js');
+const { PRZYKLAD: POZEW } = await import('../rozbior/prompt.js');
+const { biblioteka: BIBLIOTEKA } = await wczytajZasoby();
+
+// Pozew z polecenia (remont dachu) z dwoma zdaniami, z których wprost wynikają data i uznanie długu.
+const TEKST_POZWU = `${POZEW.tekst}\nTermin zapłaty upłynął dnia 10 kwietnia 2025 r.\nPozwany uznał dług w piśmie z dnia 5 maja 2025 r.`;
+
+/** Rozbiór pozwu, jaki zwróciłby model znający bibliotekę; `zmiany` podmienia pola węzłów. */
+function pozewZWzorcem(zmiany = {}) {
+  const r = structuredClone(POZEW.rozbior);
+  r.osoby = [{ id: 'powod', nazwa: 'Powód', rola: 'powod' }, { id: 'pozwany', nazwa: 'Pozwany', rola: 'pozwany' }];
+  r.wezly.push(
+    { id: 't5', rodzaj: 'twierdzenie', tresc: 'Termin zapłaty upłynął 10 kwietnia 2025 r.', data_wymagalnosci: '2025-04-10', fragment: { cytat: 'Termin zapłaty upłynął dnia 10 kwietnia 2025 r.' } },
+    { id: 't6', rodzaj: 'twierdzenie', tresc: 'Pozwany uznał dług', uprzedza: ['przedawnienie'], fragment: { cytat: 'Pozwany uznał dług w piśmie z dnia 5 maja 2025 r.' } },
+  );
+  const dodatki = { z1: { od_kogo: ['pozwany'] }, r1: { wzorzec: 'zaplata_z_umowy', zobowiazany: ['pozwany'] }, p1: { odpowiada: ['zobowiazanie'] } };
+  r.wezly = r.wezly.map((w) => ({ ...w, ...(dodatki[w.id] ?? {}), ...(zmiany[w.id] ?? {}) }));
+  return r;
+}
+
+test('rozbiór z biblioteką: polecenie zawiera wzorce, model wskazuje ich id, solver liczy poziom 2 i 3', async () => {
+  const model = atrapaModelu([JSON.stringify(pozewZWzorcem())]);
+  const wynik = await rozbierzPismo({ tekst: TEKST_POZWU, typ: 'pozew', klientModelu: model, biblioteka: BIBLIOTEKA });
+  assert.equal(wynik.poprawny, true, JSON.stringify(wynik.bledy));
+  assert.equal(wynik.proby, 1);
+  assert.match(model.zapytania[0].system, /- wzorzec "zaplata_z_umowy": Roszczenie o zapłatę/);
+  assert.match(model.zapytania[0].system, /- "przedawnienie": Przedawnienie roszczenia/);
+
+  const s = await sprawdzPismo(wynik.rozbior);
+  assert.equal(s.poprawny, true, JSON.stringify(s.bledy));
+  assert.deepEqual(s.poziomy, [1, 2, 3]);
+  const k = kody(s);
+  // poziom 2: reguła pisma nie ma przesłanek wysokości i wymagalności, które ma wzorzec
+  assert.deepEqual(k.filter((x) => x.startsWith('przeslanka_')), [
+    'przeslanka_pominieta:r1', 'przeslanka_pominieta:r1', 'przeslanka_spoza_wzorca:r1,p2', 'przeslanka_spoza_wzorca:r1,p3',
+  ]);
+  assert.ok(!k.some((x) => x.startsWith('wzorzec_nieznany') || x.startsWith('zarzut_nieznany')), k.join(' '));
+  // poziom 3: zarzut przedawnienia jest uprzedzony twierdzeniem o uznaniu długu
+  const przedawnienie = s.scenariusze.find((x) => x.zarzut === 'przedawnienie');
+  assert.equal(przedawnienie.uprzedzony, true);
+  assert.equal(przedawnienie.skutek, 'nie_upada');
+  assert.deepEqual(przedawnienie.uprzedzajace, ['t6']);
+});
+
+test('rozbiór z biblioteką: id spoza biblioteki wraca do modelu jako błąd i jest naprawiane', async () => {
+  const zly = pozewZWzorcem({ r1: { wzorzec: 'umowa_o_dzielo' }, p2: { odpowiada: ['wykonanie_dziela'] }, t6: { uprzedza: ['uznanie_dlugu'] } });
+  const pol = pozewZWzorcem({ p2: { odpowiada: ['wykonanie'] } }); // „wykonanie” jest w innym wzorcu niż wzorzec reguły
+  const model = atrapaModelu([JSON.stringify(zly), JSON.stringify(pol), JSON.stringify(pozewZWzorcem())]);
+  const wynik = await rozbierzPismo({ tekst: TEKST_POZWU, typ: 'pozew', klientModelu: model, biblioteka: BIBLIOTEKA });
+  assert.equal(wynik.poprawny, true, JSON.stringify(wynik.bledy));
+  assert.equal(wynik.proby, 3);
+  const pierwsza = model.zapytania[1].wiadomosci.at(-1).tresc;
+  assert.match(pierwsza, /\[wzorzec_nieznany\] węzeł r1: .*„umowa_o_dzielo”.*"wynagrodzenie_roboty_budowlane", "zaplata_z_umowy"/);
+  assert.match(pierwsza, /\[zarzut_wzorca_nieznany\] węzeł t6: .*„uznanie_dlugu”.*"przedawnienie"/);
+  const druga = model.zapytania[2].wiadomosci.at(-1).tresc;
+  assert.match(druga, /\[przeslanka_wzorca_nieznana\] węzeł p2: .*„wykonanie”.*„zaplata_z_umowy”.*"zobowiazanie"/);
+  assert.ok(!druga.includes('wzorzec_nieznany'));
+});
+
+test('rozbiór z biblioteką: odpowiada bez wzorca reguły jest błędem; po wyczerpaniu prób zostaje w wyniku', async () => {
+  const zly = pozewZWzorcem({ r1: { wzorzec: undefined } });
+  const wynik = await rozbierzPismo({ tekst: TEKST_POZWU, klientModelu: atrapaModelu([JSON.stringify(zly)]), biblioteka: BIBLIOTEKA, maxProb: 1 });
+  assert.equal(wynik.poprawny, false);
+  assert.deepEqual(wynik.bledy.map((b) => `${b.wezel}:${b.kod}`), ['p1:odpowiada_bez_wzorca']);
+  assert.deepEqual(wynik.rozbior.wezly.find((w) => w.id === 'p1').odpowiada, ['zobowiazanie'], 'kod niczego nie usuwa ani nie dopisuje');
+});
+
+test('rozbiór bez biblioteki: zachowanie jak dotąd, a pola wzorca wypełnione przez model są błędem', async () => {
+  // bez pól biblioteki: poprawny za pierwszym razem, polecenie każe ich nie wypełniać
+  const bezPol = pozewZWzorcem({ r1: { wzorzec: undefined }, p1: { odpowiada: undefined }, t6: { uprzedza: undefined } });
+  const model = atrapaModelu([JSON.stringify(bezPol)]);
+  const ok = await rozbierzPismo({ tekst: TEKST_POZWU, typ: 'pozew', klientModelu: model });
+  assert.equal(ok.poprawny, true, JSON.stringify(ok.bledy));
+  assert.match(model.zapytania[0].system, /Nie podano biblioteki/);
+  assert.ok(!model.zapytania[0].system.includes('zaplata_z_umowy'));
+  assert.equal(ok.rozbior.wezly.find((w) => w.id === 't5').data_wymagalnosci, '2025-04-10');
+
+  // model mimo zakazu wpisał wzorzec: błąd do pętli naprawy
+  const model2 = atrapaModelu([JSON.stringify(pozewZWzorcem()), JSON.stringify(bezPol)]);
+  const naprawiony = await rozbierzPismo({ tekst: TEKST_POZWU, typ: 'pozew', klientModelu: model2 });
+  assert.equal(naprawiony.poprawny, true);
+  assert.equal(naprawiony.proby, 2);
+  const prosba = model2.zapytania[1].wiadomosci.at(-1).tresc;
+  for (const [wezel, pole] of [['r1', 'wzorzec'], ['p1', 'odpowiada'], ['t6', 'uprzedza']]) {
+    assert.match(prosba, new RegExp(`\\[pole_bez_biblioteki\\] węzeł ${wezel}: Pole ${pole} `));
+  }
+});
+
+test('rozbiór: nieistniejąca data i osoba spoza listy wracają do modelu jako błędy', async () => {
+  const zly = pozewZWzorcem({ t5: { data_wymagalnosci: '2025-04-31' }, z1: { od_kogo: ['inwestor'] } });
+  const model = atrapaModelu([JSON.stringify(zly), JSON.stringify(pozewZWzorcem())]);
+  const wynik = await rozbierzPismo({ tekst: TEKST_POZWU, klientModelu: model, biblioteka: BIBLIOTEKA });
+  assert.equal(wynik.poprawny, true);
+  assert.equal(wynik.proby, 2);
+  const prosba = model.zapytania[1].wiadomosci.at(-1).tresc;
+  assert.match(prosba, /węzeł t5: .*data_wymagalnosci.*RRRR-MM-DD/);
+  assert.match(prosba, /\[zle_odwolanie\] węzeł z1: Pole od_kogo wskazuje osobę spoza listy osoby: inwestor/);
+});
