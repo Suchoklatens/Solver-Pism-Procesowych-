@@ -1,0 +1,228 @@
+// Krok 2: skąd bierze się rozbiór: model językowy, wklejony JSON albo przykład.
+import { $, el, przycisk, komunikat, odmiana } from '../dom.js';
+import { A } from '../kontekst.js';
+import {
+  MODULY, Niedostepny, rozbierzModelem, opisPostepu, liczbaProb, listaPrzykladow, wczytajPrzyklad, nazwaTypu, dostawcaZUstawien,
+} from '../moduly.js';
+import { adresBezpieczny } from '../stan.js';
+import { przygotujDoModelu, pokazCel, anonimizowac } from './pismo.js';
+
+let trwa = false;
+
+export async function render() {
+  renderBiezacy();
+  renderModel();
+  await renderPrzyklady();
+}
+
+export function podlacz() {
+  $('wczytaj-json').addEventListener('click', () => wczytajJson($('json-rozbioru').value));
+  $('plik-json').addEventListener('change', async (e) => {
+    const plik = e.target.files?.[0];
+    e.target.value = '';
+    if (!plik) return;
+    const t = await plik.text();
+    $('json-rozbioru').value = t;
+    wczytajJson(t);
+  });
+}
+
+function renderBiezacy() {
+  const k = $('biezacy-rozbior');
+  k.replaceChildren();
+  const r = A.sprawa.rozbior;
+  if (!r) { k.hidden = true; return; }
+  k.hidden = false;
+  const n = r.wezly?.length ?? 0;
+  const zrodlo = { model: 'z modelu', wklejony: 'wklejony', przyklad: 'przykład' }[A.sprawa.zrodloRozbioru] ?? '';
+  k.append(
+    el('h3', null, 'Bieżący rozbiór'),
+    el('p', null, `${r.pismo?.tytul || nazwaTypu(r.pismo?.typ) || r.pismo?.id}: ${n} ${odmiana(n, ['węzeł', 'węzły', 'węzłów'])}${zrodlo ? `, ${zrodlo}` : ''}.`),
+    el('p', 'opis', 'Nowy rozbiór zastąpi bieżący razem z zatwierdzeniami.'),
+  );
+  const rap = A.sprawa.raportModelu;
+  if (rap && A.sprawa.zrodloRozbioru === 'model') k.append(raportModelu(rap));
+  const rzad = el('div', 'rzad');
+  rzad.append(przycisk('Przejdź do zatwierdzania', () => A.idz('zatwierdzanie')));
+  k.append(rzad);
+}
+
+function raportModelu(rap) {
+  const w = el('div', 'raport-modelu');
+  const ile = liczbaProb(rap.proby);
+  if (ile !== null) w.append(el('p', 'cichy', `Liczba prób modelu: ${ile}.`));
+  if (rap.bledy?.length) {
+    w.append(el('p', 'blad', `Rozbiór z modelu ma ${rap.bledy.length} ${odmiana(rap.bledy.length, ['błąd', 'błędy', 'błędów'])}, które trzeba poprawić przy zatwierdzaniu:`));
+    const ul = el('ul', 'lista');
+    for (const b of rap.bledy) ul.append(el('li', 'usterka', `${b.wezel ? `${b.wezel}: ` : ''}${b.opis}`));
+    w.append(ul);
+  }
+  if (rap.ostrzezenia?.length) {
+    const ul = el('ul', 'lista');
+    for (const o of rap.ostrzezenia) ul.append(el('li', 'ostrzezenie', typeof o === 'string' ? o : o.opis ?? JSON.stringify(o)));
+    w.append(el('p', null, 'Ostrzeżenia modułu rozbioru:'), ul);
+  }
+  return w;
+}
+
+function renderModel() {
+  const k = $('panel-modelu');
+  k.replaceChildren();
+  const u = A.ustawienia;
+  const s = A.sprawa;
+  const d = dostawcaZUstawien(u);
+  const przyciskModelu = przycisk('Rozłóż modelem', rozloz);
+  przyciskModelu.id = 'rozloz';
+  const cel = el('p');
+  cel.id = 'dokad-rozbior';
+  pokazCel(cel);
+  const zmien = przycisk(`Model: ${d.nazwa ?? d.host}. Zmień w ustawieniach`, () => A.idz('ustawienia'), 'przycisk-link');
+  if (!A.dostepne.model) {
+    przyciskModelu.disabled = true;
+    k.append(el('p', 'niedostepne', A.dostepne.klientModelu ? MODULY.rozbierz.niedostepny : MODULY.klientModelu.niedostepny), cel, przyciskModelu);
+    return;
+  }
+  if (d.wymagaKlucza && !u.klucz) {
+    k.append(el('p', 'opis', `Dostawca „${d.nazwa ?? d.host}” wymaga klucza. Wpisujesz go raz; zostaje tylko na tym urządzeniu. Model lokalny (Ollama na komputerze) działa bez klucza.`));
+    const b = przycisk('Dodaj klucz w ustawieniach', () => A.idz('ustawienia'));
+    b.id = 'rozloz';
+    k.append(b);
+    return;
+  }
+  if (!adresBezpieczny(d.adres)) {
+    k.append(el('p', 'blad', 'Adres API modelu nie jest szyfrowany (https) i nie wskazuje tego komputera. Popraw go w ustawieniach.'), przycisk('Ustawienia', () => A.idz('ustawienia'), 'przycisk drugorzedny'));
+    return;
+  }
+  if (!s.tekst.trim()) {
+    k.append(cel, el('p', 'opis', 'Najpierw wklej tekst pisma w kroku 1.'), przycisk('Przejdź do pisma', () => A.idz('pismo'), 'przycisk drugorzedny'));
+    return;
+  }
+  if (!d.lokalny && anonimizowac() && !A.dostepne.anonimizacja) {
+    k.append(
+      el('p', 'niedostepne', `${MODULY.anonimizacja.niedostepny} Model jest zewnętrzny, więc bez anonimizacji tekst nie zostanie wysłany. Wybierz model lokalny albo świadomie pozwól na wysłanie w kroku 1.`),
+      przycisk('Przejdź do anonimizacji', () => A.idz('pismo'), 'przycisk drugorzedny'), zmien,
+    );
+    return;
+  }
+  const ile = s.powiazane.length;
+  k.append(
+    el('p', 'opis', `Model rozłoży pismo${ile ? ` i ${ile} ${odmiana(ile, ['dokument', 'dokumenty', 'dokumentów'])}` : ''} na węzły.`),
+    cel, przyciskModelu, zmien,
+  );
+}
+
+async function rozloz() {
+  if (trwa) return;
+  const s = A.sprawa;
+  if (s.rozbior && !confirm('Zastąpić bieżący rozbiór i jego zatwierdzenia nowym rozbiorem z modelu?')) return;
+  const status = $('status-rozbioru');
+  const postepBox = $('postep-modelu');
+  const log = $('log-postepu');
+  const napis = $('tekst-postepu');
+  trwa = true;
+  $('rozloz').disabled = true;
+  postepBox.hidden = false;
+  log.replaceChildren();
+  komunikat(napis, 'Przygotowuję tekst…');
+  komunikat(status, '');
+  try {
+    const dane = await przygotujDoModelu();
+    const maxProb = Number(A.ustawienia.maxProb) || 3;
+    let proba = 1;
+    komunikat(napis, `Wysyłam do modelu. Próba 1 z ${maxProb}.`);
+    const wynik = await rozbierzModelem({
+      ustawienia: A.ustawienia,
+      tekst: dane.tekst,
+      typ: s.typ || undefined,
+      dokumenty: dane.dokumenty,
+      postep: (p) => {
+        const o = opisPostepu(p);
+        if (o.proba) proba = o.proba;
+        komunikat(napis, `${o.tekst} Próba ${proba} z ${o.z ?? maxProb}.`);
+        log.append(el('li', null, o.tekst));
+      },
+    });
+    if (!wynik?.rozbior) throw new Error(wynik?.bledy?.[0]?.opis ?? 'Model nie zwrócił rozbioru.');
+    s.rozbior = wynik.rozbior;
+    s.zrodloRozbioru = 'model';
+    s.odniesienie = { pismo: dane.tekst, dokumenty: Object.fromEntries(dane.dokumenty.map((d) => [d.id, d.tekst])), mapa: dane.mapa, anonimizowane: dane.anonimizowane };
+    s.raportModelu = { poprawny: !!wynik.poprawny, bledy: wynik.bledy ?? [], ostrzezenia: wynik.ostrzezenia ?? [], proby: liczbaProb(wynik.proby) };
+    s.zatwierdzone = {};
+    s.wynik = null;
+    s.odciskWyniku = null;
+    if (!s.typ && wynik.rozbior.pismo?.typ) s.typ = wynik.rozbior.pismo.typ;
+    A.zmiana({ rozbior: true, natychmiast: true });
+    const ile = liczbaProb(wynik.proby);
+    komunikat(napis, `Gotowe${ile ? ` po ${ile} ${odmiana(ile, ['próbie', 'próbach', 'próbach'])}` : ''}.`);
+    komunikat(status, wynik.poprawny ? 'Rozbiór gotowy. Sprawdź go i zatwierdź węzeł po węźle.' : 'Rozbiór ma błędy; popraw je przy zatwierdzaniu.', !wynik.poprawny);
+    A.idz('zatwierdzanie');
+  } catch (e) {
+    const tresc = e instanceof Niedostepny ? e.message
+      : (e.status === 401 || /\b401\b/.test(e.message)) ? 'Model nie przyjął klucza. Sprawdź go w ustawieniach.'
+        : dostawcaZUstawien(A.ustawienia).lokalny && (e instanceof TypeError || /fetch|network|ECONNREFUSED/i.test(e.message))
+          ? `Nie udało się połączyć z modelem lokalnym (${dostawcaZUstawien(A.ustawienia).adres}). Sprawdź, czy Ollama działa na tym komputerze; gdy aplikacja jest otwarta z innego adresu niż localhost, Ollama musi go dopuszczać (zmienna OLLAMA_ORIGINS). Na telefonie model lokalny nie działa.`
+          : `Rozbiór się nie udał: ${e.message}`;
+    komunikat(napis, '');
+    komunikat(status, tresc, true);
+  } finally {
+    trwa = false;
+    const b = $('rozloz');
+    if (b) b.disabled = false;
+  }
+}
+
+function przyjmij(rozbior, zrodlo, { odniesienie }) {
+  const s = A.sprawa;
+  s.rozbior = rozbior;
+  s.zrodloRozbioru = zrodlo;
+  s.odniesienie = odniesienie;
+  s.raportModelu = null;
+  s.zatwierdzone = {};
+  s.wynik = null;
+  s.odciskWyniku = null;
+  if (rozbior.pismo?.typ) s.typ = rozbior.pismo.typ;
+  A.zmiana({ rozbior: true, natychmiast: true });
+}
+
+function wczytajJson(tekst) {
+  const status = $('status-json');
+  let r;
+  try {
+    r = JSON.parse(tekst);
+  } catch (e) {
+    komunikat(status, `To nie jest poprawny JSON: ${e.message}`, true);
+    return;
+  }
+  if (!r || typeof r !== 'object' || !Array.isArray(r.wezly) || !r.pismo) {
+    komunikat(status, 'JSON nie wygląda na rozbiór: brak pól „pismo” albo „wezly”.', true);
+    return;
+  }
+  if (A.sprawa.rozbior && !confirm('Zastąpić bieżący rozbiór i jego zatwierdzenia?')) return;
+  const s = A.sprawa;
+  // fragmenty wklejonego rozbioru odnoszą się do tekstów wpisanych w kroku 1
+  przyjmij(r, 'wklejony', { odniesienie: { pismo: s.tekst, dokumenty: Object.fromEntries(s.powiazane.map((d) => [d.id, d.tekst])), mapa: [] } });
+  komunikat(status, 'Rozbiór wczytany.');
+  A.idz('zatwierdzanie');
+}
+
+async function renderPrzyklady() {
+  const k = $('lista-przykladow');
+  k.replaceChildren();
+  for (const p of await listaPrzykladow()) {
+    const b = przycisk('', async () => {
+      if (A.sprawa.rozbior && !confirm('Zastąpić bieżący rozbiór i jego zatwierdzenia przykładem?')) return;
+      try {
+        const r = await wczytajPrzyklad(p.plik);
+        // przykład nie ma tekstu pisma, więc fragmenty nie wskazują tekstu z kroku 1
+        przyjmij(r, 'przyklad', { odniesienie: { pismo: '', dokumenty: {}, mapa: [] } });
+        komunikat($('status-rozbioru'), `Wczytano przykład: ${p.tytul}.`);
+        A.idz('zatwierdzanie');
+      } catch (e) {
+        komunikat($('status-rozbioru'), e.message, true);
+      }
+    }, 'przycisk drugorzedny przyklad');
+    b.dataset.plik = p.plik;
+    b.append(el('span', 'przyklad-tytul', p.tytul), el('span', 'przyklad-opis', [nazwaTypu(p.typ), ...(p.schematy ?? [])].filter(Boolean).join(' · ')));
+    k.append(b);
+  }
+}
