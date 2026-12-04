@@ -13,7 +13,7 @@
 // - silnik/, prawo/, rozbior/, formalne/, sprawa/: pliki .js i .lp, poza tymi, które działają tylko w Node
 //   (zaczynają się od „#!”, importują „node:…” albo pakiet npm po nazwie);
 // - biblioteka/*.json, przyklady/**/*.json;
-// - vendor/: solver w wersji jednowątkowej (bez clingo-mt.*, bo strona nie jest izolowana) i pdf.js.
+// - vendor/: solver w wersji jednowątkowej (bez clingo-mt.*, bo strona nie jest izolowana), pdf.js i fonty.
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
@@ -69,6 +69,7 @@ export async function zbierzPliki(korzen = KORZEN) {
     const nazwa = p.split('/').at(-1);
     if (p.startsWith('vendor/clingo-wasm/') && (/\.js$/.test(nazwa) || nazwa === 'clingo.wasm') && !nazwa.startsWith('clingo-mt')) biblioteki.add(p);
     if (p.startsWith('vendor/pdfjs/') && /\.mjs$/.test(nazwa)) biblioteki.add(p);
+    if (p.startsWith('vendor/fonty/') && /\.(woff2|css)$/.test(nazwa)) biblioteki.add(p);
   }
   const porzadek = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   return { powloka: [...powloka].sort(porzadek), biblioteki: [...biblioteki].sort(porzadek) };

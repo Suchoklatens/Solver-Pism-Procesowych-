@@ -8,6 +8,7 @@ Stan na 4 grudnia 2026. Każde repozytorium zostało pobrane i jego plik licencj
 | --- | --- | --- | --- |
 | [domoritz/clingo-wasm](https://github.com/domoritz/clingo-wasm) | npm 0.6.0 | Apache-2.0 | Solver. Zależność npm (testy, wiersz poleceń) i kopia w `vendor/clingo-wasm/` (przeglądarka). Bez zmian. |
 | [mozilla/pdf.js](https://github.com/mozilla/pdf.js) | npm pdfjs-dist 6.5.438 | Apache-2.0 | Odczyt tekstów jednolitych publikowanych tylko w PDF. Zależność npm i kopia w `vendor/pdfjs/`. Bez zmian. |
+| [IBM Plex Sans, IBM Plex Mono](https://github.com/IBM/plex), [Newsreader](https://github.com/productiontype/Newsreader) | npm @fontsource/ibm-plex-sans, @fontsource/ibm-plex-mono, @fontsource/newsreader 5.3.0 | OFL-1.1 | Fonty aplikacji (tylko zestawy łacińskie), kopia w `vendor/fonty/` z licencjami, żeby strona działała bez sieci. Bez zmian. |
 | [appliedai-pl/polish-law-checker](https://github.com/appliedai-pl/polish-law-checker) | b420e6e | MIT | Przeniesione z Pythona na JavaScript, patrz niżej. Oryginał w `third_party/polish-law-checker/`. |
 | [pawelkwaczynski/stillaw](https://github.com/pawelkwaczynski/stillaw) | 1633823 | MIT | Przeniesione z Pythona na JavaScript, patrz niżej. Oryginał i dane testowe w `third_party/stillaw/`. |
 | [apiotrowski-afk/legal-cite-pl](https://github.com/apiotrowski-afk/legal-cite-pl) | b6113a5 | Apache-2.0 | Metoda brzmienia na dzień przeniesiona z Pythona na JavaScript, patrz niżej. Oryginał w `third_party/legal-cite-pl/`. |

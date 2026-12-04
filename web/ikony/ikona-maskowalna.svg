@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <title>Solverito</title>
-  <rect width="512" height="512" fill="#1f4e79"/>
+  <rect width="512" height="512" fill="#1c1a16"/>
   <g transform="translate(256 256) scale(.86) translate(-256 -256)">
-    <rect x="136" y="96" width="240" height="320" rx="22" fill="#f6f5f1"/>
-    <rect x="176" y="146" width="160" height="16" rx="8" fill="#1f4e79" opacity=".35"/>
-    <rect x="176" y="186" width="160" height="16" rx="8" fill="#1f4e79" opacity=".35"/>
-    <rect x="176" y="226" width="112" height="16" rx="8" fill="#1f4e79" opacity=".35"/>
-    <rect x="190" y="282" width="22" height="96" rx="6" fill="#1f4e79"/>
-    <rect x="190" y="319" width="132" height="22" rx="6" fill="#1f4e79"/>
+    <rect x="136" y="96" width="240" height="320" rx="14" fill="#f5f3ee"/>
+    <rect x="182" y="96" width="6" height="320" fill="#c4452f"/>
+    <rect x="210" y="152" width="132" height="14" rx="3" fill="#1c1a16" opacity=".28"/>
+    <rect x="210" y="192" width="132" height="14" rx="3" fill="#1c1a16" opacity=".28"/>
+    <rect x="210" y="232" width="132" height="14" rx="3" fill="#1c1a16" opacity=".28"/>
+    <rect x="210" y="272" width="96" height="14" rx="3" fill="#1c1a16" opacity=".28"/>
+    <rect x="210" y="336" width="72" height="18" rx="3" fill="#1c1a16"/>
   </g>
 </svg>
