@@ -1,0 +1,6 @@
+Źródło: https://github.com/marekkowalczyk/polish-law-lean
+Commit: d23d5ddbbd228c8300a2a8425116b4f98866ee55 (2026-11-13)
+Pobrano: 2026-12-04
+Pliki skopiowane bez zmian:
+  PolishLawLean/KPC/Art598_15.lean
+  README.md

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Suchoklatens/Solver-Pism-Procesowych-/schemat/pismo.schema.json",
+  "title": "Rozbiór pisma procesowego",
+  "description": "Pismo rozłożone na węzły argumentu. Schemat opisuje kształt danych; odwołania między węzłami i cykle sprawdza silnik/walidacja.js.",
+  "type": "object",
+  "required": ["wersja", "pismo", "wezly"],
+  "additionalProperties": false,
+  "properties": {
+    "wersja": { "const": "0.1" },
+    "pismo": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "typ": { "type": "string", "description": "Nazwa typu pisma, np. pozew, apelacja, wniosek_o_zabezpieczenie. Informacyjna." },
+        "procedura": { "enum": ["cywilna", "administracyjna", "sadowoadministracyjna", "karna"] },
+        "schematy": {
+          "type": "array",
+          "items": { "enum": ["roszczenie", "obrona", "kontrola", "wniosek_procesowy", "oswiadczenie", "ogolny"] }
+        },
+        "tytul": { "type": "string" }
+      }
+    },
+    "dokumenty": {
+      "description": "Inne dokumenty, do których pismo się odnosi.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "rola"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "rola": { "enum": ["sad", "przeciwnik", "wlasne", "zalacznik"] },
+          "tytul": { "type": "string" }
+        }
+      }
+    },
+    "wezly": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/zadanie" },
+          { "$ref": "#/$defs/rozstrzygniecie" },
+          { "$ref": "#/$defs/regula" },
+          { "$ref": "#/$defs/przeslanka" },
+          { "$ref": "#/$defs/twierdzenie" },
+          { "$ref": "#/$defs/oparcie" },
+          { "$ref": "#/$defs/atak" },
+          { "$ref": "#/$defs/ocena" },
+          { "$ref": "#/$defs/odeslanie" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+    "ids": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+    "kwota": { "description": "Kwota w złotych: liczba albo napis w rodzaju „12 345,67 zł”.", "type": ["number", "string"] },
+    "fragment": {
+      "description": "Miejsce w tekście dokumentu, z którego powstał węzeł.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "od": { "type": "integer", "minimum": 0 },
+        "do": { "type": "integer", "minimum": 0 },
+        "cytat": { "type": "string" }
+      }
+    },
+    "wspolne": {
+      "type": "object",
+      "required": ["id", "rodzaj", "tresc"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "tresc": { "type": "string", "minLength": 1 },
+        "dokument": { "$ref": "#/$defs/id", "description": "Domyślnie: pismo.id." },
+        "fragment": { "$ref": "#/$defs/fragment" }
+      }
+    },
+    "zadanie": {
+      "description": "Czynność, o którą pismo wnosi.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "unevaluatedProperties": false,
+      "properties": {
+        "rodzaj": { "const": "zadanie" },
+        "przeciw": { "$ref": "#/$defs/id", "description": "Teza z innego dokumentu, którą żądanie zwalcza (wyrok, roszczenie przeciwnika)." },
+        "ewentualne_wobec": { "$ref": "#/$defs/id" },
+        "kwota": { "$ref": "#/$defs/kwota" },
+        "skladniki": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kwota"],
+            "additionalProperties": false,
+            "properties": { "opis": { "type": "string" }, "kwota": { "$ref": "#/$defs/kwota" } }
+          }
+        }
+      }
+    },
+    "rozstrzygniecie": {
+      "description": "Teza cudzego dokumentu: rozstrzygnięcie sądu albo organu.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "unevaluatedProperties": false,
+      "properties": { "rodzaj": { "const": "rozstrzygniecie" } }
+    },
+    "regula": {
+      "description": "Norma: jeżeli zachodzą przesłanki, następuje skutek.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "required": ["skutek"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "rodzaj": { "const": "regula" },
+        "przeslanki": { "$ref": "#/$defs/ids" },
+        "skutek": { "$ref": "#/$defs/id", "description": "Żądanie, rozstrzygnięcie, przesłanka innej reguły albo atak." },
+        "status": {
+          "enum": ["z_pisma", "niezweryfikowana", "zweryfikowana"],
+          "description": "z_pisma: tak, jak ją przytacza pismo (poziom 1). niezweryfikowana: sformalizowana z przepisu, czeka na prawnika. zweryfikowana: zatwierdzona."
+        },
+        "zrodlo": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "akt": { "type": "string", "description": "Adres ELI, np. DU/1964/93." },
+            "jednostka": { "type": "string", "description": "Np. art. 647^1 § 1." },
+            "na_dzien": { "type": "string", "format": "date" }
+          }
+        }
+      }
+    },
+    "przeslanka": {
+      "description": "Warunek reguły.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "unevaluatedProperties": false,
+      "properties": { "rodzaj": { "const": "przeslanka" } }
+    },
+    "twierdzenie": {
+      "description": "Fakt podany w dokumencie.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "unevaluatedProperties": false,
+      "properties": {
+        "rodzaj": { "const": "twierdzenie" },
+        "spelnia": { "$ref": "#/$defs/ids", "description": "Przesłanki, które ten fakt spełnia, albo ataki, które uzasadnia." },
+        "wyklucza": { "$ref": "#/$defs/ids", "description": "Twierdzenia, które nie mogą być prawdziwe jednocześnie z tym." }
+      }
+    },
+    "oparcie": {
+      "description": "To, na czym stoi twierdzenie.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "required": ["typ"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "rodzaj": { "const": "oparcie" },
+        "typ": { "enum": ["dowod", "przyznanie", "brak_zaprzeczenia", "domniemanie", "fakt_powszechnie_znany"] },
+        "wspiera": { "$ref": "#/$defs/ids" }
+      }
+    },
+    "atak": {
+      "description": "Zaprzeczenie faktu, zarzut, zarzut uchybienia albo spór o wykładnię.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "required": ["typ", "cel"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "rodzaj": { "const": "atak" },
+        "typ": { "enum": ["zaprzeczenie", "zarzut", "uchybienie", "wykladnia"] },
+        "cel": { "$ref": "#/$defs/id" },
+        "prawo": { "enum": ["procesowe", "materialne"] },
+        "wplyw_na_wynik": { "type": "boolean", "description": "Czy pismo wskazuje wpływ uchybienia procesowego na wynik sprawy." }
+      }
+    },
+    "ocena": {
+      "description": "Znacznik: o tym węźle rozstrzyga sąd, nie logika.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "required": ["dotyczy"],
+      "unevaluatedProperties": false,
+      "properties": { "rodzaj": { "const": "ocena" }, "dotyczy": { "$ref": "#/$defs/id" } }
+    },
+    "odeslanie": {
+      "description": "Wskazanie na węzeł innego dokumentu bez atakowania go, np. przyznanie faktu.",
+      "allOf": [{ "$ref": "#/$defs/wspolne" }],
+      "required": ["cel"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "rodzaj": { "const": "odeslanie" },
+        "typ": { "enum": ["przyznanie", "powolanie"] },
+        "cel": { "$ref": "#/$defs/id" }
+      }
+    }
+  }
+}

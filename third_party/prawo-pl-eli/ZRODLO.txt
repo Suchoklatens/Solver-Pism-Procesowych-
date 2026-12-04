@@ -1,0 +1,5 @@
+Źródło: https://github.com/jamarpl21/prawo-pl-eli
+Commit: b21efea53affe72e0a4ba6f08997810d43a4fded (2026-11-20)
+Pobrano: 2026-12-04
+Pliki skopiowane bez zmian:
+  plugins/prawo-pl-eli/skills/prawo-pl-eli/references/api.md

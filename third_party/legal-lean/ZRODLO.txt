@@ -1,0 +1,7 @@
+Źródło: https://github.com/edu-ap/legal-lean
+Commit: 629d404fbfb352c27af2e1e106d7f309e7a87b7c (2026-06-11)
+Pobrano: 2026-12-04
+Pliki skopiowane bez zmian:
+  LegalLean/Core.lean
+  LegalLean/Defeasible.lean
+  LegalLean/IR/Legal.lean

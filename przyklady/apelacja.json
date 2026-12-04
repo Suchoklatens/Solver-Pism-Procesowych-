@@ -1,0 +1,30 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "apelacja",
+    "typ": "apelacja",
+    "procedura": "cywilna",
+    "schematy": ["kontrola"],
+    "tytul": "Apelacja powoda od wyroku oddalającego powództwo o zapłatę (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "wyrok", "rola": "sad", "tytul": "Wyrok sądu pierwszej instancji z uzasadnieniem" }
+  ],
+  "wezly": [
+    { "id": "w-roz", "rodzaj": "rozstrzygniecie", "dokument": "wyrok", "tresc": "Powództwo oddalone" },
+
+    { "id": "w-r1", "rodzaj": "regula", "dokument": "wyrok", "tresc": "Wynagrodzenie za roboty nie jest wymagalne przed ich odbiorem", "przeslanki": ["w-p1"], "skutek": "w-roz" },
+    { "id": "w-p1", "rodzaj": "przeslanka", "dokument": "wyrok", "tresc": "Roboty nie zostały odebrane" },
+    { "id": "w-t1", "rodzaj": "twierdzenie", "dokument": "wyrok", "tresc": "Strony nie podpisały protokołu odbioru", "spelnia": ["w-p1"] },
+
+    { "id": "w-r2", "rodzaj": "regula", "dokument": "wyrok", "tresc": "Powód musi wykazać wysokość dochodzonego wynagrodzenia", "przeslanki": ["w-p2"], "skutek": "w-roz" },
+    { "id": "w-p2", "rodzaj": "przeslanka", "dokument": "wyrok", "tresc": "Wysokość roszczenia nie została wykazana" },
+    { "id": "w-t2", "rodzaj": "twierdzenie", "dokument": "wyrok", "tresc": "Powód nie przedstawił kosztorysu powykonawczego", "spelnia": ["w-p2"] },
+
+    { "id": "a-z1", "rodzaj": "zadanie", "tresc": "Zmiana wyroku i zasądzenie dochodzonej kwoty", "przeciw": "w-roz" },
+    { "id": "a-a1", "rodzaj": "atak", "typ": "uchybienie", "prawo": "procesowe", "cel": "w-t1", "tresc": "Sąd pominął protokół odbioru złożony do akt" },
+    { "id": "a-t1", "rodzaj": "twierdzenie", "tresc": "Protokół odbioru został złożony jako załącznik do pozwu", "spelnia": ["a-a1"] },
+    { "id": "a-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Załącznik nr 4 do pozwu", "wspiera": ["a-t1"] },
+    { "id": "a-oc1", "rodzaj": "ocena", "dotyczy": "a-t1", "tresc": "Czy dokument powołany w apelacji jest protokołem odbioru końcowego." }
+  ]
+}

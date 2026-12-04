@@ -1,0 +1,49 @@
+// Przekład rozbioru pisma (JSON) na fakty clingo.
+import { dokumentWezla } from './walidacja.js';
+
+const q = (id) => `"${id}"`;
+const lista = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+
+export function fakty(rozbior) {
+  const out = [];
+  const f = (nazwa, ...arg) => out.push(`${nazwa}(${arg.join(',')}).`);
+
+  f('pismo', q(rozbior.pismo.id));
+  for (const d of rozbior.dokumenty ?? []) f('rola', q(d.id), d.rola);
+
+  for (const w of rozbior.wezly) {
+    f('wezel', q(w.id), w.rodzaj, q(dokumentWezla(rozbior, w)));
+    switch (w.rodzaj) {
+      case 'zadanie':
+        if (w.przeciw !== undefined) f('przeciw', q(w.id), q(w.przeciw));
+        if (w.ewentualne_wobec !== undefined) f('ewentualne', q(w.id), q(w.ewentualne_wobec));
+        break;
+      case 'regula':
+        f('regula_skutek', q(w.id), q(w.skutek));
+        for (const p of lista(w.przeslanki)) f('regula_przeslanka', q(w.id), q(p));
+        if (w.status === 'niezweryfikowana') f('niezweryfikowana', q(w.id));
+        break;
+      case 'twierdzenie':
+        for (const p of lista(w.spelnia)) f('spelnia', q(w.id), q(p));
+        for (const t of lista(w.wyklucza)) f('wyklucza', q(w.id), q(t));
+        break;
+      case 'oparcie':
+        for (const t of lista(w.wspiera)) f('wspiera', q(w.id), q(t));
+        break;
+      case 'atak':
+        f('atak_cel', q(w.id), q(w.cel));
+        f('atak_typ', q(w.id), w.typ);
+        if (w.typ === 'uchybienie' && w.prawo === 'procesowe' && w.wplyw_na_wynik !== true) f('bez_wplywu', q(w.id));
+        break;
+      case 'ocena':
+        f('ocena_dot', q(w.id), q(w.dotyczy));
+        break;
+      case 'odeslanie':
+        f('odeslanie_cel', q(w.id), q(w.cel));
+        break;
+      default:
+        break;
+    }
+  }
+  return out.join('\n') + '\n';
+}

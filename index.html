@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solverito: sprawdzarka pism procesowych</title>
+  <link rel="stylesheet" href="web/styl.css">
+</head>
+<body>
+  <header>
+    <h1>Solverito</h1>
+    <p>Sprawdzarka pism procesowych. Szkic: poziom 1 (czy żądanie wynika z tego, co pismo samo twierdzi).</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="h-rozbior">
+      <h2 id="h-rozbior">Rozbiór pisma</h2>
+      <p class="opis">Rozbiór to pismo rozłożone na węzły argumentu. Na razie wkleja się go ręcznie jako JSON; rozbiór przez model językowy jest następnym krokiem.</p>
+      <div class="rzad">
+        <label for="przyklad">Przykład</label>
+        <select id="przyklad">
+          <option value="apelacja">Apelacja (kontrola)</option>
+          <option value="pozew">Pozew (roszczenie)</option>
+          <option value="odpowiedz-na-pozew">Odpowiedź na pozew (obrona)</option>
+        </select>
+        <button id="sprawdz" type="button">Sprawdź</button>
+      </div>
+      <details>
+        <summary>Pokaż i edytuj rozbiór (JSON)</summary>
+        <textarea id="rozbior" spellcheck="false" rows="16" aria-label="Rozbiór pisma w formacie JSON"></textarea>
+      </details>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-wynik">
+      <h2 id="h-wynik">Wynik</h2>
+      <div class="zakladki" role="tablist">
+        <button role="tab" aria-selected="true" data-widok="usterki" type="button">Usterki</button>
+        <button role="tab" aria-selected="false" data-widok="drzewo" type="button">Drzewo</button>
+        <button role="tab" aria-selected="false" data-widok="zalozenia" type="button">Założenia</button>
+      </div>
+      <div id="widok-usterki" class="widok"></div>
+      <div id="widok-drzewo" class="widok" hidden></div>
+      <div id="widok-zalozenia" class="widok" hidden></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-przepisy">
+      <h2 id="h-przepisy">Powołane przepisy</h2>
+      <p class="opis">Wklej tekst pisma. Narzędzie wypisze powołania przepisów. Artykuł można pobrać słowo w słowo z najnowszego tekstu jednolitego w API Sejmu.</p>
+      <textarea id="tekst-pisma" rows="5" aria-label="Tekst pisma" placeholder="np. Na podstawie art. 647¹ § 1 k.c. wnoszę o…"></textarea>
+      <div class="rzad"><button id="szukaj-cytowan" type="button">Znajdź powołania</button></div>
+      <ul id="cytowania" class="lista"></ul>
+      <div class="rzad">
+        <label for="akt">Akt</label>
+        <select id="akt">
+          <option value="DU/1964/93">Kodeks cywilny</option>
+          <option value="DU/1964/296">Kodeks postępowania cywilnego</option>
+          <option value="DU/1960/168">Kodeks postępowania administracyjnego</option>
+          <option value="DU/2014/827">Ustawa o prawach konsumenta</option>
+        </select>
+        <label for="artykul">Artykuł</label>
+        <input id="artykul" size="8" placeholder="647^1">
+        <button id="pobierz-artykul" type="button">Pobierz</button>
+      </div>
+      <div id="przepis" class="przepis"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Wynik jest pomocą dla prawnika, nie poradą. „Zamknięte” znaczy: w przyjętym rozbiorze żądanie wynika z powołanych reguł i faktów. Nie znaczy, że sąd je uwzględni.</p>
+  </footer>
+
+  <script type="module" src="web/app.js"></script>
+</body>
+</html>

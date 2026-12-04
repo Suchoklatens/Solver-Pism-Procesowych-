@@ -1,0 +1,24 @@
+{
+  "name": "solverito",
+  "version": "0.1.0",
+  "description": "Sprawdzarka pism procesowych: rozbiór pisma na argument i kontrola logiczna solverem (clingo).",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "sprawdz": "node silnik/cli.js",
+    "vendor": "node narzedzia/vendor.js",
+    "start": "node narzedzia/serwer.js"
+  },
+  "dependencies": {
+    "clingo-wasm": "0.6.0",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "odpowiedz",
+    "typ": "odpowiedz_na_pozew",
+    "procedura": "cywilna",
+    "schematy": ["obrona", "roszczenie"],
+    "tytul": "Odpowiedź na pozew o zapłatę wynagrodzenia (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "pozew", "rola": "przeciwnik", "tytul": "Pozew o zapłatę" }
+  ],
+  "wezly": [
+    { "id": "pz-z1", "rodzaj": "zadanie", "dokument": "pozew", "tresc": "Zasądzenie wynagrodzenia za roboty" },
+    { "id": "pz-r1", "rodzaj": "regula", "dokument": "pozew", "tresc": "Wykonawcy należy się umówione wynagrodzenie za wykonane i odebrane roboty", "przeslanki": ["pz-p1", "pz-p2", "pz-p3", "pz-p4"], "skutek": "pz-z1" },
+    { "id": "pz-p1", "rodzaj": "przeslanka", "dokument": "pozew", "tresc": "Strony łączyła umowa o roboty budowlane" },
+    { "id": "pz-p2", "rodzaj": "przeslanka", "dokument": "pozew", "tresc": "Powód wykonał roboty" },
+    { "id": "pz-p3", "rodzaj": "przeslanka", "dokument": "pozew", "tresc": "Roboty zostały odebrane" },
+    { "id": "pz-p4", "rodzaj": "przeslanka", "dokument": "pozew", "tresc": "Termin zapłaty upłynął" },
+    { "id": "pz-t1", "rodzaj": "twierdzenie", "dokument": "pozew", "tresc": "Strony zawarły umowę podwykonawczą", "spelnia": ["pz-p1"] },
+    { "id": "pz-t2", "rodzaj": "twierdzenie", "dokument": "pozew", "tresc": "Powód wykonał warstwę kruszywa na całym odcinku", "spelnia": ["pz-p2"] },
+    { "id": "pz-t3", "rodzaj": "twierdzenie", "dokument": "pozew", "tresc": "Pozwany odebrał roboty bez zastrzeżeń", "spelnia": ["pz-p3"] },
+    { "id": "pz-t4", "rodzaj": "twierdzenie", "dokument": "pozew", "tresc": "Termin płatności faktur upłynął", "spelnia": ["pz-p4"] },
+
+    { "id": "o-z1", "rodzaj": "zadanie", "tresc": "Oddalenie powództwa w całości", "przeciw": "pz-z1" },
+    { "id": "o-x1", "rodzaj": "odeslanie", "typ": "przyznanie", "cel": "pz-t1", "tresc": "Pozwany przyznaje zawarcie umowy podwykonawczej" },
+    { "id": "o-a1", "rodzaj": "atak", "typ": "zaprzeczenie", "cel": "pz-t3", "tresc": "Pozwany zaprzecza, aby odebrał roboty" },
+    { "id": "o-a2", "rodzaj": "atak", "typ": "zarzut", "cel": "pz-p2", "tresc": "Roboty wykonano wadliwie: warstwa nie ma wymaganego profilu" },
+    { "id": "o-t2", "rodzaj": "twierdzenie", "tresc": "Pomiary geodezyjne wykazały odchyłki profilu ponad dopuszczalne", "spelnia": ["o-a2"] },
+    { "id": "o-o2", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Operat geodezyjny", "wspiera": ["o-t2"] },
+    { "id": "o-oc1", "rodzaj": "ocena", "dotyczy": "o-a2", "tresc": "Czy stwierdzone odchyłki są wadą istotną." }
+  ]
+}

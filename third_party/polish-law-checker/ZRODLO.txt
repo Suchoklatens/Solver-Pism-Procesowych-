@@ -1,0 +1,9 @@
+Źródło: https://github.com/appliedai-pl/polish-law-checker
+Commit: b420e6e5500e1e9ef079455db88df88b1ba3515c (2026-10-20)
+Pobrano: 2026-12-04
+Pliki skopiowane bez zmian:
+  plugins/polish-law-checker/skills/polish-law-checker/scripts/eli.py
+  tests/test_eli.py
+  tests/fixtures/consolidated.html
+  tests/fixtures/draft.md
+  README.md

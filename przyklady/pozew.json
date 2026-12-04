@@ -1,0 +1,42 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "pozew",
+    "typ": "pozew",
+    "procedura": "cywilna",
+    "schematy": ["roszczenie"],
+    "tytul": "Pozew podwykonawcy o zapłatę wynagrodzenia za roboty budowlane (przykład schematyczny)"
+  },
+  "dokumenty": [],
+  "wezly": [
+    {
+      "id": "p-z1", "rodzaj": "zadanie", "tresc": "Zasądzenie 100 000 zł wynagrodzenia z odsetkami",
+      "kwota": 100000,
+      "skladniki": [
+        { "opis": "Faktura nr 1", "kwota": 60000 },
+        { "opis": "Faktura nr 2", "kwota": 30000 }
+      ]
+    },
+    { "id": "p-r1", "rodzaj": "regula", "tresc": "Wykonawcy należy się umówione wynagrodzenie za wykonane i odebrane roboty", "status": "z_pisma", "przeslanki": ["p-p1", "p-p2", "p-p3", "p-p4"], "skutek": "p-z1" },
+    { "id": "p-p1", "rodzaj": "przeslanka", "tresc": "Strony łączyła umowa o roboty budowlane" },
+    { "id": "p-p2", "rodzaj": "przeslanka", "tresc": "Powód wykonał roboty" },
+    { "id": "p-p3", "rodzaj": "przeslanka", "tresc": "Roboty zostały odebrane" },
+    { "id": "p-p4", "rodzaj": "przeslanka", "tresc": "Termin zapłaty upłynął" },
+
+    { "id": "p-t1", "rodzaj": "twierdzenie", "tresc": "Strony zawarły umowę podwykonawczą", "spelnia": ["p-p1"] },
+    { "id": "p-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Umowa podwykonawcza", "wspiera": ["p-t1"] },
+    { "id": "p-t2", "rodzaj": "twierdzenie", "tresc": "Powód wykonał warstwę kruszywa na całym odcinku", "spelnia": ["p-p2"] },
+    { "id": "p-o2", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Wpisy w dzienniku budowy", "wspiera": ["p-t2"] },
+    { "id": "p-t4", "rodzaj": "twierdzenie", "tresc": "Termin płatności faktur upłynął", "spelnia": ["p-p4"] },
+    { "id": "p-t5", "rodzaj": "twierdzenie", "tresc": "Pozwany jest dużym przedsiębiorcą" },
+
+    { "id": "p-z2", "rodzaj": "zadanie", "tresc": "Ewentualnie: zasądzenie tej samej kwoty jako zwrotu bezpodstawnego wzbogacenia", "ewentualne_wobec": "p-z1" },
+    { "id": "p-r2", "rodzaj": "regula", "tresc": "Kto bez podstawy prawnej uzyskał korzyść kosztem innej osoby, musi ją zwrócić", "status": "z_pisma", "przeslanki": ["p-p5", "p-p6"], "skutek": "p-z2" },
+    { "id": "p-p5", "rodzaj": "przeslanka", "tresc": "Świadczenie nie miało podstawy prawnej" },
+    { "id": "p-p6", "rodzaj": "przeslanka", "tresc": "Pozwany uzyskał korzyść kosztem powoda" },
+    { "id": "p-t6", "rodzaj": "twierdzenie", "tresc": "Umowa podwykonawcza jest nieważna", "spelnia": ["p-p5"], "wyklucza": ["p-t1"] },
+    { "id": "p-o6", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Umowa podwykonawcza zawarta bez wymaganej formy", "wspiera": ["p-t6"] },
+    { "id": "p-t7", "rodzaj": "twierdzenie", "tresc": "Pozwany korzysta z wykonanej warstwy kruszywa", "spelnia": ["p-p6"] },
+    { "id": "p-o7", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Dokumentacja fotograficzna", "wspiera": ["p-t7"] }
+  ]
+}

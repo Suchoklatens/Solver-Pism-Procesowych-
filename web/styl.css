@@ -1,0 +1,118 @@
+:root {
+  --tlo: #f6f5f1;
+  --karta: #ffffff;
+  --tekst: #1d1d1b;
+  --cichy: #5c5b57;
+  --linia: #d9d6cd;
+  --akcent: #1f4e79;
+  --usterka: #b3261e;
+  --usterka-tlo: #fbe9e7;
+  --ostrzezenie: #8a5a00;
+  --ostrzezenie-tlo: #fff4d6;
+  --uwaga: #3d5a80;
+  --uwaga-tlo: #e8eef6;
+  --dobrze: #1b6e3c;
+  --dobrze-tlo: #e3f3e8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--tlo);
+  color: var(--tekst);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+header, main, footer { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+header { padding-top: 1.5rem; }
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+header p, .opis, footer p { color: var(--cichy); margin: .25rem 0 1rem; }
+footer { padding-bottom: 2rem; font-size: .9rem; }
+
+.panel {
+  background: var(--karta);
+  border: 1px solid var(--linia);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.rzad { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+
+button, select, input, textarea { font: inherit; }
+button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--akcent);
+  border-radius: 8px;
+  background: var(--akcent);
+  color: #fff;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: default; }
+select, input { min-height: 44px; padding: 0 .5rem; border: 1px solid var(--linia); border-radius: 8px; background: #fff; }
+textarea {
+  width: 100%;
+  padding: .5rem;
+  border: 1px solid var(--linia);
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .85rem;
+}
+#tekst-pisma { font-family: inherit; font-size: 1rem; }
+details summary { cursor: pointer; padding: .5rem 0; color: var(--akcent); }
+:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+.zakladki { display: flex; gap: .25rem; border-bottom: 1px solid var(--linia); margin-bottom: .75rem; }
+.zakladki button {
+  background: none;
+  color: var(--cichy);
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding: 0 .75rem;
+}
+.zakladki button[aria-selected="true"] { color: var(--tekst); border-bottom-color: var(--akcent); font-weight: 600; }
+
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista li { padding: .6rem .75rem; border-radius: 8px; margin: .4rem 0; border-left: 4px solid var(--linia); background: #fafaf8; }
+.waga { display: inline-block; font-size: .78rem; font-weight: 700; margin-right: .5rem; }
+.usterka { border-left-color: var(--usterka) !important; background: var(--usterka-tlo) !important; }
+.usterka .waga { color: var(--usterka); }
+.ostrzezenie { border-left-color: var(--ostrzezenie) !important; background: var(--ostrzezenie-tlo) !important; }
+.ostrzezenie .waga { color: var(--ostrzezenie); }
+.uwaga { border-left-color: var(--uwaga) !important; background: var(--uwaga-tlo) !important; }
+.uwaga .waga { color: var(--uwaga); }
+.czysto { border-left-color: var(--dobrze) !important; background: var(--dobrze-tlo) !important; }
+
+.zadania { list-style: none; margin: 0 0 .75rem; padding: 0; }
+.zadania li { display: flex; gap: .5rem; align-items: baseline; padding: .35rem 0; }
+
+.stan {
+  flex: none;
+  font-size: .75rem;
+  font-weight: 700;
+  padding: .1rem .45rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.stan-zamkniete, .stan-stoi { color: var(--dobrze); }
+.stan-otwarte, .stan-otwarty { color: var(--usterka); }
+.stan-zalezy_od_oceny { color: var(--ostrzezenie); }
+.stan-niezweryfikowane { color: var(--uwaga); }
+.stan-podwazony, .stan-upada { color: var(--ostrzezenie); }
+
+.drzewo, .drzewo ul { list-style: none; margin: 0; padding-left: 1rem; border-left: 1px solid var(--linia); }
+.drzewo { padding-left: 0; border-left: none; }
+.drzewo li { margin: .35rem 0; }
+.wezel { display: flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; }
+.rodzaj { font-size: .75rem; color: var(--cichy); text-transform: lowercase; flex: none; }
+.dokument { font-size: .75rem; color: var(--cichy); font-style: italic; }
+
+.przepis { white-space: pre-wrap; margin-top: .5rem; }
+.przepis .zrodlo { color: var(--cichy); font-size: .85rem; }
+#status { min-height: 1.5rem; color: var(--cichy); margin: .25rem 0 0; }
+.blad { color: var(--usterka) !important; }

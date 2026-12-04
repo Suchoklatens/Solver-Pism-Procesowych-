@@ -1,0 +1,9 @@
+Źródło: https://github.com/crankshift/lawpowers
+Commit: 36188da33115ac3844a6ffe43212e91f18529e6f (2026-06-02)
+Pobrano: 2026-12-04
+Pliki skopiowane bez zmian:
+  skills/pl/law-pl-calculating-odsetki/SKILL.md
+  skills/pl/law-pl-calculating-oplata-sadowa/SKILL.md
+  skills/pl/law-pl-checking-przedawnienie/SKILL.md
+  skills/pl/law-pl-determining-wps/SKILL.md
+  skills/pl/law-pl-citing-polish-law/SKILL.md
