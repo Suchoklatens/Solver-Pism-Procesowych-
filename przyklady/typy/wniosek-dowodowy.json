@@ -1,0 +1,31 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "dowodowy",
+    "typ": "wniosek_dowodowy",
+    "procedura": "cywilna",
+    "schematy": ["wniosek_procesowy"],
+    "tytul": "Wniosek dowodowy o dopuszczenie dowodu z opinii biegłego w piśmie przygotowawczym (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "odpowiedz", "rola": "przeciwnik", "tytul": "Odpowiedź na pozew" }
+  ],
+  "wezly": [
+    { "id": "d-z1", "rodzaj": "zadanie", "tresc": "Dopuszczenie dowodu z opinii biegłego z zakresu budownictwa" },
+    { "id": "d-r1", "rodzaj": "regula", "tresc": "Sąd przeprowadza dowód oznaczony we wniosku w sposób umożliwiający jego przeprowadzenie, jeżeli wniosek wyszczególnia fakty do wykazania, a fakty te są sporne i istotne dla rozstrzygnięcia", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 235^1 i art. 235^2 § 1 pkt 2", "na_dzien": "2026-12-04" }, "przeslanki": ["d-p1", "d-p2", "d-p3", "d-p4"], "skutek": "d-z1" },
+    { "id": "d-p1", "rodzaj": "przeslanka", "tresc": "Dowód jest oznaczony w sposób umożliwiający jego przeprowadzenie" },
+    { "id": "d-p2", "rodzaj": "przeslanka", "tresc": "Wniosek wyszczególnia fakty, które mają zostać wykazane tym dowodem" },
+    { "id": "d-p3", "rodzaj": "przeslanka", "tresc": "Fakty te są sporne" },
+    { "id": "d-p4", "rodzaj": "przeslanka", "tresc": "Fakty te są istotne dla rozstrzygnięcia sprawy" },
+
+    { "id": "d-t1", "rodzaj": "twierdzenie", "tresc": "Wniosek wskazuje specjalność biegłego i pytania do opinii", "spelnia": ["d-p1"] },
+    { "id": "d-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Treść niniejszego wniosku", "wspiera": ["d-t1"] },
+    { "id": "d-t3", "rodzaj": "twierdzenie", "tresc": "Pozwany zaprzeczył, aby roboty miały wady", "spelnia": ["d-p3"] },
+    { "id": "d-o3", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Odpowiedź na pozew w aktach sprawy", "wspiera": ["d-t3"] },
+    { "id": "d-t4", "rodzaj": "twierdzenie", "tresc": "Wysokość obniżenia wynagrodzenia zależy od zakresu wad robót", "spelnia": ["d-p4"] },
+    { "id": "d-o4", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Umowa o roboty z postanowieniem o obniżeniu wynagrodzenia", "wspiera": ["d-t4"] },
+
+    { "id": "d-t5", "rodzaj": "twierdzenie", "tresc": "Roboty mają wady nawierzchni" },
+    { "id": "d-o5", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Opinia biegłego z zakresu budownictwa (wnioskowana)", "wspiera": ["d-t5"] }
+  ]
+}

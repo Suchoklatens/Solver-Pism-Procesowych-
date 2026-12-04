@@ -1,0 +1,28 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "cofniecie",
+    "typ": "cofniecie_pozwu",
+    "procedura": "cywilna",
+    "schematy": ["oswiadczenie"],
+    "tytul": "Oświadczenie powoda o cofnięciu pozwu bez zrzeczenia się roszczenia (przykład schematyczny)"
+  },
+  "dokumenty": [],
+  "wezly": [
+    { "id": "c-z1", "rodzaj": "zadanie", "tresc": "Powód cofa pozew bez zrzeczenia się roszczenia" },
+
+    { "id": "c-r1", "rodzaj": "regula", "tresc": "Pozew może być cofnięty bez zezwolenia pozwanego aż do rozpoczęcia rozprawy", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 203 § 1 (pierwsza część zdania)", "na_dzien": "2026-12-04" }, "przeslanki": ["c-p1"], "skutek": "c-z1" },
+    { "id": "c-p1", "rodzaj": "przeslanka", "tresc": "Rozprawa jeszcze się nie rozpoczęła" },
+
+    { "id": "c-r2", "rodzaj": "regula", "tresc": "Pozew połączony ze zrzeczeniem się roszczenia może być cofnięty bez zezwolenia pozwanego aż do wydania wyroku", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 203 § 1 (druga część zdania)", "na_dzien": "2026-12-04" }, "przeslanki": ["c-p2", "c-p3"], "skutek": "c-z1" },
+    { "id": "c-p2", "rodzaj": "przeslanka", "tresc": "Z cofnięciem pozwu połączone jest zrzeczenie się roszczenia" },
+    { "id": "c-p3", "rodzaj": "przeslanka", "tresc": "Wyrok nie został jeszcze wydany" },
+
+    { "id": "c-r3", "rodzaj": "regula", "tresc": "Po rozpoczęciu rozprawy cofnięcie pozwu bez zrzeczenia się roszczenia wymaga zgody pozwanego; milczenie pozwanego w terminie dwutygodniowym uważa się za zgodę", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 203 § 1 i 3", "na_dzien": "2026-12-04" }, "przeslanki": ["c-p4"], "skutek": "c-z1" },
+    { "id": "c-p4", "rodzaj": "przeslanka", "tresc": "Pozwany zezwolił na cofnięcie pozwu albo nie sprzeciwił się mu w terminie" },
+
+    { "id": "c-t3", "rodzaj": "twierdzenie", "tresc": "Sprawa nie została zakończona wyrokiem", "spelnia": ["c-p3"] },
+    { "id": "c-o3", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Akta sprawy", "wspiera": ["c-t3"] },
+    { "id": "c-t1", "rodzaj": "twierdzenie", "tresc": "Pierwsza rozprawa odbyła się przed złożeniem oświadczenia o cofnięciu pozwu" }
+  ]
+}

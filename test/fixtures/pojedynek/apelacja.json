@@ -1,0 +1,165 @@
+{
+ "wersja": 1,
+ "strony": {
+  "moja": {
+   "nazwa": "Powód",
+   "rola": "powod"
+  },
+  "przeciwnik": {
+   "nazwa": "Pozwany",
+   "rola": "pozwany"
+  }
+ },
+ "pisma": [
+  {
+   "id": "p1",
+   "strona": "sad",
+   "typ": "wyrok",
+   "data": "2026-06-01",
+   "kolejnosc": 1
+  },
+  {
+   "id": "p2",
+   "strona": "przeciwnik",
+   "typ": "apelacja",
+   "data": "2026-07-10",
+   "kolejnosc": 2
+  },
+  {
+   "id": "p3",
+   "strona": "moja",
+   "typ": "odpowiedz_na_apelacje",
+   "data": "2026-08-01",
+   "kolejnosc": 3
+  }
+ ],
+ "wezly": [
+  {
+   "id": "p1__roz",
+   "rodzaj": "rozstrzygniecie",
+   "tresc": "Zasądzono od pozwanego wynagrodzenie",
+   "pismo": "p1",
+   "strona": "sad"
+  },
+  {
+   "id": "p1__r",
+   "rodzaj": "regula",
+   "tresc": "Wynagrodzenie należy się za odebrane roboty",
+   "przeslanki": [
+    "p1__p"
+   ],
+   "skutek": "p1__roz",
+   "pismo": "p1",
+   "strona": "sad"
+  },
+  {
+   "id": "p1__p",
+   "rodzaj": "przeslanka",
+   "tresc": "Roboty odebrano",
+   "pismo": "p1",
+   "strona": "sad"
+  },
+  {
+   "id": "p1__t",
+   "rodzaj": "twierdzenie",
+   "tresc": "Protokół odbioru podpisano",
+   "spelnia": [
+    "p1__p"
+   ],
+   "pismo": "p1",
+   "strona": "sad"
+  },
+  {
+   "id": "p2__z",
+   "rodzaj": "zadanie",
+   "tresc": "Zmiana wyroku i oddalenie powództwa",
+   "przeciw": "p1__roz",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a1",
+   "rodzaj": "atak",
+   "typ": "zarzut",
+   "cel": "p1__t",
+   "tresc": "Protokół podpisała osoba bez umocowania",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__t1",
+   "rodzaj": "twierdzenie",
+   "tresc": "Kierownik robót nie miał pełnomocnictwa do odbioru",
+   "spelnia": [
+    "p2__a1"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__o1",
+   "rodzaj": "oparcie",
+   "typ": "dowod",
+   "tresc": "Umowa, § 12",
+   "wspiera": [
+    "p2__t1"
+   ],
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p2__a2",
+   "rodzaj": "atak",
+   "typ": "zarzut",
+   "cel": "p1__r",
+   "tresc": "Termin zapłaty liczy się od odbioru końcowego",
+   "pismo": "p2",
+   "strona": "przeciwnik"
+  },
+  {
+   "id": "p3__z",
+   "rodzaj": "zadanie",
+   "tresc": "Oddalenie apelacji",
+   "przeciw": "p2__z",
+   "pismo": "p3",
+   "strona": "moja"
+  },
+  {
+   "id": "p3__a1",
+   "rodzaj": "atak",
+   "typ": "zarzut",
+   "cel": "p2__a1",
+   "tresc": "Kierownik robót był umocowany do odbioru",
+   "pismo": "p3",
+   "strona": "moja"
+  },
+  {
+   "id": "p3__t1",
+   "rodzaj": "twierdzenie",
+   "tresc": "Umowa, § 7, upoważnia kierownika robót do odbiorów",
+   "spelnia": [
+    "p3__a1"
+   ],
+   "wyklucza": [
+    "p2__t1"
+   ],
+   "pismo": "p3",
+   "strona": "moja"
+  },
+  {
+   "id": "p3__o1",
+   "rodzaj": "oparcie",
+   "typ": "dowod",
+   "tresc": "Umowa, § 7",
+   "wspiera": [
+    "p3__t1"
+   ],
+   "pismo": "p3",
+   "strona": "moja"
+  }
+ ],
+ "fakty": [],
+ "dokumenty": [],
+ "osoby": [],
+ "pominiete": []
+}

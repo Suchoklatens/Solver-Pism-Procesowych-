@@ -1,0 +1,39 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "sprzeciw",
+    "typ": "sprzeciw_od_nakazu_zaplaty",
+    "procedura": "cywilna",
+    "schematy": ["obrona", "oswiadczenie"],
+    "tytul": "Sprzeciw od nakazu zapłaty w postępowaniu upominawczym z zarzutem potrącenia (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "pozew", "rola": "przeciwnik", "tytul": "Pozew o zapłatę ceny sprzedaży" },
+    { "id": "nakaz", "rola": "sad", "tytul": "Nakaz zapłaty w postępowaniu upominawczym (bez uzasadnienia)" }
+  ],
+  "wezly": [
+    { "id": "pz-z1", "rodzaj": "zadanie", "dokument": "pozew", "tresc": "Zasądzenie 12 000 zł ceny sprzedaży", "kwota": 12000 },
+    { "id": "pz-r1", "rodzaj": "regula", "dokument": "pozew", "tresc": "Kupujący jest obowiązany zapłacić sprzedawcy umówioną cenę", "przeslanki": ["pz-p1", "pz-p2", "pz-p3"], "skutek": "pz-z1" },
+    { "id": "pz-p1", "rodzaj": "przeslanka", "dokument": "pozew", "tresc": "Strony zawarły umowę sprzedaży" },
+    { "id": "pz-p2", "rodzaj": "przeslanka", "dokument": "pozew", "tresc": "Sprzedawca wydał rzecz" },
+    { "id": "pz-p3", "rodzaj": "przeslanka", "dokument": "pozew", "tresc": "Termin zapłaty ceny upłynął" },
+    { "id": "pz-t1", "rodzaj": "twierdzenie", "dokument": "pozew", "tresc": "Strony zawarły umowę sprzedaży maszyny", "spelnia": ["pz-p1"] },
+    { "id": "pz-t2", "rodzaj": "twierdzenie", "dokument": "pozew", "tresc": "Powód wydał maszynę pozwanemu", "spelnia": ["pz-p2"] },
+    { "id": "pz-t3", "rodzaj": "twierdzenie", "dokument": "pozew", "tresc": "Termin zapłaty faktury upłynął", "spelnia": ["pz-p3"] },
+
+    { "id": "s-z0", "rodzaj": "zadanie", "tresc": "Stwierdzenie, że nakaz zapłaty utracił moc w całości" },
+    { "id": "s-r0", "rodzaj": "regula", "tresc": "Nakaz zapłaty traci moc w części zaskarżonej sprzeciwem", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 505 § 2 i 3", "na_dzien": "2026-12-04" }, "przeslanki": ["s-p0"], "skutek": "s-z0" },
+    { "id": "s-p0", "rodzaj": "przeslanka", "tresc": "Sprzeciw zaskarża nakaz w całości" },
+    { "id": "s-t0", "rodzaj": "twierdzenie", "tresc": "Pozwany zaskarża nakaz zapłaty w całości niniejszym sprzeciwem", "spelnia": ["s-p0"] },
+
+    { "id": "s-z1", "rodzaj": "zadanie", "tresc": "Oddalenie powództwa w całości", "przeciw": "pz-z1" },
+    { "id": "s-x1", "rodzaj": "odeslanie", "typ": "przyznanie", "cel": "pz-t1", "tresc": "Pozwany przyznaje zawarcie umowy sprzedaży" },
+    { "id": "s-a1", "rodzaj": "atak", "typ": "zarzut", "cel": "pz-z1", "tresc": "Wierzytelność powoda wygasła wskutek potrącenia" },
+    { "id": "s-r1", "rodzaj": "regula", "tresc": "Potrącenie umarza obie wierzytelności do wysokości wierzytelności niższej", "status": "z_pisma", "przeslanki": ["s-p1", "s-p2"], "skutek": "s-a1" },
+    { "id": "s-p1", "rodzaj": "przeslanka", "tresc": "Pozwanemu przysługuje wymagalna wierzytelność wzajemna wobec powoda" },
+    { "id": "s-p2", "rodzaj": "przeslanka", "tresc": "Pozwany złożył powodowi oświadczenie o potrąceniu" },
+    { "id": "s-t1", "rodzaj": "twierdzenie", "tresc": "Pozwanemu przysługuje wymagalna wierzytelność 12 000 zł z tytułu kary umownej za opóźnienie dostawy", "spelnia": ["s-p1"] },
+    { "id": "s-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Umowa sprzedaży z klauzulą kary umownej i protokół dostawy", "wspiera": ["s-t1"] },
+    { "id": "s-t2", "rodzaj": "twierdzenie", "tresc": "Pozwany złożył powodowi oświadczenie o potrąceniu przed wniesieniem pozwu", "spelnia": ["s-p2"] }
+  ]
+}

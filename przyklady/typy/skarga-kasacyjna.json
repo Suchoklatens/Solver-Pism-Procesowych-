@@ -1,0 +1,40 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "kasacja",
+    "typ": "skarga_kasacyjna",
+    "procedura": "cywilna",
+    "schematy": ["kontrola", "wniosek_procesowy"],
+    "tytul": "Skarga kasacyjna powoda od wyroku oddalającego powództwo o karę umowną (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "wyrok-ii", "rola": "sad", "tytul": "Wyrok sądu drugiej instancji oddalający apelację, z uzasadnieniem" }
+  ],
+  "wezly": [
+    { "id": "w-roz", "rodzaj": "rozstrzygniecie", "dokument": "wyrok-ii", "tresc": "Apelacja powoda oddalona; powództwo o karę umowną pozostaje oddalone" },
+    { "id": "w-r1", "rodzaj": "regula", "dokument": "wyrok-ii", "tresc": "Kara umowna nie należy się, jeżeli umowa nie określa jej wysokości", "przeslanki": ["w-p1"], "skutek": "w-roz" },
+    { "id": "w-p1", "rodzaj": "przeslanka", "dokument": "wyrok-ii", "tresc": "Umowa nie określa wysokości kary umownej" },
+    { "id": "w-t1", "rodzaj": "twierdzenie", "dokument": "wyrok-ii", "tresc": "Umowa określa karę jako procent wynagrodzenia za każdy dzień opóźnienia, bez kwoty", "spelnia": ["w-p1"] },
+    { "id": "w-r2", "rodzaj": "regula", "dokument": "wyrok-ii", "tresc": "Kara umowna nie należy się, jeżeli wierzyciel nie wykazał opóźnienia", "przeslanki": ["w-p2"], "skutek": "w-roz" },
+    { "id": "w-p2", "rodzaj": "przeslanka", "dokument": "wyrok-ii", "tresc": "Opóźnienie nie zostało wykazane" },
+    { "id": "w-t2", "rodzaj": "twierdzenie", "dokument": "wyrok-ii", "tresc": "Zeznania świadka nie pozwalają ustalić daty zakończenia robót", "spelnia": ["w-p2"] },
+
+    { "id": "s-z1", "rodzaj": "zadanie", "tresc": "Uchylenie zaskarżonego wyroku i przekazanie sprawy sądowi drugiej instancji do ponownego rozpoznania", "przeciw": "w-roz" },
+    { "id": "s-a1", "rodzaj": "atak", "typ": "wykladnia", "prawo": "materialne", "cel": "w-r1", "tresc": "Błędna wykładnia przepisu o karze umownej: wystarczy określenie sposobu obliczenia kary" },
+    { "id": "s-r1", "rodzaj": "regula", "tresc": "Skargę kasacyjną można oprzeć na naruszeniu prawa materialnego przez błędną jego wykładnię lub niewłaściwe zastosowanie", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 398^3 § 1 pkt 1", "na_dzien": "2026-12-04" }, "przeslanki": ["s-p1"], "skutek": "s-a1" },
+    { "id": "s-p1", "rodzaj": "przeslanka", "tresc": "Sąd drugiej instancji błędnie wyłożył przepis prawa materialnego" },
+    { "id": "s-t1", "rodzaj": "twierdzenie", "tresc": "Sąd uznał, że kara umowna musi być określona kwotowo", "spelnia": ["s-p1"] },
+    { "id": "s-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Uzasadnienie zaskarżonego wyroku", "wspiera": ["s-t1"] },
+
+    { "id": "s-a2", "rodzaj": "atak", "typ": "uchybienie", "prawo": "procesowe", "cel": "w-t2", "tresc": "Sąd dokonał dowolnej oceny zeznań świadka" },
+    { "id": "s-r2", "rodzaj": "regula", "tresc": "Skargę kasacyjną można oprzeć na naruszeniu przepisów postępowania, jeżeli uchybienie to mogło mieć istotny wpływ na wynik sprawy", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 398^3 § 1 pkt 2", "na_dzien": "2026-12-04" }, "przeslanki": ["s-p2", "s-p3"], "skutek": "s-a2" },
+    { "id": "s-p2", "rodzaj": "przeslanka", "tresc": "Sąd drugiej instancji naruszył przepisy postępowania" },
+    { "id": "s-p3", "rodzaj": "przeslanka", "tresc": "Uchybienie mogło mieć istotny wpływ na wynik sprawy" },
+    { "id": "s-t2", "rodzaj": "twierdzenie", "tresc": "Świadek zeznał, że roboty zakończono po umówionym terminie", "spelnia": ["s-p2"] },
+    { "id": "s-o2", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Protokół rozprawy z zeznaniami świadka", "wspiera": ["s-t2"] },
+
+    { "id": "s-z2", "rodzaj": "zadanie", "tresc": "Przyjęcie skargi kasacyjnej do rozpoznania" },
+    { "id": "s-r3", "rodzaj": "regula", "tresc": "Sąd Najwyższy przyjmuje skargę kasacyjną do rozpoznania, jeżeli w sprawie występuje istotne zagadnienie prawne", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 398^9 § 1 pkt 1", "na_dzien": "2026-12-04" }, "przeslanki": ["s-p4"], "skutek": "s-z2" },
+    { "id": "s-p4", "rodzaj": "przeslanka", "tresc": "W sprawie występuje istotne zagadnienie prawne" }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "akt-oskarzenia",
+    "typ": "akt_oskarzenia",
+    "procedura": "karna",
+    "schematy": ["roszczenie"],
+    "tytul": "Akt oskarżenia o kradzież roweru (przykład schematyczny)"
+  },
+  "dokumenty": [],
+  "wezly": [
+    { "id": "k-z1", "rodzaj": "zadanie", "tresc": "Uznanie oskarżonego winnym kradzieży roweru" },
+    { "id": "k-r1", "rodzaj": "regula", "tresc": "Kradzieży dopuszcza się ten, kto zabiera cudzą rzecz ruchomą w celu przywłaszczenia", "status": "z_pisma", "przeslanki": ["k-p1", "k-p2", "k-p3"], "skutek": "k-z1" },
+    { "id": "k-p1", "rodzaj": "przeslanka", "tresc": "Oskarżony zabrał rzecz ruchomą" },
+    { "id": "k-p2", "rodzaj": "przeslanka", "tresc": "Rzecz była cudza" },
+    { "id": "k-p3", "rodzaj": "przeslanka", "tresc": "Oskarżony działał w celu przywłaszczenia" },
+
+    { "id": "k-t1", "rodzaj": "twierdzenie", "tresc": "Oskarżony wyniósł rower z klatki schodowej budynku", "spelnia": ["k-p1"] },
+    { "id": "k-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Nagranie z monitoringu budynku", "wspiera": ["k-t1"] },
+    { "id": "k-o1b", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Zeznania świadka, sąsiada pokrzywdzonego", "wspiera": ["k-t1"] },
+    { "id": "k-t2", "rodzaj": "twierdzenie", "tresc": "Rower stanowił własność pokrzywdzonego", "spelnia": ["k-p2"] },
+    { "id": "k-o2", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Dowód zakupu roweru przez pokrzywdzonego", "wspiera": ["k-t2"] },
+    { "id": "k-t4", "rodzaj": "twierdzenie", "tresc": "Oskarżony był wcześniej karany za przestępstwa przeciwko mieniu" }
+  ]
+}

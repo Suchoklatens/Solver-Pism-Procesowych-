@@ -1,0 +1,8 @@
+Źródło: https://github.com/apiotrowski-afk/legal-cite-pl
+Commit: b6113a56d0cf8ea97f1a490bdd5494bd65fd1cba (2026-11-12), autor commita: Adam Piotrowski
+Licencja: Apache-2.0 (LICENSE)
+Pobrano: 2026-12-04
+Pliki skopiowane bez zmian:
+  LICENSE
+  legal_cite/na_dzien.py
+Wykorzystanie: metoda potwierdzania brzmienia na dzień przeniesiona do prawo/na-dzien.js (ze zmianami opisanymi w nagłówku tego pliku).

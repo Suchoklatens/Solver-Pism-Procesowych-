@@ -10,6 +10,8 @@ Stan na 4 grudnia 2026. Każde repozytorium zostało pobrane i jego plik licencj
 | [mozilla/pdf.js](https://github.com/mozilla/pdf.js) | npm pdfjs-dist 6.5.438 | Apache-2.0 | Odczyt tekstów jednolitych publikowanych tylko w PDF. Zależność npm i kopia w `vendor/pdfjs/`. Bez zmian. |
 | [appliedai-pl/polish-law-checker](https://github.com/appliedai-pl/polish-law-checker) | b420e6e | MIT | Przeniesione z Pythona na JavaScript, patrz niżej. Oryginał w `third_party/polish-law-checker/`. |
 | [pawelkwaczynski/stillaw](https://github.com/pawelkwaczynski/stillaw) | 1633823 | MIT | Przeniesione z Pythona na JavaScript, patrz niżej. Oryginał i dane testowe w `third_party/stillaw/`. |
+| [apiotrowski-afk/legal-cite-pl](https://github.com/apiotrowski-afk/legal-cite-pl) | b6113a5 | Apache-2.0 | Metoda brzmienia na dzień przeniesiona z Pythona na JavaScript, patrz niżej. Oryginał w `third_party/legal-cite-pl/`. |
+| [Suchoklatens/S-ucham](https://github.com/Suchoklatens/S-ucham) | 66b9f87 | MIT | Klient czatu zgodnego z OpenAI z `app.js` (funkcje `api`, `waitFromMsg`, `baseOk`, `tuneBody`, `chatInner`) przeniesiony do `rozbior/klient-modelu.js`, bez stanu globalnego i z polskimi komunikatami. Copyright (c) 2026 Damian Bronowicki. |
 
 pdf.js nie było w briefie. Doszło, bo bieżące teksty jednolite KC (Dz. U. z 2026 r. poz. 795) i KPC (poz. 468) są w API Sejmu tylko w PDF.
 
@@ -44,11 +46,29 @@ Sprawdzenie na żywych danych 4 grudnia 2026 r.: dla Kodeksu pracy (Dz.U. 2025 p
 
 Opisy sposobu odczytania daty (pole `how`) zostały po angielsku, tak jak w oryginale.
 
-### Połączenie obu portów
+### Port legal-cite-pl
+
+Plik źródłowy: `legal_cite/na_dzien.py` (578 linii), commit b6113a5 z 12 listopada 2026 r. Autor: Adam Piotrowski, licencja Apache-2.0.
+Kopia pliku i licencji: `third_party/legal-cite-pl/`.
+
+| Część oryginału | Gdzie jest teraz | Stan |
+| --- | --- | --- |
+| Trzy reguły potwierdzania brzmienia (`verify_article_na_dzien`) | `prawo/na-dzien.js` | Przeniesione; reguły 1 i 3 jako jeden warunek na tekście „przed” albo „po”; to, które nowelizacje tekst obejmuje, wynika z odwołania „Nowelizacje po tekście jednolitym” i kolejności pozycji, a nie z okna dat ogłoszenia |
+| Wybór tekstów „przed” i „po” (`_teksty`) | `prawo/na-dzien.js`, `prawo/eli.js` | Przeniesione; granica stanu prawnego z pola `legalStatusDate` i z obwieszczenia (wcześniejsza z dwóch), a nie z daty ogłoszenia |
+| Tekst drukujący zmianę z wyprzedzeniem (`_jeszcze_nie`, odnośniki w PDF) | `prawo/na-dzien.js` | Zastąpione: z dat w wykazie zmian i z przypisów artykułu |
+| Wzmianki o artykule w nowelizacji (`_segment`, `_wymienia`, `_uchyla`, `_calosciowa`) | `prawo/na-dzien.js` | Przeniesione jako wskazówki w liście nowelizacji; nie zmieniają statusu |
+| Stan „ustalone z treści nowelizacji” | brak | Pominięte celowo: narzędzie mówi tylko „potwierdzone” albo „niepotwierdzone” |
+| Akty UE, odczyt PDF przez eli2md, kontrola wierności PDF, pamięć na dysku, serwer MCP | brak | Pominięte; PDF czyta `prawo/pdf.js` |
+
+Testy oryginału (`testy/na_dzien.py`) wymagają sieci i nie zostały przeniesione. Testy portu: `test/na-dzien.test.js` (bez sieci, z prawdziwymi metadanymi KPC w `test/fixtures/eli/`).
+
+### Połączenie portów
 
 `prawo/kontrola-powolan.js` jest nowy. Łączy wyszukiwanie powołań i odczyt artykułu z polish-law-checker ze stanem tekstu ze stillaw. Lista aktów w `prawo/akty.js` też jest nowa; każdy adres został porównany z tytułem w API.
 
 W wyszukiwaniu powołań jest jedna zmiana wobec oryginału: adres Dziennika Ustaw jest rozpoznawany także bez „r.” po roku.
+
+Późniejsze poprawki: `prawo/stan-tekstu.js` nie pomija już nowelizacji ogłoszonej tego samego dnia co tekst jednolity (ten sam błąd jest w oryginale; KPC: tekst poz. 468 i nowelizacja poz. 473, obie z 7 kwietnia 2026 r.); `prawo/cytowania.js` sprawdza skróty aktów od najdłuższego, bo inaczej „k.p.k.” dawało „k.p.”. Lista aktów w `prawo/akty.js` ma 38 pozycji.
 
 ## Skopiowane jako materiał źródłowy
 
@@ -56,7 +76,7 @@ Te pliki leżą w `third_party/` bez zmian, z licencją i plikiem `ZRODLO.txt`. 
 
 | Repozytorium | Commit | Licencja | Co skopiowano | Po co |
 | --- | --- | --- | --- | --- |
-| [crankshift/lawpowers](https://github.com/crankshift/lawpowers) | 36188da | MIT | Pięć opisów: odsetki, opłata sądowa, przedawnienie, wartość przedmiotu sporu, cytowanie prawa | Punkt wyjścia do kontroli formalnych. Stawki i progi w tych plikach nie były weryfikowane i nie trafiły do kodu. |
+| [crankshift/lawpowers](https://github.com/crankshift/lawpowers) | 36188da | MIT | Pięć opisów: odsetki, opłata sądowa, przedawnienie, wartość przedmiotu sporu, cytowanie prawa | Punkt wyjścia do kontroli formalnych. Stawki i progi w tych plikach nie były weryfikowane i nie trafiły do kodu. Co najmniej jeden jest nieaktualny: maksymalna opłata stosunkowa to od 2025-09-23 100 000 zł, nie 200 000 zł (art. 13 ust. 2 u.k.s.c. w brzmieniu Dz.U. 2025 poz. 1157). Kod bierze parametry z `formalne/parametry.js`, sprawdzone w API Sejmu. |
 | [edu-ap/legal-lean](https://github.com/edu-ap/legal-lean) | 629d404 | MIT | `Core.lean`, `Defeasible.lean`, `IR/Legal.lean` | Słownik pojęć: norma, reguła obalalna, granica formalizacji |
 | [marekkowalczyk/polish-law-lean](https://github.com/marekkowalczyk/polish-law-lean) | d23d5dd | MIT | `KPC/Art598_15.lean`, README | Jedyna znaleziona formalizacja polskiej procedury; wzorzec podziału na warunki rozstrzygalne i wymagające oceny |
 | [jamarpl21/prawo-pl-eli](https://github.com/jamarpl21/prawo-pl-eli) | b21efea | MIT | `references/api.md` | Opis API ELI |
@@ -67,7 +87,6 @@ Te pliki leżą w `third_party/` bez zmian, z licencją i plikiem `ZRODLO.txt`. 
 | --- | --- | --- | --- |
 | [e-sad/dokumentacja](https://github.com/e-sad/dokumentacja) | 249de11 | GPL-3.0 | Oparcie własnego schematu na tych plikach mogłoby wymagać objęcia go tą samą licencją. To decyzja właściciela, więc jest tylko odnośnik. |
 | [mTylewski/dora](https://github.com/mTylewski/dora) | 8d7e412 | Wszelkie prawa zastrzeżone | Repozytorium jest udostępnione wyłącznie do wglądu. Niczego nie skopiowano. |
-| [apiotrowski-afk/legal-cite-pl](https://github.com/apiotrowski-afk/legal-cite-pl) | b6113a5 | Apache-2.0 | Brzmienie przepisu na dzień. Około 3800 linii Pythona z własnym odczytem PDF. Reguły potwierdzania brzmienia (trzy przypadki opisane w `na_dzien.py`) są następnym krokiem po stanie tekstu. |
 | [gzuidhof/coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) | 7b1d2a0 | MIT | Potrzebny tylko dla Z3. Jednowątkowy clingo działa bez niego. |
 
 ## Sprawdzone w drugiej turze
@@ -76,10 +95,9 @@ Pobrane 4 grudnia 2026 r. i ocenione pod kątem tego, czy da się je uruchomić 
 
 | Repozytorium | Commit | Licencja | Co to jest | Wniosek |
 | --- | --- | --- | --- | --- |
-| [Suchoklatens/S-ucham](https://github.com/Suchoklatens/S-ucham) | 66b9f87 | MIT | Własna aplikacja; ma klienta modelu językowego (Groq, zgodny z OpenAI) i zapytania do ELI | Klient modelu do użycia przy rozbiorze pisma. Niczego jeszcze nie skopiowano. |
 | [LogicalContracts/LogicalEnglish](https://github.com/LogicalContracts/LogicalEnglish) | 1b31805 | Apache-2.0 | Prolog; kontrolowany angielski kompilowany do Prologu | Wymaga SWI-Prologu. Wzorzec na pokazywanie reguł prawnikowi, nie kod do skopiowania. |
 | [SWI-Prolog/sCASP](https://github.com/SWI-Prolog/sCASP) | fbd0b2a | Apache-2.0 | Prolog; wnioskowanie z uzasadnieniami | Wymaga SWI-Prologu. Do rozważenia przy poziomie 3. |
-| [teacherpeterpan/Logic-LLM](https://github.com/teacherpeterpan/Logic-LLM) | d29f1e5 | MIT | Python i prompty do zadań testowych; tłumaczenie, solver, pętla naprawy | Prompty są pod zadania logiczne po angielsku. Do wzięcia jest sam wzorzec pętli naprawy. |
+| [teacherpeterpan/Logic-LLM](https://github.com/teacherpeterpan/Logic-LLM) | d29f1e5 | MIT | Python i prompty do zadań testowych; tłumaczenie, solver, pętla naprawy | Prompty są pod zadania logiczne po angielsku. Wzięty sam pomysł pętli naprawy (`rozbior/rozbierz.js`: błędy rozbioru wracają do modelu), bez kodu. |
 | [borchuluun/section121-inconsistency-detection](https://github.com/borchuluun/section121-inconsistency-detection) | 501cf03 | MIT | Trzy pliki Prologu dla jednego przepisu podatkowego USA | Materiał porównawczy. |
 | [sen-uni-kn/ContractCheck](https://github.com/sen-uni-kn/ContractCheck) | 860b5b6 | MIT | Java, Z3 | Inny język i inna dziedzina. |
 | [carneades/carneades-4](https://github.com/carneades/carneades-4) | d19d543 | MPL-2.0 | Go; argumentacja z ciężarem dowodu | Wzorzec dla poziomu 3. |

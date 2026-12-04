@@ -1,0 +1,38 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "apelacja-karna",
+    "typ": "apelacja_karna",
+    "procedura": "karna",
+    "schematy": ["kontrola"],
+    "tytul": "Apelacja obrońcy od wyroku skazującego za kradzież (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "wyrok", "rola": "sad", "tytul": "Wyrok sądu pierwszej instancji z uzasadnieniem" }
+  ],
+  "wezly": [
+    { "id": "w-roz", "rodzaj": "rozstrzygniecie", "dokument": "wyrok", "tresc": "Oskarżony uznany winnym kradzieży roweru" },
+    { "id": "w-r1", "rodzaj": "regula", "dokument": "wyrok", "tresc": "Kradzieży dopuszcza się ten, kto zabiera cudzą rzecz ruchomą w celu przywłaszczenia", "przeslanki": ["w-p1", "w-p2", "w-p3"], "skutek": "w-roz" },
+    { "id": "w-p1", "rodzaj": "przeslanka", "dokument": "wyrok", "tresc": "Oskarżony zabrał rzecz" },
+    { "id": "w-p2", "rodzaj": "przeslanka", "dokument": "wyrok", "tresc": "Rzecz była cudza" },
+    { "id": "w-p3", "rodzaj": "przeslanka", "dokument": "wyrok", "tresc": "Oskarżony działał w celu przywłaszczenia" },
+    { "id": "w-t1", "rodzaj": "twierdzenie", "dokument": "wyrok", "tresc": "Oskarżony wyniósł rower z klatki schodowej", "spelnia": ["w-p1"] },
+    { "id": "w-t2", "rodzaj": "twierdzenie", "dokument": "wyrok", "tresc": "Rower należał do pokrzywdzonego", "spelnia": ["w-p2"] },
+    { "id": "w-t3", "rodzaj": "twierdzenie", "dokument": "wyrok", "tresc": "Oskarżony sprzedał rower następnego dnia", "spelnia": ["w-p3"] },
+
+    { "id": "a-z1", "rodzaj": "zadanie", "tresc": "Zmiana wyroku i uniewinnienie oskarżonego", "przeciw": "w-roz" },
+    { "id": "a-a1", "rodzaj": "atak", "typ": "uchybienie", "prawo": "procesowe", "wplyw_na_wynik": true, "cel": "w-t1", "tresc": "Sąd z naruszeniem zasady swobodnej oceny dowodów pominął zeznania świadka alibi" },
+    { "id": "a-r1", "rodzaj": "regula", "tresc": "Orzeczenie ulega uchyleniu lub zmianie w razie obrazy przepisów postępowania, jeżeli mogła ona mieć wpływ na treść orzeczenia", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1997/555", "jednostka": "art. 438 pkt 2", "na_dzien": "2026-12-04" }, "przeslanki": ["a-p1", "a-p2"], "skutek": "a-a1" },
+    { "id": "a-p1", "rodzaj": "przeslanka", "tresc": "Sąd obraził przepis postępowania (swobodna ocena wszystkich dowodów)" },
+    { "id": "a-p2", "rodzaj": "przeslanka", "tresc": "Obraza mogła mieć wpływ na treść orzeczenia" },
+    { "id": "a-t1", "rodzaj": "twierdzenie", "tresc": "Sąd nie odniósł się do zeznań świadka, który potwierdził pobyt oskarżonego w innym mieście", "spelnia": ["a-p1"] },
+    { "id": "a-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Protokół rozprawy z zeznaniami świadka", "wspiera": ["a-t1"] },
+    { "id": "a-t2", "rodzaj": "twierdzenie", "tresc": "Ustalenie sprawstwa oparto wyłącznie na niewyraźnym nagraniu z monitoringu", "spelnia": ["a-p2"] },
+    { "id": "a-o2", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Uzasadnienie zaskarżonego wyroku", "wspiera": ["a-t2"] },
+    { "id": "a-oc1", "rodzaj": "ocena", "dotyczy": "a-t1", "tresc": "Czy zeznania świadka alibi są wiarygodne." },
+
+    { "id": "a-z2", "rodzaj": "zadanie", "tresc": "Ewentualnie: uchylenie wyroku i przekazanie sprawy do ponownego rozpoznania", "ewentualne_wobec": "a-z1" },
+    { "id": "a-r2", "rodzaj": "regula", "tresc": "Sąd odwoławczy uchyla wyrok i przekazuje sprawę do ponownego rozpoznania tylko w wypadkach wskazanych w ustawie, w tym gdy konieczne jest przeprowadzenie na nowo przewodu w całości", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1997/555", "jednostka": "art. 437 § 2", "na_dzien": "2026-12-04" }, "przeslanki": ["a-p3"], "skutek": "a-z2" },
+    { "id": "a-p3", "rodzaj": "przeslanka", "tresc": "Konieczne jest przeprowadzenie na nowo przewodu w całości" }
+  ]
+}

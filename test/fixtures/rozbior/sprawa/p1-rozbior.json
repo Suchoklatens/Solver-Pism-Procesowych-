@@ -1,0 +1,17 @@
+{
+  "wersja": "0.1",
+  "pismo": { "id": "p1", "typ": "pozew", "procedura": "cywilna", "schematy": ["roszczenie"], "tytul": "Pozew o zapłatę wynagrodzenia" },
+  "wezly": [
+    { "id": "z1", "rodzaj": "zadanie", "tresc": "Zasądzenie 50 000 zł z odsetkami", "kwota": 50000, "fragment": { "cytat": "Wnoszę o zasądzenie od pozwanego kwoty 50 000 zł z odsetkami" } },
+    { "id": "r1", "rodzaj": "regula", "status": "z_pisma", "tresc": "Wykonawcy należy się umówione wynagrodzenie za wykonane i odebrane roboty", "przeslanki": ["pr1", "pr2", "pr3"], "skutek": "z1", "fragment": { "cytat": "Wykonawcy należy się umówione wynagrodzenie za wykonane i odebrane roboty" } },
+    { "id": "pr1", "rodzaj": "przeslanka", "tresc": "Strony łączyła umowa", "fragment": { "cytat": "umówione wynagrodzenie" } },
+    { "id": "pr2", "rodzaj": "przeslanka", "tresc": "Wykonawca wykonał roboty", "fragment": { "cytat": "za wykonane i odebrane roboty" } },
+    { "id": "pr3", "rodzaj": "przeslanka", "tresc": "Roboty zostały odebrane", "fragment": { "cytat": "za wykonane i odebrane roboty" } },
+    { "id": "t1", "rodzaj": "twierdzenie", "tresc": "Strony zawarły umowę o roboty budowlane", "spelnia": ["pr1"], "fragment": { "cytat": "Strony zawarły umowę o roboty budowlane" } },
+    { "id": "o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Umowa z dnia 1 lutego 2025 r.", "wspiera": ["t1"], "fragment": { "cytat": "Dowód: umowa z dnia 1 lutego 2025 r." } },
+    { "id": "t2", "rodzaj": "twierdzenie", "tresc": "Powód wykonał roboty w umówionym terminie", "spelnia": ["pr2"], "fragment": { "cytat": "Powód wykonał roboty w umówionym terminie" } },
+    { "id": "t3", "rodzaj": "twierdzenie", "tresc": "Pozwany odebrał roboty bez zastrzeżeń", "spelnia": ["pr3"], "fragment": { "cytat": "Pozwany odebrał roboty bez zastrzeżeń" } },
+    { "id": "o2", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Protokół odbioru", "wspiera": ["t3"], "fragment": { "cytat": "Dowód: protokół odbioru" } },
+    { "id": "t4", "rodzaj": "twierdzenie", "tresc": "Pozwany nie zapłacił wynagrodzenia mimo wezwania", "fragment": { "cytat": "Pozwany nie zapłacił wynagrodzenia mimo wezwania" } }
+  ]
+}

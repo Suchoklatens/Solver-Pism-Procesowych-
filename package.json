@@ -11,7 +11,8 @@
     "test": "node --test",
     "sprawdz": "node silnik/cli.js",
     "vendor": "node narzedzia/vendor.js",
-    "start": "node narzedzia/serwer.js"
+    "start": "node narzedzia/serwer.js",
+    "pliki": "node narzedzia/lista-plikow.js"
   },
   "dependencies": {
     "clingo-wasm": "0.6.0",

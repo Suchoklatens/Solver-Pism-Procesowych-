@@ -1,0 +1,33 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "zabezpieczenie",
+    "typ": "wniosek_o_zabezpieczenie",
+    "procedura": "cywilna",
+    "schematy": ["wniosek_procesowy"],
+    "tytul": "Wniosek o zabezpieczenie roszczenia pieniężnego przed wszczęciem postępowania (przykład schematyczny)"
+  },
+  "dokumenty": [],
+  "wezly": [
+    {
+      "id": "z-z1", "rodzaj": "zadanie", "tresc": "Udzielenie zabezpieczenia przez zajęcie rachunku bankowego obowiązanego do sumy 85 000 zł",
+      "kwota": 85000,
+      "skladniki": [
+        { "opis": "Należność główna z faktur za dostawy", "kwota": 80000 },
+        { "opis": "Odsetki do dnia złożenia wniosku", "kwota": 3000 },
+        { "opis": "Przewidywane koszty postępowania", "kwota": 1500 }
+      ]
+    },
+    { "id": "z-r1", "rodzaj": "regula", "tresc": "Zabezpieczenia udziela się stronie, która uprawdopodobni roszczenie oraz interes prawny w udzieleniu zabezpieczenia", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 730^1 § 1", "na_dzien": "2026-12-04" }, "przeslanki": ["z-p1", "z-p2"], "skutek": "z-z1" },
+    { "id": "z-p1", "rodzaj": "przeslanka", "tresc": "Roszczenie jest uprawdopodobnione" },
+    { "id": "z-p2", "rodzaj": "przeslanka", "tresc": "Interes prawny w udzieleniu zabezpieczenia jest uprawdopodobniony" },
+    { "id": "z-r2", "rodzaj": "regula", "tresc": "Interes prawny istnieje, gdy brak zabezpieczenia uniemożliwi lub poważnie utrudni wykonanie orzeczenia albo osiągnięcie celu postępowania", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1964/296", "jednostka": "art. 730^1 § 2", "na_dzien": "2026-12-04" }, "przeslanki": ["z-p3"], "skutek": "z-p2" },
+    { "id": "z-p3", "rodzaj": "przeslanka", "tresc": "Brak zabezpieczenia uniemożliwi lub poważnie utrudni wykonanie przyszłego orzeczenia" },
+
+    { "id": "z-t1", "rodzaj": "twierdzenie", "tresc": "Obowiązany nie zapłacił za dostarczone materiały budowlane mimo upływu terminu płatności", "spelnia": ["z-p1"] },
+    { "id": "z-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Umowa dostawy, faktury i potwierdzenia odbioru towaru", "wspiera": ["z-t1"] },
+    { "id": "z-t2", "rodzaj": "twierdzenie", "tresc": "Obowiązany wyprzedaje majątek i zamknął jedyny punkt sprzedaży", "spelnia": ["z-p3"] },
+    { "id": "z-oc1", "rodzaj": "ocena", "dotyczy": "z-p3", "tresc": "Czy wyprzedaż majątku obowiązanego poważnie utrudni wykonanie przyszłego wyroku." },
+    { "id": "z-t3", "rodzaj": "twierdzenie", "tresc": "Obowiązany jest spółką z ograniczoną odpowiedzialnością" }
+  ]
+}

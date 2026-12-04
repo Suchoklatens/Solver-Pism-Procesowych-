@@ -1,0 +1,122 @@
+{
+  "format": "solverito-sprawa",
+  "wersja": 3,
+  "id": "sprawa-testowa",
+  "nazwa": "Podwykonawca przeciw generalnemu wykonawcy o zapłatę (zmyślona, do testów)",
+  "utworzono": "2026-12-04T10:00:00.000Z",
+  "zmieniono": "2026-12-04T10:00:00.000Z",
+  "strony": {
+    "moja": { "nazwa": "Podwykonawca sp. z o.o.", "rola": "powod" },
+    "przeciwnik": { "nazwa": "Generalny Wykonawca S.A.", "rola": "pozwany" }
+  },
+  "stanFaktyczny": {
+    "tekst": "",
+    "dokumenty": [
+      {
+        "id": "d1",
+        "rola": "wlasne",
+        "tytul": "Umowa podwykonawcza",
+        "tekst": "Umowa podwykonawcza zawarta w dniu 10 marca 2026 r. Wynagrodzenie ryczałtowe wynosi 120 000 zł netto.",
+        "data": "2026-03-10",
+        "zlozyl": "moja"
+      },
+      {
+        "id": "d2",
+        "rola": "wlasne",
+        "tytul": "Protokół odbioru",
+        "tekst": "Protokół odbioru robót z dnia 30 czerwca 2026 r. Uwagi: profil warstwy kruszywa do poprawy na odcinku km 1+200 do 1+450.",
+        "data": "2026-06-30",
+        "zlozyl": "moja"
+      }
+    ],
+    "fakty": [
+      {
+        "id": "sf1",
+        "tresc": "Strony zawarły umowę podwykonawczą 10 marca 2026 r.",
+        "data": "2026-03-10",
+        "status": "z_dokumentu",
+        "dokumenty": ["d1"],
+        "fragment": { "dokument": "d1", "cytat": "Umowa podwykonawcza zawarta w dniu 10 marca 2026 r." },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf2",
+        "tresc": "Roboty odebrano protokołem z 30 czerwca 2026 r. z uwagami co do profilu warstwy.",
+        "data": "2026-06-30",
+        "status": "z_dokumentu",
+        "dokumenty": ["d2"],
+        "fragment": { "dokument": "d2", "cytat": "profil warstwy kruszywa do poprawy" },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf3",
+        "tresc": "Wynagrodzenie ryczałtowe wynosi 120 000 zł netto.",
+        "data": null,
+        "status": "z_dokumentu",
+        "dokumenty": ["d1"],
+        "fragment": { "dokument": "d1", "cytat": "Wynagrodzenie ryczałtowe wynosi 120 000 zł netto." },
+        "zrodlo": "model",
+        "zatwierdzony": false
+      }
+    ]
+  },
+  "pisma": [
+    {
+      "id": "p1",
+      "strona": "moja",
+      "typ": "pozew",
+      "data": "2026-09-01",
+      "tekst": "Wnoszę o zasądzenie od pozwanego 120 000 zł. Strony zawarły umowę podwykonawczą. Pozwany odebrał roboty bez zastrzeżeń.",
+      "rozbior": {
+        "wersja": "0.1",
+        "pismo": { "id": "p1", "typ": "pozew", "procedura": "cywilna", "schematy": ["roszczenie"] },
+        "osoby": [
+          { "id": "powod", "nazwa": "Podwykonawca sp. z o.o.", "rola": "powod" },
+          { "id": "pozwany", "nazwa": "Generalny Wykonawca S.A.", "rola": "pozwany" }
+        ],
+        "wezly": [
+          { "id": "z1", "rodzaj": "zadanie", "tresc": "Zasądzenie od pozwanego 120 000 zł wynagrodzenia", "kwota": 120000, "od_kogo": ["pozwany"] },
+          { "id": "r1", "rodzaj": "regula", "tresc": "Wykonawcy należy się wynagrodzenie za wykonane i odebrane roboty", "przeslanki": ["pr1", "pr2"], "skutek": "z1", "status": "z_pisma", "wzorzec": "wynagrodzenie_roboty_budowlane", "zobowiazany": ["pozwany"] },
+          { "id": "pr1", "rodzaj": "przeslanka", "tresc": "Strony łączyła umowa o roboty budowlane", "odpowiada": ["umowa"] },
+          { "id": "pr2", "rodzaj": "przeslanka", "tresc": "Roboty wykonano i odebrano", "odpowiada": ["wykonanie"] },
+          { "id": "t1", "rodzaj": "twierdzenie", "tresc": "Strony zawarły umowę podwykonawczą", "spelnia": ["pr1"], "fragment": { "cytat": "Strony zawarły umowę podwykonawczą." } },
+          { "id": "t2", "rodzaj": "twierdzenie", "tresc": "Pozwany odebrał roboty bez zastrzeżeń", "spelnia": ["pr2"] },
+          { "id": "o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Umowa podwykonawcza z 10 marca 2026 r.", "wspiera": ["t1"] },
+          { "id": "o2", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Protokół odbioru z 30 czerwca 2026 r.", "wspiera": ["t2"] }
+        ]
+      },
+      "zatwierdzenia": { "z1": true, "r1": true, "pr1": true, "pr2": true, "t1": true, "t2": true, "o1": true, "o2": true }
+    },
+    {
+      "id": "p2",
+      "strona": "przeciwnik",
+      "typ": "odpowiedz_na_pozew",
+      "data": "2026-10-15",
+      "tekst": "Wnoszę o oddalenie powództwa. Pozwany przyznaje zawarcie umowy. Pozwany zaprzecza, aby odebrał roboty bez zastrzeżeń: protokół zawiera uwagi co do profilu warstwy. Roboty wykonano wadliwie.",
+      "rozbior": {
+        "wersja": "0.1",
+        "pismo": { "id": "p2", "typ": "odpowiedz_na_pozew", "procedura": "cywilna", "schematy": ["obrona"] },
+        "osoby": [
+          { "id": "pozwany", "nazwa": "Generalny Wykonawca S.A.", "rola": "pozwany" },
+          { "id": "inwestor", "nazwa": "Gmina", "rola": "inwestor" }
+        ],
+        "wezly": [
+          { "id": "z1", "rodzaj": "zadanie", "tresc": "Oddalenie powództwa w całości", "przeciw": "p1__z1" },
+          { "id": "x1", "rodzaj": "odeslanie", "typ": "przyznanie", "cel": "p1__t1", "tresc": "Pozwany przyznaje zawarcie umowy podwykonawczej" },
+          { "id": "a1", "rodzaj": "atak", "typ": "zaprzeczenie", "cel": "p1__t2", "tresc": "Pozwany zaprzecza, aby odebrał roboty bez zastrzeżeń" },
+          { "id": "t1", "rodzaj": "twierdzenie", "tresc": "Protokół odbioru zawiera uwagi co do profilu warstwy", "spelnia": ["a1"], "wyklucza": ["p1__t2"] },
+          { "id": "o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Protokół odbioru z uwagami", "wspiera": ["t1"] },
+          { "id": "a2", "rodzaj": "atak", "typ": "zarzut", "cel": "p1__pr2", "tresc": "Roboty wykonano wadliwie" },
+          { "id": "t2", "rodzaj": "twierdzenie", "tresc": "Pomiary wykazały odchyłki profilu ponad dopuszczalne", "spelnia": ["a2"] },
+          { "id": "oc1", "rodzaj": "ocena", "dotyczy": "a2", "tresc": "Czy odchyłki są wadą istotną" },
+          { "id": "x2", "rodzaj": "odeslanie", "typ": "powolanie", "cel": "fakt__sf2", "tresc": "Pozwany powołuje się na protokół odbioru z uwagami" }
+        ]
+      },
+      "zatwierdzenia": { "z1": true, "x1": true, "a1": true, "t1": true, "o1": true, "a2": true, "t2": true, "oc1": true, "x2": true }
+    }
+  ],
+  "biezace": "p2",
+  "anonimizacja": { "nazwy": [], "odznaczone": [], "wlasne": [], "bezAnonimizacji": false, "lokalnieTez": false }
+}

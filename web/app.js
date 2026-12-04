@@ -1,246 +1,302 @@
-// Strona Solverito: wszystko dzieje się w przeglądarce, bez serwera.
-import clingo from '../vendor/clingo-wasm/index.web.js';
-import { sprawdz, atomyZModelu } from '../silnik/sprawdz.js';
-import { dokumentWezla } from '../silnik/walidacja.js';
-import { utworzKlienta } from '../prawo/eli.js';
-import { Problem } from '../prawo/adresy.js';
-import { utworzSprawdzanieStanu } from '../prawo/stan-tekstu.js';
-import { utworzKontrolePowolan } from '../prawo/kontrola-powolan.js';
-import { AKTY } from '../prawo/akty.js';
+// Solverito: aplikacja w przeglądarce, bez serwera. Ten plik składa kroki, nawigację, zapis sprawy
+// i service worker. Wiedza o modułach (także tych, których jeszcze nie ma) jest w web/moduly.js.
+import { $, el, przycisk, skroc } from './dom.js';
+import { A } from './kontekst.js';
+import { wczytajSprawe, zapiszSprawe, usunSprawe, zalozSprawe, widokBiezacego, czytajUstawienia, bladZapisu } from './stan.js';
+import { sprawdzPismoWSprawie, celeOdwolan, STRONY_PISMA } from './pojedynek.js';
+import { dostepnosc, biblioteka, nazwaTypu, zaladuj } from './moduly.js';
+import { dlaCzlowieka, tekstDokumentu } from './fragmenty.js';
+import { podgladPisma } from './podglad.js';
+import * as pismo from './widoki/pismo.js';
+import * as rozbior from './widoki/rozbior.js';
+import * as zatwierdzanie from './widoki/zatwierdzanie.js';
+import * as wynik from './widoki/wynik.js';
+import * as przepisy from './widoki/przepisy.js';
+import * as formalne from './widoki/formalne.js';
+import * as widokBiblioteki from './widoki/biblioteka.js';
+import * as widokSprawy from './widoki/sprawa.js';
+import * as widokFaktow from './widoki/fakty.js';
+import * as widokRundy from './widoki/runda.js';
+import * as raport from './widoki/raport.js';
+import * as ustawienia from './widoki/ustawienia.js';
 
-const $ = (id) => document.getElementById(id);
-const el = (tag, klasa, tekst) => {
-  const e = document.createElement(tag);
-  if (klasa) e.className = klasa;
-  if (tekst !== undefined) e.textContent = tekst;
-  return e;
+const KROKI = {
+  sprawa: { widok: widokSprawy, tytul: 'Sprawa' },
+  fakty: { widok: widokFaktow, tytul: 'Stan faktyczny' },
+  runda: { widok: widokRundy, tytul: 'Raport rundy' },
+  pismo: { widok: pismo, tytul: 'Pismo' },
+  rozbior: { widok: rozbior, tytul: 'Rozbiór' },
+  zatwierdzanie: { widok: zatwierdzanie, tytul: 'Zatwierdzanie' },
+  wynik: { widok: wynik, tytul: 'Wynik' },
+  przepisy: { widok: przepisy, tytul: 'Przepisy' },
+  formalne: { widok: formalne, tytul: 'Formalne' },
+  biblioteka: { widok: widokBiblioteki, tytul: 'Biblioteka' },
+  raport: { widok: raport, tytul: 'Raport' },
+  ustawienia: { widok: ustawienia, tytul: 'Ustawienia' },
+};
+const Z_PODGLADEM = new Set(['zatwierdzanie', 'wynik']);
+const szeroki = matchMedia('(min-width: 1180px)');
+
+let biezacy = null;
+let opcjePrzejscia = {};
+
+// ---------------------------------------------------------------- stan i zapis
+
+A.zmiana = (opcje = {}) => {
+  if (opcje.rozbior) A.sprawa.zmieniono = new Date().toISOString();
+  zapiszSprawe(A.sprawa, { natychmiast: !!opcje.natychmiast }).then(() => {
+    const blad = bladZapisu();
+    $('blad-zapisu').hidden = !blad;
+  });
+  odswiezNawigacje();
+  if (opcje.rozbior && Z_PODGLADEM.has(biezacy)) odswiezPodglad();
+  if (opcje.odswiez && biezacy) KROKI[biezacy].widok.render();
 };
 
-const ETYKIETY_WAG = { usterka: 'USTERKA', ostrzezenie: 'OSTRZEŻENIE', uwaga: 'UWAGA' };
-const ETYKIETY_STANU = {
-  zamkniete: 'zamknięte', otwarte: 'otwarte', zalezy_od_oceny: 'zależy od oceny', niezweryfikowane: 'niezweryfikowane',
-  otwarty: 'otwarty', podwazony: 'podważony', stoi: 'stoi', upada: 'upada',
-};
-
-let reguly;
-
-function status(tekst, blad = false) {
-  $('status').textContent = tekst;
-  $('status').classList.toggle('blad', blad);
-}
-
-async function wczytajPrzyklad() {
-  const odp = await fetch(`przyklady/${$('przyklad').value}.json`);
-  $('rozbior').value = await odp.text();
-}
-
-async function uruchom() {
-  let rozbior;
+A.przelicz = async () => {
+  const s = A.sprawa;
+  if (!s.rozbior) return;
+  const b = $('przelicz');
+  if (b) b.disabled = true;
+  const st = $('status-wyniku');
+  if (st) st.textContent = 'Liczę…';
   try {
-    rozbior = JSON.parse($('rozbior').value);
-  } catch (e) {
-    status(`Rozbiór nie jest poprawnym JSON-em: ${e.message}`, true);
-    return;
-  }
-  $('sprawdz').disabled = true;
-  status('Sprawdzam…');
-  try {
-    reguly ??= await (await fetch('silnik/poziom1.lp')).text();
     const start = performance.now();
-    const wynik = await sprawdz(rozbior, { reguly, uruchom: async (program) => atomyZModelu(await clingo.run(program, 0)) });
-    pokaz(rozbior, wynik);
-    status(wynik.poprawny ? `Sprawdzono w ${Math.round(performance.now() - start)} ms.` : 'Rozbiór zawiera błędy, solver nie został uruchomiony.', !wynik.poprawny);
+    const w = await sprawdzPismoWSprawie(s.dane, s.id);
+    s.wynik = { ...w, kiedy: new Date().toISOString(), ms: Math.round(performance.now() - start) };
+    s.odciskWyniku = wynik.odciskStanu();
   } catch (e) {
-    status(`Błąd: ${e.message}`, true);
-  } finally {
-    $('sprawdz').disabled = false;
+    s.wynik = { poprawny: false, bledy: [{ kod: 'blad_solvera', opis: `Solver zgłosił błąd: ${e.message}` }], stany: {}, usterki: [], zalozenia: [], stanyWezlow: {}, kiedy: new Date().toISOString() };
+    s.odciskWyniku = wynik.odciskStanu();
   }
-}
+  A.zmiana({ natychmiast: true });
+  odswiezPodglad();
+};
 
-// ---------------------------------------------------------------- widoki wyniku
+A.nowaSprawa = async () => {
+  if (!confirm('Zacząć nową sprawę? Tekst pisma, dokumenty, rozbiór, zatwierdzenia i metryka zostaną usunięte z tego urządzenia. Ustawienia modelu zostają.')) return;
+  await usunSprawe();
+  A.sprawa = widokBiezacego(zalozSprawe(await zaladuj('sprawa')));
+  await zapiszSprawe(A.sprawa, { natychmiast: true });
+  for (const id of ['tekst-pisma', 'tekst-powolan', 'json-rozbioru']) $(id).value = '';
+  for (const id of ['usterki-powolan', 'cytowania', 'przepis', 'brzmienie']) $(id).replaceChildren();
+  odswiezNawigacje();
+  if (location.hash === '#pismo') pokaz('pismo'); else location.hash = '#pismo';
+};
 
-function znaczekStanu(stan) {
-  return el('span', `stan stan-${stan}`, ETYKIETY_STANU[stan] ?? stan);
-}
+// ---------------------------------------------------------------- nawigacja
 
-function pokaz(rozbior, wynik) {
-  const usterki = $('widok-usterki');
-  const drzewo = $('widok-drzewo');
-  const zalozenia = $('widok-zalozenia');
-  for (const w of [usterki, drzewo, zalozenia]) w.replaceChildren();
+A.idz = (krok, opcje = {}) => {
+  opcjePrzejscia = opcje;
+  if (location.hash === `#${krok}`) pokaz(krok);
+  else location.hash = `#${krok}`;
+};
 
-  if (!wynik.poprawny) {
-    const lista = el('ul', 'lista');
-    for (const b of wynik.bledy) {
-      const li = el('li', 'usterka');
-      li.append(el('span', 'waga', 'BŁĄD ROZBIORU'), `${b.wezel ? `${b.wezel}: ` : ''}${b.opis}`);
-      lista.append(li);
-    }
-    usterki.append(lista);
+A.pokazWPismie = (id) => {
+  if (szeroki.matches) {
+    odswiezPodglad(id);
     return;
   }
+  wynik.ustawZakladke('pismo', id);
+  if (biezacy === 'wynik') wynik.render(); else A.idz('wynik');
+};
 
-  const tresc = new Map(rozbior.wezly.map((w) => [w.id, w.tresc]));
-  const zadania = el('ul', 'zadania');
-  for (const [id, stan] of Object.entries(wynik.stany)) {
-    const li = el('li');
-    li.append(znaczekStanu(stan), el('span', null, tresc.get(id)));
-    zadania.append(li);
+async function pokaz(krok, { start = false } = {}) {
+  if (!KROKI[krok]) krok = 'pismo';
+  const opcje = opcjePrzejscia;
+  opcjePrzejscia = {};
+  const zmianaKroku = biezacy !== krok;
+  biezacy = krok;
+  for (const [id] of Object.entries(KROKI)) $(`krok-${id}`).hidden = id !== krok;
+  for (const a of document.querySelectorAll('[data-krok]')) {
+    if (a.dataset.krok === krok) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  usterki.append(zadania);
+  document.title = `${KROKI[krok].tytul} · Solverito`;
+  zamknijWiecej();
+  A.zamknijArkusz();
+  document.body.dataset.widok = krok;
 
-  const lista = el('ul', 'lista');
-  if (!wynik.usterki.length) lista.append(el('li', 'czysto', 'Nie znaleziono usterek na poziomie 1.'));
-  for (const u of wynik.usterki) {
-    const li = el('li', u.waga);
-    li.append(el('span', 'waga', ETYKIETY_WAG[u.waga]), u.opis);
-    lista.append(li);
+  if (krok === 'wynik' && opcje.przelicz) wynik.ustawZakladke('usterki'); // po przeliczeniu zaczynamy od listy problemów
+  if (krok === 'wynik' && A.sprawa.rozbior && (opcje.przelicz || !A.sprawa.wynik || wynik.nieaktualny())) {
+    wynik.render();
+    await A.przelicz();
   }
-  usterki.append(lista);
-
-  drzewo.append(zbudujDrzewo(rozbior, wynik));
-
-  if (!wynik.zalozenia.length) zalozenia.append(el('p', 'opis', 'Wynik nie zależy od żadnej oceny.'));
-  else {
-    const lz = el('ul', 'lista');
-    for (const z of wynik.zalozenia) lz.append(el('li', z.rozstrzyga ? 'ostrzezenie' : 'uwaga', z.opis));
-    zalozenia.append(lz);
+  if (krok === 'zatwierdzanie') {
+    // węzły wcześniejszych pism i fakty: cele odwołań do pokazania i wyboru
+    try { A.celeZewnetrzne = await celeOdwolan(A.sprawa.dane, A.sprawa.id); } catch { A.celeZewnetrzne = new Map(); }
+  }
+  await KROKI[krok].widok.render(opcje);
+  odswiezPodglad();
+  if (zmianaKroku && !opcje.wezel && !start) {
+    window.scrollTo(0, 0);
+    const h = document.querySelector(`#krok-${krok} h2`);
+    h?.focus({ preventScroll: true });
   }
 }
 
-function zbudujDrzewo(rozbior, wynik) {
-  const pismo = rozbior.pismo.id;
-  const wezly = new Map(rozbior.wezly.map((w) => [w.id, w]));
-  const lista = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
-  const dzieci = new Map();
-  const pod = (dziecko, rodzic) => { if (!dzieci.has(rodzic)) dzieci.set(rodzic, []); dzieci.get(rodzic).push(dziecko); };
+function odswiezPodglad(wyroznij) {
+  const boczny = $('boczny-podglad');
+  // panel boczny ma sens tylko wtedy, gdy jest tekst pisma albo któregoś dokumentu (przykłady go nie mają)
+  const r = A.sprawa.rozbior;
+  const jestTekst = !!r && [r.pismo?.id, ...(r.dokumenty ?? []).map((d) => d.id)].some((id) => tekstDokumentu(A.sprawa, id));
+  const widac = szeroki.matches && Z_PODGLADEM.has(biezacy) && jestTekst;
+  boczny.hidden = !widac;
+  document.body.classList.toggle('z-podgladem', widac);
+  if (!widac) return;
+  boczny.replaceChildren(el('h2', 'naglowek-boczny', 'Pismo'), podgladPisma({ wyroznij }));
+}
 
-  for (const w of rozbior.wezly) {
-    if (w.rodzaj === 'regula') { pod(w.id, w.skutek); for (const p of lista(w.przeslanki)) pod(p, w.id); }
-    if (w.rodzaj === 'twierdzenie') for (const p of lista(w.spelnia)) pod(w.id, p);
-    if (w.rodzaj === 'oparcie') for (const t of lista(w.wspiera)) pod(w.id, t);
-    if (w.rodzaj === 'ocena') pod(w.id, w.dotyczy);
-  }
-  // ataki pisma wiszą pod żądaniem, któremu służą; zwalczana teza także, żeby było widać, co z niej zostaje
-  for (const z of rozbior.wezly.filter((w) => w.rodzaj === 'zadanie' && w.przeciw && dokumentWezla(rozbior, w) === pismo)) {
-    for (const a of rozbior.wezly.filter((w) => w.rodzaj === 'atak' && dokumentWezla(rozbior, w) === pismo)) pod(a.id, z.id);
-    pod(z.przeciw, z.id);
-  }
-
-  const galaz = (id, odwiedzone) => {
-    const w = wezly.get(id);
-    const li = el('li');
-    const wiersz = el('div', 'wezel');
-    wiersz.append(el('span', 'rodzaj', w.rodzaj === 'atak' ? `atak (${w.typ})` : w.rodzaj === 'oparcie' ? `oparcie (${w.typ})` : w.rodzaj));
-    wiersz.append(el('span', null, w.tresc));
-    const dok = dokumentWezla(rozbior, w);
-    if (dok !== pismo) wiersz.append(el('span', 'dokument', `[${dok}]`));
-    const stan = wynik.stany[id] ?? wynik.stanyWezlow[id];
-    if (stan) wiersz.append(znaczekStanu(stan));
-    if (w.rodzaj === 'atak') wiersz.append(el('span', 'dokument', `→ ${wezly.get(w.cel)?.tresc ?? w.cel}`));
-    li.append(wiersz);
-    const potomne = (dzieci.get(id) ?? []).filter((d) => !odwiedzone.has(d));
-    if (potomne.length) {
-      const ul = el('ul');
-      for (const d of potomne) ul.append(galaz(d, new Set([...odwiedzone, id])));
-      li.append(ul);
-    }
-    return li;
+function odswiezNawigacje() {
+  const s = A.sprawa;
+  const r = s.rozbior;
+  const znak = (krok, tekst) => {
+    for (const z of document.querySelectorAll(`[data-krok="${krok}"] .licznik`)) z.textContent = tekst;
   };
-
-  const korzen = el('ul', 'drzewo');
-  for (const w of rozbior.wezly) {
-    if (w.rodzaj === 'zadanie' && dokumentWezla(rozbior, w) === pismo) korzen.append(galaz(w.id, new Set()));
-  }
-  return korzen;
+  znak('sprawa', s.dane.pisma.length > 1 ? `${s.dane.pisma.findIndex((p) => p.id === s.dane.biezace) + 1}/${s.dane.pisma.length}` : '');
+  znak('pismo', s.tekst.trim() ? 'jest' : '');
+  znak('rozbior', r ? `${r.wezly?.length ?? 0}` : '');
+  const zatw = r ? r.wezly.filter((w) => s.zatwierdzone[w.id]).length : 0;
+  znak('zatwierdzanie', r ? `${zatw}/${r.wezly.length}` : '');
+  let w = '';
+  if (s.wynik?.poprawny) {
+    const u = s.wynik.usterki.filter((x) => x.waga === 'usterka').length;
+    w = wynik.nieaktualny() ? 'stary' : `${u}`;
+  } else if (s.wynik) w = 'błąd';
+  znak('wynik', w);
+  const tytul = r?.pismo?.tytul ? dlaCzlowieka(s, r.pismo.tytul) : s.tekst.trim() ? skroc(s.tekst.trim().split('\n')[0], 60) : '';
+  $('tytul-sprawy').textContent = tytul || (s.typ ? nazwaTypu(s.typ) : '');
 }
 
-// ---------------------------------------------------------------- przepisy
+function zamknijWiecej() {
+  $('wiecej').setAttribute('aria-expanded', 'false');
+  $('menu-wiecej').classList.remove('otwarte');
+}
 
-const klient = utworzKlienta({
-  pdfjs: async () => {
-    const modul = await import('../vendor/pdfjs/pdf.min.mjs');
-    modul.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
-    return { modul, opcje: {} };
-  },
-});
+// ---------------------------------------------------------------- panel na dole ekranu
 
-const { sprawdzStan } = utworzSprawdzanieStanu(klient);
-const kontrolujPowolania = utworzKontrolePowolan({ klient, sprawdzStan });
+let poprzedniFokus = null;
+A.arkusz = (zawartosc) => {
+  const a = $('arkusz');
+  poprzedniFokus = document.activeElement;
+  const tresc = $('arkusz-tresc');
+  tresc.replaceChildren(zawartosc);
+  a.hidden = false;
+  $('arkusz-zamknij').focus();
+};
+A.zamknijArkusz = () => {
+  const a = $('arkusz');
+  if (a.hidden) return;
+  a.hidden = true;
+  $('arkusz-tresc').replaceChildren();
+  if (poprzedniFokus?.isConnected) poprzedniFokus.focus({ preventScroll: true });
+};
 
-async function sprawdzPowolania() {
-  const usterki = $('usterki-powolan');
-  const lista = $('cytowania');
-  const stan = $('status-powolan');
-  usterki.replaceChildren();
-  lista.replaceChildren();
-  stan.classList.remove('blad');
-  stan.textContent = 'Sprawdzam w API Sejmu…';
-  $('sprawdz-powolania').disabled = true;
+// ---------------------------------------------------------------- service worker
+
+let nowyPracownik = null;
+
+function pokazBaner(tekst, akcja, etykieta) {
+  const b = $('baner');
+  b.replaceChildren(el('span', null, tekst));
+  if (akcja) b.append(przycisk(etykieta, akcja, 'przycisk maly'));
+  b.append(przycisk('Zamknij', () => { b.hidden = true; }, 'przycisk maly drugorzedny'));
+  b.hidden = false;
+}
+
+async function zarejestrujPracownika() {
+  if (!('serviceWorker' in navigator)) return;
   try {
-    const wynik = await kontrolujPowolania($('tekst-pisma').value, { naDzien: $('na-dzien').value || undefined });
-    if (!wynik.powolania.length) {
-      stan.textContent = 'Nie znaleziono powołań artykułów. Nietypowe formy mogą zostać pominięte, więc sprawdź tekst także wzrokiem.';
-      return;
+    const rej = await navigator.serviceWorker.register('sw.js', { scope: './' });
+    if (!rej) return;
+    const sledz = (sw) => {
+      sw.addEventListener('statechange', () => {
+        if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+          nowyPracownik = sw;
+          pokazBaner('Jest nowa wersja aplikacji.', () => nowyPracownik?.postMessage({ typ: 'pomin-czekanie' }), 'Odśwież');
+        }
+      });
+    };
+    if (rej.waiting && navigator.serviceWorker.controller) {
+      nowyPracownik = rej.waiting;
+      pokazBaner('Jest nowa wersja aplikacji.', () => nowyPracownik?.postMessage({ typ: 'pomin-czekanie' }), 'Odśwież');
     }
-    stan.textContent = `Powołań artykułów: ${wynik.powolania.length}. Usterek i uwag: ${wynik.usterki.length}.`;
-    if (!wynik.usterki.length) usterki.append(el('li', 'czysto', 'Wszystkie powołane artykuły istnieją i obowiązują, a teksty jednolite są aktualne.'));
-    for (const u of wynik.usterki) {
-      const li = el('li', u.waga);
-      li.append(el('span', 'waga', ETYKIETY_WAG[u.waga]), u.opis);
-      usterki.append(li);
-    }
-    for (const p of wynik.powolania) {
-      const ocena = !p.wynik ? 'nie sprawdzono' : !p.wynik.znaleziony ? 'nie istnieje' : p.wynik.uchylony ? 'nie obowiązuje' : 'istnieje';
-      const li = el('li');
-      li.append(el('span', 'rodzaj', `linia ${p.linia} `), el('strong', null, p.powolanie), ` ${p.akt?.nazwa ?? ''} `, el('span', `stan stan-${ocena === 'istnieje' ? 'zamkniete' : ocena === 'nie sprawdzono' ? 'niezweryfikowane' : 'otwarte'}`, ocena));
-      lista.append(li);
-    }
+    rej.addEventListener('updatefound', () => { if (rej.installing) sledz(rej.installing); });
+    let przeladowano = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (przeladowano || !nowyPracownik) return;
+      przeladowano = true;
+      location.reload();
+    });
+    await navigator.serviceWorker.ready;
+    // sprawdzanie aktualizacji przy powrocie do aplikacji
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rej.update().catch(() => {}); });
   } catch (e) {
-    stan.textContent = e instanceof Problem ? e.message : `Błąd: ${e.message}`;
-    stan.classList.add('blad');
-  } finally {
-    $('sprawdz-powolania').disabled = false;
+    console.warn('Solverito: service worker niedostępny.', e);
   }
 }
 
-async function pokazArtykul() {
-  const pole = $('przepis');
-  pole.replaceChildren(el('p', 'opis', 'Pobieram z API Sejmu…'));
-  $('pobierz-artykul').disabled = true;
-  try {
-    const a = await klient.artykul($('akt').value, $('artykul').value);
-    pole.replaceChildren();
-    pole.append(el('p', 'zrodlo', `${a.tytul}\nCzytane z: ${a.przeczytany} (${a.dlaczego}), format ${a.format}${a.strony ? `, strona ${a.strony.join(', ')}` : ''}`));
-    if (!a.znaleziony) {
-      pole.append(el('p', 'blad', `${a.artykul} nie występuje w tym tekście.${a.mozeChodziloO.length ? ` Może zgubił się indeks górny: ${a.mozeChodziloO.join(', ')}.` : ''}`));
-      return;
-    }
-    if (a.uchylony) pole.append(el('p', 'blad', 'Ten artykuł nie obowiązuje w tym tekście (uchylony, pominięty albo utracił moc).'));
-    if (a.format === 'pdf') pole.append(el('p', 'zrodlo', 'Tekst odczytany maszynowo z PDF. Przed zacytowaniem porównaj go ze stroną źródła.'));
-    pole.append(el('div', null, a.tekst.join('\n')));
-    for (const [znak, tresc] of a.przypisy) pole.append(el('p', 'zrodlo', `${znak} ${tresc}`));
-  } catch (e) {
-    pole.replaceChildren(el('p', 'blad', e instanceof Problem ? e.message : `Błąd: ${e.message}`));
-  } finally {
-    $('pobierz-artykul').disabled = false;
-  }
+export async function wersjaPracownika() {
+  const sw = navigator.serviceWorker?.controller;
+  if (!sw) return null;
+  return new Promise((ok) => {
+    const kanal = new MessageChannel();
+    kanal.port1.onmessage = (e) => ok(e.data?.wersja ?? null);
+    sw.postMessage({ typ: 'wersja' }, [kanal.port2]);
+    setTimeout(() => ok(null), 1500);
+  });
 }
 
 // ---------------------------------------------------------------- start
 
-for (const przycisk of document.querySelectorAll('.zakladki button')) {
-  przycisk.addEventListener('click', () => {
-    for (const b of document.querySelectorAll('.zakladki button')) b.setAttribute('aria-selected', String(b === przycisk));
-    for (const w of document.querySelectorAll('.widok')) w.hidden = w.id !== `widok-${przycisk.dataset.widok}`;
-  });
-}
-$('przyklad').addEventListener('change', async () => { await wczytajPrzyklad(); await uruchom(); });
-$('sprawdz').addEventListener('click', uruchom);
-$('sprawdz-powolania').addEventListener('click', sprawdzPowolania);
-$('na-dzien').value = new Date().toISOString().slice(0, 10);
-for (const a of AKTY) $('akt').append(new Option(a.nazwa, a.eli));
-$('pobierz-artykul').addEventListener('click', pokazArtykul);
+async function start() {
+  // A.sprawa to widok pisma bieżącego; surowe dane sprawy (stan faktyczny, wszystkie pisma) są w A.sprawa.dane
+  A.ustawienia = czytajUstawienia();
+  A.dostepne = await dostepnosc();
+  // po odczycie zapis przechodzi przez migruj z modułu sprawy (wersje 1 i 2 -> 3), potem dostaje pola robocze
+  const modulSprawy = await zaladuj('sprawa');
+  A.sprawa = widokBiezacego(await wczytajSprawe({ migruj: modulSprawy?.migruj ?? null, modul: modulSprawy }));
+  try { A.biblioteka = await biblioteka(); } catch { A.biblioteka = null; }
 
-await wczytajPrzyklad();
-await uruchom();
+  for (const k of Object.values(KROKI)) k.widok.podlacz?.();
+  $('nowa-sprawa').addEventListener('click', () => A.nowaSprawa());
+  $('nowa-sprawa-menu').addEventListener('click', () => A.nowaSprawa());
+  $('wiecej').addEventListener('click', () => {
+    const otwarte = $('menu-wiecej').classList.toggle('otwarte');
+    $('wiecej').setAttribute('aria-expanded', String(otwarte));
+    if (otwarte) $('menu-wiecej').querySelector('a')?.focus();
+  });
+  $('arkusz-zamknij').addEventListener('click', () => A.zamknijArkusz());
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('arkusz').hidden) A.zamknijArkusz();
+    else zamknijWiecej();
+  });
+  document.addEventListener('click', (e) => {
+    if (!$('menu-wiecej').classList.contains('otwarte')) return;
+    if (!e.target.closest('#menu-wiecej') && !e.target.closest('#wiecej')) zamknijWiecej();
+  });
+  for (const a of document.querySelectorAll('a[href^="#"][data-dalej]')) {
+    a.addEventListener('click', (e) => { e.preventDefault(); A.idz(a.getAttribute('href').slice(1)); });
+  }
+  szeroki.addEventListener('change', () => { if (biezacy) { KROKI[biezacy].widok.render(); odswiezPodglad(); } });
+  window.addEventListener('hashchange', () => pokaz(location.hash.slice(1)));
+  window.addEventListener('online', () => $('offline').hidden = true);
+  window.addEventListener('offline', () => $('offline').hidden = false);
+  $('offline').hidden = navigator.onLine;
+
+  odswiezNawigacje();
+  const poczatkowy = location.hash.slice(1) || (A.sprawa.rozbior ? 'zatwierdzanie' : 'pismo');
+  await pokaz(poczatkowy, { start: true });
+  document.body.classList.add('gotowe');
+  zarejestrujPracownika();
+  const w = await wersjaPracownika();
+  if (w) $('wersja-aplikacji').textContent = `Wersja aplikacji: ${w}.`;
+}
+
+start().catch((e) => {
+  console.error(e);
+  const b = $('baner');
+  b.textContent = `Aplikacja nie wystartowała: ${e.message}`;
+  b.hidden = false;
+});
+

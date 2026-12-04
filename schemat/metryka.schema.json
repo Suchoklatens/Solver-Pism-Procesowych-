@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Suchoklatens/Solver-Pism-Procesowych-/schemat/metryka.schema.json",
+  "title": "Metryka pisma procesowego",
+  "description": "Dane formalne pisma, niezależne od rozbioru: typ, procedura, sąd, obecność wymaganych elementów, wartość przedmiotu sporu, opłata, daty. Pole pominięte znaczy „nie wiem, nie sprawdzaj”; false albo pusty napis znaczy „pismo tego nie zawiera”. Metryka nie zawiera danych osób: zamiast imion, adresów i numerów zapisuje tylko, czy pismo je podaje. Pola i ich zastosowanie do typów pism: formalne/pola.js (POLA_METRYKI). Kontrole: formalne/sprawdz.js.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "typ": {
+      "description": "Typ pisma. pismo_procesowe: każde inne pismo w postępowaniu cywilnym (sprawdzane są tylko wymogi ogólne).",
+      "enum": [
+        "pozew",
+        "apelacja",
+        "zazalenie",
+        "pismo_procesowe"
+      ]
+    },
+    "procedura": {
+      "description": "Procedura. Kontrole liczone kodem są tylko dla postępowania cywilnego.",
+      "enum": [
+        "cywilna",
+        "administracyjna",
+        "sadowoadministracyjna",
+        "karna"
+      ]
+    },
+    "sad": {
+      "description": "Oznaczenie sądu. Np. „Sąd Rejonowy …”. Pusty napis: pismo nie oznacza sądu.",
+      "type": "string"
+    },
+    "oznaczenie_stron": {
+      "description": "Oznaczenie stron, przedstawicieli i pełnomocników",
+      "type": "boolean"
+    },
+    "oznaczenie_rodzaju_pisma": {
+      "description": "Oznaczenie rodzaju pisma",
+      "type": "boolean"
+    },
+    "osnowa": {
+      "description": "Osnowa wniosku lub oświadczenia",
+      "type": "boolean"
+    },
+    "fakty_i_dowody": {
+      "description": "Wskazanie faktów i dowodów na każdy z nich. W pozwie wymagane zawsze (art. 187 § 1 pkt 2), w innych pismach, gdy konieczne do rozstrzygnięcia.",
+      "type": "boolean"
+    },
+    "podpis": {
+      "description": "Podpis strony, przedstawiciela albo pełnomocnika. Przy wnoszeniu elektronicznym: kwalifikowany podpis elektroniczny, podpis zaufany albo osobisty (art. 126 § 5).",
+      "type": "boolean"
+    },
+    "zalaczniki_wymienione": {
+      "description": "Wymienienie załączników",
+      "type": "boolean"
+    },
+    "zalaczniki_dolaczone": {
+      "description": "Wymienione załączniki są dołączone",
+      "type": "boolean"
+    },
+    "pierwsze_pismo": {
+      "description": "Pierwsze pismo w sprawie. Pozew jest zawsze traktowany jako pierwsze pismo, apelacja i zażalenie jako dalsze.",
+      "type": "boolean"
+    },
+    "oznaczenie_przedmiotu_sporu": {
+      "description": "Oznaczenie przedmiotu sporu",
+      "type": "boolean"
+    },
+    "adresy_stron": {
+      "description": "Miejsce zamieszkania lub siedziba i adresy stron",
+      "type": "boolean"
+    },
+    "identyfikator_powoda": {
+      "description": "PESEL, NIP albo numer KRS powoda. Wymagany, jeżeli powód jest obowiązany do posiadania numeru.",
+      "type": "boolean"
+    },
+    "sygnatura": {
+      "description": "Sygnatura akt. Wymagana w dalszych pismach. Pusty napis: pismo nie podaje sygnatury.",
+      "type": "string"
+    },
+    "pelnomocnik": {
+      "description": "Pismo wnosi pełnomocnik",
+      "type": "boolean"
+    },
+    "pelnomocnictwo_wczesniej_zlozone": {
+      "description": "Pełnomocnictwo złożono wcześniej w sprawie",
+      "type": "boolean"
+    },
+    "pelnomocnictwo_dolaczone": {
+      "description": "Pełnomocnictwo (albo uwierzytelniony odpis) dołączone",
+      "type": "boolean"
+    },
+    "pelnomocnik_zawodowy": {
+      "description": "Pełnomocnik jest adwokatem, radcą prawnym albo rzecznikiem patentowym",
+      "type": "boolean"
+    },
+    "numer_wpisu_pelnomocnika": {
+      "description": "Podano numer wpisu pełnomocnika na listę",
+      "type": "boolean"
+    },
+    "adresy_przedstawicieli": {
+      "description": "Adresy przedstawicieli ustawowych i pełnomocników",
+      "type": "boolean"
+    },
+    "forma_wniesienia": {
+      "description": "Forma wniesienia",
+      "enum": [
+        "papierowa",
+        "elektroniczna"
+      ]
+    },
+    "odpisy": {
+      "description": "Dołączone odpisy pisma i załączników. Sprawdzane tylko przy formie papierowej.",
+      "type": "boolean"
+    },
+    "sprawa_majatkowa": {
+      "description": "Sprawa o prawa majątkowe",
+      "type": "boolean"
+    },
+    "przedmiot_kwota_pieniezna": {
+      "description": "Przedmiotem sprawy jest oznaczona kwota pieniężna",
+      "type": "boolean"
+    },
+    "wartosc_przedmiotu_sporu": {
+      "description": "Wartość przedmiotu sporu. W złotych; przy żądaniu kwoty pieniężnej: ta kwota.",
+      "$ref": "#/$defs/kwota"
+    },
+    "wartosc_przedmiotu_zaskarzenia": {
+      "description": "Wartość przedmiotu zaskarżenia",
+      "$ref": "#/$defs/kwota"
+    },
+    "rodzaj_sprawy": {
+      "description": "Rodzaj sprawy dla opłaty. czynnosci_bankowe_konsument: art. 13a; inna_szczegolna: opłata szczególna, kod jej nie liczy.",
+      "enum": [
+        "ogolna",
+        "czynnosci_bankowe_konsument",
+        "inna_szczegolna"
+      ]
+    },
+    "mediacja_przed_pozwem": {
+      "description": "Powód przed pozwem wziął udział w mediacji albo w pozasądowym rozwiązywaniu sporu konsumenckiego",
+      "type": "boolean"
+    },
+    "zwolnienie_od_kosztow": {
+      "description": "Strona jest zwolniona od kosztów albo wnosi o zwolnienie",
+      "type": "boolean"
+    },
+    "oplata_uiszczona": {
+      "description": "Uiszczona opłata",
+      "$ref": "#/$defs/kwota"
+    },
+    "zadanie_okreslone": {
+      "description": "Dokładnie określone żądanie",
+      "type": "boolean"
+    },
+    "sprawa_o_zasadzenie": {
+      "description": "Sprawa o zasądzenie roszczenia",
+      "type": "boolean"
+    },
+    "data_wymagalnosci": {
+      "description": "Data wymagalności roszczenia podana w pozwie",
+      "type": "string",
+      "format": "date"
+    },
+    "informacja_o_mediacji": {
+      "description": "Informacja o próbie mediacji albo przyczynach jej niepodjęcia",
+      "type": "boolean"
+    },
+    "oznaczenie_zaskarzonego_orzeczenia": {
+      "description": "Oznaczenie zaskarżonego orzeczenia",
+      "type": "boolean"
+    },
+    "zakres_zaskarzenia": {
+      "description": "Zakres zaskarżenia",
+      "enum": [
+        "calosc",
+        "czesc",
+        "nie_wskazano"
+      ]
+    },
+    "zarzuty": {
+      "description": "Zwięzłe przedstawienie zarzutów",
+      "type": "boolean"
+    },
+    "uzasadnienie_zarzutow": {
+      "description": "Uzasadnienie zarzutów (w zażaleniu: zwięzłe uzasadnienie)",
+      "type": "boolean"
+    },
+    "wniosek_co_do_orzeczenia": {
+      "description": "Wniosek o zmianę lub uchylenie orzeczenia (z zakresem)",
+      "type": "boolean"
+    },
+    "data_doreczenia": {
+      "description": "Data doręczenia orzeczenia z uzasadnieniem. Zażalenie na postanowienie bez uzasadnienia: dzień ogłoszenia, a gdy postanowienie podlegało doręczeniu – dzień doręczenia (art. 394 § 2).",
+      "type": "string",
+      "format": "date"
+    },
+    "przedluzony_termin_uzasadnienia": {
+      "description": "Sąd przedłużył termin do sporządzenia uzasadnienia wyroku. Wtedy termin apelacji wynosi trzy tygodnie (art. 369 § 1[1]).",
+      "type": "boolean"
+    },
+    "data_wniesienia": {
+      "description": "Data wniesienia pisma. Dzień złożenia w sądzie, nadania w placówce operatora wyznaczonego (art. 165 § 2) albo wniesienia przez system teleinformatyczny.",
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "$defs": {
+    "kwota": {
+      "description": "Kwota w złotych: liczba albo napis w rodzaju „12 345,67 zł”.",
+      "type": [
+        "number",
+        "string"
+      ]
+    }
+  }
+}

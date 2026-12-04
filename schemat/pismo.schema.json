@@ -20,7 +20,8 @@
           "type": "array",
           "items": { "enum": ["roszczenie", "obrona", "kontrola", "wniosek_procesowy", "oswiadczenie", "ogolny"] }
         },
-        "tytul": { "type": "string" }
+        "tytul": { "type": "string" },
+        "data_wniesienia": { "$ref": "#/$defs/data", "description": "Dzień wniesienia pisma (np. pozwu). Poziom 3 liczy od niego, czy upłynął termin przedawnienia." }
       }
     },
     "dokumenty": {
@@ -34,6 +35,20 @@
           "id": { "$ref": "#/$defs/id" },
           "rola": { "enum": ["sad", "przeciwnik", "wlasne", "zalacznik"] },
           "tytul": { "type": "string" }
+        }
+      }
+    },
+    "osoby": {
+      "description": "Strony i inne osoby, na które wskazują pola od_kogo i zobowiazany. Jeśli lista jest podana, walidacja sprawdza, czy te pola wskazują osoby z listy.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "nazwa"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "nazwa": { "type": "string", "minLength": 1 },
+          "rola": { "type": "string", "description": "Informacyjnie, np. powod, pozwany, inwestor, wykonawca, podwykonawca." }
         }
       }
     },
@@ -58,6 +73,11 @@
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
     "ids": { "type": "array", "items": { "$ref": "#/$defs/id" } },
     "kwota": { "description": "Kwota w złotych: liczba albo napis w rodzaju „12 345,67 zł”.", "type": ["number", "string"] },
+    "data": { "type": "string", "format": "date", "description": "Dzień w zapisie RRRR-MM-DD." },
+    "wniosek": {
+      "enum": ["zmiana", "uchylenie_i_przekazanie", "uchylenie_i_odrzucenie_lub_umorzenie"],
+      "description": "Rodzaj wniosku środka zaskarżenia: zmiana (art. 386 § 1 KPC), uchylenie i przekazanie do ponownego rozpoznania (art. 386 § 2 i 4 KPC), uchylenie i odrzucenie pozwu albo umorzenie postępowania (art. 386 § 3 KPC)."
+    },
     "fragment": {
       "description": "Miejsce w tekście dokumentu, z którego powstał węzeł.",
       "type": "object",
@@ -93,9 +113,18 @@
             "type": "object",
             "required": ["kwota"],
             "additionalProperties": false,
-            "properties": { "opis": { "type": "string" }, "kwota": { "$ref": "#/$defs/kwota" } }
+            "properties": {
+              "opis": { "type": "string" },
+              "kwota": { "$ref": "#/$defs/kwota" },
+              "odsetki_od": { "$ref": "#/$defs/data", "description": "Dzień, od którego pismo żąda odsetek od tego składnika." },
+              "data_wymagalnosci": { "$ref": "#/$defs/data", "description": "Dzień wymagalności tego składnika." }
+            }
           }
-        }
+        },
+        "od_kogo": { "$ref": "#/$defs/ids", "description": "Osoby, od których żądanie jest dochodzone (identyfikatory z listy osoby). Kilka osób: solidarnie albo łącznie." },
+        "odsetki_od": { "$ref": "#/$defs/data", "description": "Dzień, od którego pismo żąda odsetek od całej kwoty (i od składników bez własnego pola odsetki_od)." },
+        "data_wymagalnosci": { "$ref": "#/$defs/data", "description": "Dzień wymagalności roszczenia wskazany w piśmie. Ma pierwszeństwo przed datami z twierdzeń." },
+        "wniosek": { "$ref": "#/$defs/wniosek", "description": "Czego dotyczy wniosek środka zaskarżenia. Wymaga zarzutu, który ma tę wartość w polu uzasadnia." }
       }
     },
     "rozstrzygniecie": {
@@ -125,14 +154,20 @@
             "jednostka": { "type": "string", "description": "Np. art. 647^1 § 1." },
             "na_dzien": { "type": "string", "format": "date" }
           }
-        }
+        },
+        "zobowiazany": { "$ref": "#/$defs/ids", "description": "Osoby, które reguła czyni zobowiązanymi (identyfikatory z listy osoby)." },
+        "wzorzec": { "$ref": "#/$defs/id", "description": "Identyfikator podstawy prawnej z biblioteka/indeks.json; poziom 2 porównuje z nią tę regułę." },
+        "rola": { "enum": ["dopuszczalnosc"], "description": "dopuszczalnosc: reguła jest warunkiem dopuszczalności żądania i łączy się z jego podstawą (regułą albo zarzutami) przez „i”, a nie przez „lub”." }
       }
     },
     "przeslanka": {
       "description": "Warunek reguły.",
       "allOf": [{ "$ref": "#/$defs/wspolne" }],
       "unevaluatedProperties": false,
-      "properties": { "rodzaj": { "const": "przeslanka" } }
+      "properties": {
+        "rodzaj": { "const": "przeslanka" },
+        "odpowiada": { "$ref": "#/$defs/ids", "description": "Przesłanki wzorca reguły (identyfikatory z pliku podstawy w biblioteka/), którym odpowiada ta przesłanka." }
+      }
     },
     "twierdzenie": {
       "description": "Fakt podany w dokumencie.",
@@ -141,7 +176,13 @@
       "properties": {
         "rodzaj": { "const": "twierdzenie" },
         "spelnia": { "$ref": "#/$defs/ids", "description": "Przesłanki, które ten fakt spełnia, albo ataki, które uzasadnia." },
-        "wyklucza": { "$ref": "#/$defs/ids", "description": "Twierdzenia, które nie mogą być prawdziwe jednocześnie z tym." }
+        "wyklucza": { "$ref": "#/$defs/ids", "description": "Twierdzenia, które nie mogą być prawdziwe jednocześnie z tym." },
+        "zobowiazany": { "$ref": "#/$defs/ids", "description": "Osoby, które to twierdzenie wskazuje jako zobowiązane z tytułu żądania, któremu służy." },
+        "data_wymagalnosci": { "$ref": "#/$defs/data", "description": "Dzień wymagalności roszczenia wynikający z tego twierdzenia." },
+        "data_oddania": { "$ref": "#/$defs/data", "description": "Dzień oddania dzieła albo obiektu wynikający z tego twierdzenia (początek terminu z art. 646 KC)." },
+        "uprzedza": { "$ref": "#/$defs/ids", "description": "Zarzuty z biblioteki (identyfikatory z pliku podstawy), które to twierdzenie uprzedza, np. uznanie długu wobec zarzutu przedawnienia." },
+        "powtarza": { "$ref": "#/$defs/id", "description": "Własne wcześniejsze twierdzenie, które to twierdzenie powtarza (podtrzymuje)." },
+        "zmienia": { "$ref": "#/$defs/id", "description": "Własne wcześniejsze twierdzenie, od którego autor odstępuje; to twierdzenie je zastępuje." }
       }
     },
     "oparcie": {
@@ -152,7 +193,8 @@
       "properties": {
         "rodzaj": { "const": "oparcie" },
         "typ": { "enum": ["dowod", "przyznanie", "brak_zaprzeczenia", "domniemanie", "fakt_powszechnie_znany"] },
-        "wspiera": { "$ref": "#/$defs/ids" }
+        "wspiera": { "$ref": "#/$defs/ids" },
+        "wskazuje": { "$ref": "#/$defs/ids", "description": "Dokumenty w aktach sprawy (identyfikatory d1, d2, … ze stanu faktycznego), na które powołuje się ten dowód." }
       }
     },
     "atak": {
@@ -165,7 +207,12 @@
         "typ": { "enum": ["zaprzeczenie", "zarzut", "uchybienie", "wykladnia"] },
         "cel": { "$ref": "#/$defs/id" },
         "prawo": { "enum": ["procesowe", "materialne"] },
-        "wplyw_na_wynik": { "type": "boolean", "description": "Czy pismo wskazuje wpływ uchybienia procesowego na wynik sprawy." }
+        "wplyw_na_wynik": { "type": "boolean", "description": "Czy pismo wskazuje wpływ uchybienia procesowego na wynik sprawy." },
+        "uzasadnia": { "type": "array", "items": { "$ref": "#/$defs/wniosek" }, "description": "Rodzaje wniosku środka zaskarżenia, które ten zarzut uzasadnia." },
+        "podstawa_uchylenia": {
+          "enum": ["niewaznosc_postepowania", "nierozpoznanie_istoty_sprawy", "postepowanie_dowodowe_w_calosci", "odrzucenie_pozwu", "umorzenie_postepowania"],
+          "description": "Która z sytuacji z art. 386 § 2–4 KPC ma uzasadniać uchylenie wyroku."
+        }
       }
     },
     "ocena": {

@@ -2,74 +2,319 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Solverito: sprawdzarka pism procesowych</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Solverito</title>
+  <meta name="description" content="Sprawdzarka pism procesowych: rozbiór pisma na argument i kontrola logiczna solverem.">
+  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161816" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Solverito">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="web/ikony/ikona.svg" type="image/svg+xml">
+  <link rel="icon" href="web/ikony/ikona-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="web/ikony/apple-touch-icon.png">
   <link rel="stylesheet" href="web/styl.css">
+  <link rel="modulepreload" href="web/app.js">
 </head>
 <body>
-  <header>
-    <h1>Solverito</h1>
-    <p>Sprawdzarka pism procesowych. Szkic: poziom 1 (czy żądanie wynika z tego, co pismo samo twierdzi).</p>
+  <a class="pomin" href="#tresc">Przejdź do treści</a>
+
+  <header class="naglowek">
+    <div class="marka">
+      <img src="web/ikony/ikona.svg" alt="" width="28" height="28">
+      <span class="nazwa">Solverito</span>
+    </div>
+    <p id="tytul-sprawy" class="tytul-sprawy"></p>
+    <button id="nowa-sprawa" class="przycisk drugorzedny maly tylko-szeroki" type="button">Nowa sprawa</button>
   </header>
 
-  <main>
-    <section class="panel" aria-labelledby="h-rozbior">
-      <h2 id="h-rozbior">Rozbiór pisma</h2>
-      <p class="opis">Rozbiór to pismo rozłożone na węzły argumentu. Na razie wkleja się go ręcznie jako JSON; rozbiór przez model językowy jest następnym krokiem.</p>
-      <div class="rzad">
-        <label for="przyklad">Przykład</label>
-        <select id="przyklad">
-          <option value="apelacja">Apelacja (kontrola)</option>
-          <option value="pozew">Pozew (roszczenie)</option>
-          <option value="odpowiedz-na-pozew">Odpowiedź na pozew (obrona)</option>
-        </select>
-        <button id="sprawdz" type="button">Sprawdź</button>
-      </div>
-      <details>
-        <summary>Pokaż i edytuj rozbiór (JSON)</summary>
-        <textarea id="rozbior" spellcheck="false" rows="16" aria-label="Rozbiór pisma w formacie JSON"></textarea>
-      </details>
-      <p id="status" role="status"></p>
+  <div id="baner" class="baner" role="status" hidden></div>
+  <p id="offline" class="pasek-offline" hidden>Brak połączenia. Solver i zapisane dane działają; model i API Sejmu wymagają sieci.</p>
+  <p id="blad-zapisu" class="pasek-offline blad" hidden>Nie udało się zapisać sprawy na urządzeniu (pamięć przeglądarki niedostępna). Dane znikną po zamknięciu karty.</p>
+
+  <nav class="nawigacja" aria-label="Kroki sprawy">
+    <ul class="glowne">
+      <li><a href="#sprawa" data-krok="sprawa"><span class="nr nr-sprawa" aria-hidden="true"></span><span class="etykieta">Sprawa</span><span class="licznik"></span></a></li>
+      <li><a href="#pismo" data-krok="pismo"><span class="nr" aria-hidden="true">1</span><span class="etykieta">Pismo</span><span class="licznik"></span></a></li>
+      <li><a href="#rozbior" data-krok="rozbior"><span class="nr" aria-hidden="true">2</span><span class="etykieta">Rozbiór</span><span class="licznik"></span></a></li>
+      <li><a href="#zatwierdzanie" data-krok="zatwierdzanie"><span class="nr" aria-hidden="true">3</span><span class="etykieta">Zatwierdź</span><span class="licznik"></span></a></li>
+      <li><a href="#wynik" data-krok="wynik"><span class="nr" aria-hidden="true">4</span><span class="etykieta">Wynik</span><span class="licznik"></span></a></li>
+      <li class="tylko-waski"><button id="wiecej" type="button" aria-expanded="false" aria-controls="menu-wiecej"><span class="nr kropki" aria-hidden="true"></span><span class="etykieta">Więcej</span></button></li>
+    </ul>
+    <ul class="dodatkowe" id="menu-wiecej">
+      <li><a href="#runda" data-krok="runda"><span class="etykieta">Raport rundy</span></a></li>
+      <li><a href="#fakty" data-krok="fakty"><span class="etykieta">Stan faktyczny</span></a></li>
+      <li><a href="#przepisy" data-krok="przepisy"><span class="etykieta">Przepisy</span></a></li>
+      <li><a href="#formalne" data-krok="formalne"><span class="etykieta">Formalne</span></a></li>
+      <li><a href="#biblioteka" data-krok="biblioteka"><span class="etykieta">Biblioteka</span></a></li>
+      <li><a href="#raport" data-krok="raport"><span class="etykieta">Raport</span></a></li>
+      <li><a href="#ustawienia" data-krok="ustawienia"><span class="etykieta">Ustawienia</span></a></li>
+      <li class="tylko-waski"><button id="nowa-sprawa-menu" type="button"><span class="etykieta">Nowa sprawa</span></button></li>
+    </ul>
+  </nav>
+
+  <main id="tresc" tabindex="-1">
+    <!-- Sprawa -->
+    <section id="krok-sprawa" class="krok" aria-labelledby="h-sprawa" hidden>
+      <h2 id="h-sprawa" tabindex="-1">Sprawa</h2>
+      <p class="opis">Cała sprawa: strony, pisma obu stron w kolejności i raport po każdym piśmie. Kroki 1–4 dotyczą pisma bieżącego.</p>
+      <div id="sprawa-tresc"></div>
     </section>
 
-    <section class="panel" aria-labelledby="h-wynik">
-      <h2 id="h-wynik">Wynik</h2>
-      <div class="zakladki" role="tablist">
-        <button role="tab" aria-selected="true" data-widok="usterki" type="button">Usterki</button>
-        <button role="tab" aria-selected="false" data-widok="drzewo" type="button">Drzewo</button>
-        <button role="tab" aria-selected="false" data-widok="zalozenia" type="button">Założenia</button>
-      </div>
-      <div id="widok-usterki" class="widok"></div>
-      <div id="widok-drzewo" class="widok" hidden></div>
-      <div id="widok-zalozenia" class="widok" hidden></div>
+    <!-- Stan faktyczny -->
+    <section id="krok-fakty" class="krok" aria-labelledby="h-fakty" hidden>
+      <h2 id="h-fakty" tabindex="-1">Stan faktyczny</h2>
+      <p class="opis">Dokumenty w aktach i fakty z nich wynikające. To Twoja wersja stanu faktycznego, nie rozstrzygnięcie: aplikacja nie ocenia, kto ma rację co do faktów.</p>
+      <h3>Dokumenty</h3>
+      <div id="fakty-dokumenty"></div>
+      <button id="fakty-dodaj-dokument" class="przycisk drugorzedny" type="button">Dodaj dokument</button>
+      <h3>Fakty</h3>
+      <div id="fakty-tresc"></div>
     </section>
 
-    <section class="panel" aria-labelledby="h-przepisy">
-      <h2 id="h-przepisy">Powołane przepisy</h2>
-      <p class="opis">Wklej tekst pisma. Narzędzie sprawdzi w API Sejmu, czy każdy powołany artykuł istnieje, czy nie został uchylony i czy tekst jednolity nie został zmieniony przed wskazanym dniem. Pierwsze sprawdzenie aktu trwa dłużej, bo pobiera jego tekst.</p>
-      <textarea id="tekst-pisma" rows="5" aria-label="Tekst pisma" placeholder="np. Na podstawie art. 647¹ § 1 k.c. wnoszę o…"></textarea>
-      <div class="rzad">
-        <label for="na-dzien">Stan na dzień</label>
-        <input id="na-dzien" type="date">
-        <button id="sprawdz-powolania" type="button">Sprawdź powołania</button>
-      </div>
-      <p id="status-powolan" role="status"></p>
-      <ul id="usterki-powolan" class="lista"></ul>
-      <ul id="cytowania" class="lista"></ul>
+    <!-- Raport rundy -->
+    <section id="krok-runda" class="krok" aria-labelledby="h-runda" hidden>
+      <h2 id="h-runda" tabindex="-1">Raport rundy</h2>
+      <p class="opis">Stan sporu po wybranym piśmie z obu perspektyw: odpowiedzi na twierdzenia, zarzuty drugiej strony, wady pism, stan żądań i lista punktów do odpowiedzi.</p>
+      <div id="runda-tresc"></div>
+    </section>
 
-      <h3>Jeden artykuł</h3>
-      <div class="rzad">
-        <label for="akt">Akt</label>
-        <select id="akt"></select>
-        <label for="artykul">Artykuł</label>
-        <input id="artykul" size="8" placeholder="647^1">
-        <button id="pobierz-artykul" type="button">Pobierz</button>
+    <!-- 1. Pismo -->
+    <section id="krok-pismo" class="krok" aria-labelledby="h-pismo" hidden>
+      <h2 id="h-pismo" tabindex="-1">1. Pismo</h2>
+      <p class="opis">Wklej tekst pisma albo wczytaj plik. Tekst zostaje na tym urządzeniu, dopóki nie klikniesz „Rozłóż modelem”.</p>
+      <p id="naglowek-pisma" class="naglowek-pisma"></p>
+      <p id="dokad-pismo" class="dokad"></p>
+      <div class="karta">
+        <div class="pole">
+          <label for="typ-pisma">Typ pisma</label>
+          <select id="typ-pisma"></select>
+        </div>
+        <div class="pole">
+          <label for="tekst-pisma">Tekst pisma</label>
+          <textarea id="tekst-pisma" class="tekst-prawniczy" rows="10" placeholder="Wklej tutaj treść pisma…" aria-describedby="info-pisma"></textarea>
+        </div>
+        <div class="rzad">
+          <label class="przycisk drugorzedny plik">Wczytaj plik (TXT, DOCX, PDF)<input type="file" id="plik-pisma" class="ukryty-plik" accept=".txt,.md,.docx,.pdf,text/plain"></label>
+          <span id="info-pisma" class="cichy"></span>
+        </div>
+        <p id="status-pliku" class="status" role="status"></p>
       </div>
-      <div id="przepis" class="przepis"></div>
+
+      <h3>Dokumenty, do których pismo się odnosi</h3>
+      <p class="opis">Wyrok, pismo przeciwnika, własne wcześniejsze pismo albo załącznik. Model rozłoży je razem z pismem, żeby solver mógł sprawdzić, czy zarzuty trafiają w cel.</p>
+      <div id="lista-dokumentow"></div>
+      <button id="dodaj-dokument" class="przycisk drugorzedny" type="button">Dodaj dokument</button>
+
+      <h3>Anonimizacja</h3>
+      <div id="panel-anonimizacji" class="karta"></div>
+
+      <div class="dalej"><a class="przycisk" href="#rozbior" data-dalej>Dalej: rozbiór</a></div>
+    </section>
+
+    <!-- 2. Rozbiór -->
+    <section id="krok-rozbior" class="krok" aria-labelledby="h-rozbior" hidden>
+      <h2 id="h-rozbior" tabindex="-1">2. Rozbiór</h2>
+      <p class="opis">Rozbiór to pismo rozłożone na węzły argumentu: żądania, reguły, przesłanki, twierdzenia, dowody i zarzuty. Solver sprawdza rozbiór, a nie sam tekst, dlatego w następnym kroku zatwierdzasz go węzeł po węźle.</p>
+      <div id="biezacy-rozbior" class="karta wyroznienie" hidden></div>
+
+      <div class="karta">
+        <h3>Rozłóż modelem</h3>
+        <div id="panel-modelu"></div>
+        <div id="postep-modelu" class="postep" hidden>
+          <progress aria-label="Rozbiór w toku"></progress>
+          <p id="tekst-postepu" class="status" role="status"></p>
+          <ol id="log-postepu" class="log"></ol>
+        </div>
+      </div>
+      <p id="status-rozbioru" class="status" role="status"></p>
+
+      <div class="karta">
+        <h3>Wklej rozbiór (JSON)</h3>
+        <details>
+          <summary>Pokaż pole do wklejenia</summary>
+          <p class="opis">Rozbiór zgodny ze schematem <code>schemat/pismo.schema.json</code>. Fragmenty węzłów (pole <code>fragment</code>) odnoszą się do tekstów z kroku 1.</p>
+          <textarea id="json-rozbioru" class="kod" rows="10" spellcheck="false" aria-label="Rozbiór pisma w formacie JSON"></textarea>
+          <div class="rzad">
+            <button id="wczytaj-json" class="przycisk" type="button">Wczytaj rozbiór</button>
+            <label class="przycisk drugorzedny plik">Z pliku JSON<input type="file" id="plik-json" class="ukryty-plik" accept=".json,application/json"></label>
+          </div>
+          <p id="status-json" class="status" role="status"></p>
+        </details>
+      </div>
+
+      <div class="karta">
+        <h3>Wczytaj przykład</h3>
+        <p class="opis">Schematyczne rozbiory bez tekstu pisma; dobre do poznania aplikacji.</p>
+        <div id="lista-przykladow" class="lista-przykladow"></div>
+      </div>
+    </section>
+
+    <!-- 3. Zatwierdzanie -->
+    <section id="krok-zatwierdzanie" class="krok" aria-labelledby="h-zatwierdzanie" hidden>
+      <h2 id="h-zatwierdzanie" tabindex="-1">3. Zatwierdzanie</h2>
+      <p class="opis">Porównaj każdy węzeł z fragmentem pisma, z którego powstał. Popraw treść i powiązania, usuń zbędne, dodaj brakujące, a potem zatwierdź. Solver liczy wynik dla rozbioru w obecnej postaci.</p>
+      <div id="zatwierdzanie-tresc"></div>
+    </section>
+
+    <!-- 4. Wynik -->
+    <section id="krok-wynik" class="krok" aria-labelledby="h-wynik" hidden>
+      <h2 id="h-wynik" tabindex="-1">4. Wynik</h2>
+      <div id="wynik-tresc"></div>
+    </section>
+
+    <!-- Przepisy -->
+    <section id="krok-przepisy" class="krok" aria-labelledby="h-przepisy" hidden>
+      <h2 id="h-przepisy" tabindex="-1">Przepisy</h2>
+      <p class="opis">Sprawdzenie w API Sejmu, czy każdy powołany artykuł istnieje, czy nie został uchylony i czy tekst jednolity nie został zmieniony przed wskazanym dniem. Do API trafiają tylko adresy aktów i numery artykułów; tekst pisma zostaje na urządzeniu.</p>
+      <div class="karta">
+        <div class="pole">
+          <label for="tekst-powolan">Tekst do sprawdzenia</label>
+          <textarea id="tekst-powolan" class="tekst-prawniczy" rows="6" placeholder="np. Na podstawie art. 647¹ § 1 k.c. wnoszę o…"></textarea>
+        </div>
+        <button id="uzyj-tekstu-pisma" class="przycisk-link" type="button">Wstaw tekst pisma z kroku 1</button>
+        <div class="rzad dolem">
+          <div class="pole">
+            <label for="na-dzien">Stan na dzień</label>
+            <input id="na-dzien" type="date">
+          </div>
+          <div class="pole">
+            <label for="na-dzien-zdarzenia">Data zdarzenia (opcjonalnie)</label>
+            <input id="na-dzien-zdarzenia" type="date" aria-describedby="info-na-dzien">
+          </div>
+        </div>
+        <p id="info-na-dzien" class="podpowiedz"></p>
+        <button id="sprawdz-powolania" class="przycisk" type="button">Sprawdź powołania</button>
+        <p id="status-powolan" class="status" role="status"></p>
+        <ul id="usterki-powolan" class="lista"></ul>
+        <ul id="cytowania" class="lista lista-powolan"></ul>
+      </div>
+
+      <div class="karta">
+        <h3>Jeden artykuł</h3>
+        <div class="rzad dolem">
+          <div class="pole rosnie">
+            <label for="akt">Akt</label>
+            <select id="akt"></select>
+          </div>
+          <div class="pole">
+            <label for="artykul">Artykuł</label>
+            <input id="artykul" size="8" placeholder="647^1" autocapitalize="off">
+          </div>
+        </div>
+        <button id="pobierz-artykul" class="przycisk" type="button">Pobierz najnowsze brzmienie</button>
+        <div id="przepis" class="przepis"></div>
+        <div id="panel-na-dzien" hidden>
+          <h4>Brzmienie na dzień</h4>
+          <div class="rzad dolem">
+            <div class="pole">
+              <label for="dzien-brzmienia">Dzień</label>
+              <input id="dzien-brzmienia" type="date">
+            </div>
+            <button id="pobierz-brzmienie" class="przycisk drugorzedny" type="button">Pokaż brzmienie na ten dzień</button>
+          </div>
+          <div id="brzmienie" class="przepis"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formalne -->
+    <section id="krok-formalne" class="krok" aria-labelledby="h-formalne" hidden>
+      <h2 id="h-formalne" tabindex="-1">Wymogi formalne</h2>
+      <div id="formalne-tresc"></div>
+    </section>
+
+    <!-- Biblioteka -->
+    <section id="krok-biblioteka" class="krok" aria-labelledby="h-biblioteka" hidden>
+      <h2 id="h-biblioteka" tabindex="-1">Biblioteka podstaw prawnych</h2>
+      <p class="opis">Wzorce, z którymi solver porównuje reguły pisma (poziom 2) i z których bierze zarzuty przeciwnika, ciężar dowodu i przedawnienie (poziom 3). Sformalizowanie przepisu jest interpretacją, więc każdą podstawę zatwierdza prawnik.</p>
+      <div id="biblioteka-tresc"></div>
+    </section>
+
+    <!-- Raport -->
+    <section id="krok-raport" class="krok" aria-labelledby="h-raport" hidden>
+      <h2 id="h-raport" tabindex="-1">Raport</h2>
+      <p class="opis">Wynik do zachowania w aktach albo do wydruku. Raport zawiera prawdziwe nazwy (przywrócone z anonimizacji), więc traktuj go jak dokument z danymi klienta.</p>
+      <div id="raport-tresc"></div>
+    </section>
+
+    <!-- Ustawienia -->
+    <section id="krok-ustawienia" class="krok" aria-labelledby="h-ustawienia" hidden>
+      <h2 id="h-ustawienia" tabindex="-1">Ustawienia</h2>
+      <form id="formularz-ustawien" class="karta" autocomplete="off">
+        <h3>Model językowy</h3>
+        <p class="opis">Model rozkłada pismo na węzły. Domyślnie działa lokalnie, na tym komputerze, i pismo nie wychodzi z urządzenia.</p>
+        <div class="pole">
+          <label for="dostawca-modelu">Gdzie działa model</label>
+          <select id="dostawca-modelu" aria-describedby="uwagi-dostawcy"></select>
+          <p id="uwagi-dostawcy" class="podpowiedz"></p>
+        </div>
+        <div class="pole">
+          <label for="adres-modelu">Adres API zgodny z OpenAI</label>
+          <input id="adres-modelu" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="http://localhost:11434/v1">
+        </div>
+        <div class="pole" id="pole-klucza">
+          <label for="klucz-modelu">Klucz API</label>
+          <div class="rzad zwarty">
+            <input id="klucz-modelu" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…" aria-describedby="status-klucza">
+            <button id="pokaz-klucz" class="przycisk drugorzedny" type="button" aria-pressed="false" aria-controls="klucz-modelu">Pokaż</button>
+          </div>
+          <p id="status-klucza" class="podpowiedz"></p>
+        </div>
+        <div class="pole">
+          <label for="nazwa-modelu">Model</label>
+          <input id="nazwa-modelu" autocapitalize="off" spellcheck="false" placeholder="puste: domyślny model dostawcy">
+        </div>
+        <div class="pole">
+          <label for="max-prob">Najwięcej prób rozbioru</label>
+          <select id="max-prob"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+        </div>
+        <div class="rzad">
+          <button class="przycisk" type="submit">Zapisz</button>
+          <button id="usun-klucz" class="przycisk drugorzedny niebezpieczny" type="button">Usuń klucz i ustawienia</button>
+        </div>
+        <p id="status-ustawien" class="status" role="status"></p>
+      </form>
+
+      <div class="karta">
+        <h3>Prywatność</h3>
+        <ul class="lista-prywatnosci">
+          <li><strong>Zostaje na urządzeniu:</strong> tekst pisma i dokumentów, rozbiór, zatwierdzenia, metryka, wyniki, klucz API i mapa znaczników anonimizacji. Aplikacja nie ma własnego serwera.</li>
+          <li><strong>Model lokalny</strong> (Ollama, adres localhost): tekst trafia do programu na tym komputerze i nie wychodzi z urządzenia. Działa tylko na komputerze, nie na telefonie.</li>
+          <li><strong>Model zewnętrzny</strong> (np. Groq): tylko tekst pisma i dokumentów po anonimizacji, i tylko po kliknięciu „Rozłóż modelem”. Klucz jest wysyłany wyłącznie pod adres z ustawień.</li>
+          <li><strong>API Sejmu</strong> (api.sejm.gov.pl): tylko adresy aktów i numery artykułów, gdy sprawdzasz przepisy.</li>
+          <li>Solver działa w przeglądarce, także bez internetu.</li>
+        </ul>
+      </div>
+
+      <div class="karta">
+        <h3>Moduły tej wersji</h3>
+        <ul id="lista-modulow" class="lista-modulow"></ul>
+        <p id="wersja-aplikacji" class="cichy maly"></p>
+      </div>
+
+      <div class="karta">
+        <h3>Dane na tym urządzeniu</h3>
+        <p class="opis">Usuwa bieżącą sprawę (tekst, dokumenty, rozbiór, zatwierdzenia, metrykę). Klucz usuwasz osobnym przyciskiem wyżej.</p>
+        <button id="usun-dane" class="przycisk drugorzedny niebezpieczny" type="button">Nowa sprawa: usuń dane bieżącej</button>
+      </div>
     </section>
   </main>
 
-  <footer>
+  <aside id="boczny-podglad" class="boczny" aria-label="Podgląd pisma" hidden></aside>
+
+  <div id="arkusz" class="arkusz" role="dialog" aria-modal="false" aria-labelledby="arkusz-tytul" hidden>
+    <div class="arkusz-pasek">
+      <span id="arkusz-tytul" class="sr">Szczegóły</span>
+      <button id="arkusz-zamknij" class="przycisk drugorzedny maly" type="button">Zamknij</button>
+    </div>
+    <div id="arkusz-tresc"></div>
+  </div>
+
+  <footer class="stopka">
     <p>Wynik jest pomocą dla prawnika, nie poradą. „Zamknięte” znaczy: w przyjętym rozbiorze żądanie wynika z powołanych reguł i faktów. Nie znaczy, że sąd je uwzględni.</p>
   </footer>
 

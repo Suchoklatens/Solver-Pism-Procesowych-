@@ -1,68 +1,70 @@
 # Solverito
 
-Sprawdzarka pism procesowych. Pismo jest traktowane jak dowód: żądanie to teza, przepisy to reguły wnioskowania, a fakty i dowody to założenia. Solver (clingo) sprawdza, czy teza wynika z tego, co pismo powołuje, i wskazuje każde miejsce, w którym nie wynika.
+Sprawdzarka pism procesowych. Pismo jest traktowane jak dowód: żądanie to teza, przepisy to reguły wnioskowania, a fakty i dowody to założenia. Model językowy tłumaczy tekst pisma na rozbiór (graf argumentu), prawnik ten rozbiór zatwierdza, a solver (clingo) sprawdza, czy teza wynika z tego, co pismo powołuje, i wskazuje każde miejsce, w którym nie wynika. Każda usterka ma propozycję poprawki.
 
-To jest szkic. Działa poziom 1 projektu, czyli poprawność wewnętrzna pisma, na rozbiorach wpisanych ręcznie. Opis projektu: [docs/projekt.md](docs/projekt.md).
+Opis projektu: [docs/projekt.md](docs/projekt.md). Wszystko działa lokalnie, w przeglądarce albo w Node. Tekst pisma wychodzi z urządzenia tylko wtedy, gdy w ustawieniach wybierze się zewnętrznego dostawcę modelu, i wtedy najpierw przechodzi przez anonimizację.
 
 ## Co działa
 
-- **Silnik poziomu 1** (`silnik/`). Przyjmuje rozbiór pisma w JSON, sprawdza go regułami clingo i zwraca stan każdego żądania, listę usterek oraz listę założeń.
-- **Trzy przykłady** (`przyklady/`): apelacja, pozew, odpowiedź na pozew. Każdy pokazuje inny schemat argumentu. Przykłady są schematyczne i nie cytują przepisów.
-- **Strona** (`index.html`). Solver działa w przeglądarce, bez serwera. Trzy widoki: usterki, drzewo argumentu, założenia.
-- **Kontrola powołań** (`prawo/`). Dla każdego artykułu powołanego w tekście pisma sprawdza w API Sejmu, czy artykuł istnieje, czy nie został uchylony, czy pismo nie powołuje starego tekstu jednolitego i czy tekst jednolity nie został zmieniony nowelizacją przed wskazanym dniem. Działa także dla aktów publikowanych tylko w PDF (tak są dziś publikowane KC i KPC).
-- **Stan tekstu jednolitego** (`prawo/stan-tekstu.js`). Dla każdej nowelizacji ogłoszonej po tekście jednolitym odczytuje z jej przepisu końcowego, od kiedy zmienia naszą ustawę, i porównuje tę datę z datą podaną w ELI.
+- **Aplikacja** (`index.html`, `web/`). Instalowalna strona (PWA), działa bez sieci po pierwszym otwarciu. Kroki: pismo, rozbiór, zatwierdzanie, wynik, a obok przepisy, kontrole formalne, raport, biblioteka podstaw, ustawienia. Sprawa jest zapisywana na urządzeniu (IndexedDB).
+- **Rozbiór przez model** (`rozbior/`). Klient zgodny z OpenAI: Ollama na własnym komputerze (domyślnie, model Bielik 11B), Groq, Mistral (serwery w UE) albo własny adres. Każdy węzeł rozbioru musi cytować fragment pisma; rozbiór z błędami wraca do modelu do poprawki. Anonimizacja zamienia dane osób, adresy i numery na znaczniki i przywraca je po rozbiorze.
+- **Silnik** (`silnik/`). Trzy poziomy:
+  - poziom 1: czy żądanie wynika z tego, co pismo samo twierdzi (kompletność, spójność, kwoty, odsetki, osoba zobowiązana, wniosek apelacyjny a zarzuty);
+  - poziom 2: czy reguła w piśmie ma wszystkie przesłanki przepisu, dla podstaw z biblioteki (`biblioteka/`);
+  - poziom 3: ciężar dowodu, zarzuty, których można się spodziewać, przedawnienie.
+- **Pojedynek** (`sprawa/`, `silnik/pojedynek.js`). Sprawa to stan faktyczny z dokumentów i kolejne pisma obu stron. Po każdym piśmie raport z dwóch perspektyw (moja i przeciwnika): na co druga strona odpowiedziała, które zarzuty się trzymają, wady ostatniego pisma, stan sporu i lista rzeczy, na które trzeba odpowiedzieć, oraz różnica względem poprzedniej rundy.
+- **Kontrola powołań** (`prawo/`). Dla każdego artykułu powołanego w piśmie sprawdza w API Sejmu, czy istnieje, czy nie został uchylony, czy pismo nie powołuje starego tekstu jednolitego, czy tekst jednolity nie został zmieniony nowelizacją i jak artykuł brzmiał w dniu zdarzenia (potwierdzone albo niepotwierdzone). Działa także dla aktów publikowanych tylko w PDF (tak są dziś publikowane KC i KPC).
+- **Kontrole formalne** (`formalne/`). Elementy pisma (art. 126, 187, 368 KPC), opłata od pozwu i apelacji, terminy z kalendarzem dni wolnych.
+- **Porównanie z samym modelem** (`rozbior/sam-model.js`, zakładka w wyniku). Ten sam tekst ocenia sam model, a prawnik zaznacza, która usterka jest prawdziwa. To jest kryterium, czy solver coś wnosi.
+- **Przykłady** (`przyklady/`). Trzy rozbiory bazowe, dwanaście typów pism (`przyklady/typy/`) i dwie sprawy do pojedynku: wzorcowa (zmyślona, z ręcznie ustalonymi oczekiwaniami) i oparta na prawdziwym wyroku (VIII GC 1396/21, SR w Bydgoszczy).
 
-Testy: `npm test` (53 testy, wszystkie przechodzą).
+Testy: `npm test` (369 testów, wszystkie przechodzą). Test aplikacji w przeglądarce: `python3 narzedzia/test-aplikacji.py http://localhost:8080/` (Playwright, 553 sprawdzenia, w tym porównanie raportu rundy z wierszem poleceń).
 
 ## Uruchomienie
 
 ```bash
 npm install
 npm test
-npm run sprawdz -- przyklady/apelacja.json   # wynik w terminalu
-npm start                                     # strona pod http://localhost:8080
-
-node prawo/cli.js artykul DU/1964/93 647^1              # artykuł słowo w słowo
-node prawo/cli.js stan "Dz.U. 2025 poz. 277" 2026-09-18  # czy tekst jednolity nadal jest prawem
-node prawo/cli.js powolania pismo.txt 2026-12-04        # kontrola powołań w tekście pisma
+npm start                                     # aplikacja pod http://localhost:8080
 ```
 
-Strona jest statyczna. Biblioteki przeglądarkowe leżą w `vendor/`, więc wystarczy dowolny hosting plików. Po zmianie wersji bibliotek: `npm run vendor`.
+Model lokalny: zainstaluj [Ollama](https://ollama.com), pobierz model (`ollama pull SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M`) i uruchom go z `OLLAMA_ORIGINS` obejmującym adres aplikacji. Bez modelu aplikacja działa na rozbiorach wpisanych ręcznie i na przykładach.
 
-## Przykład wyniku
+Wiersz poleceń:
 
-```
-$ npm run sprawdz -- przyklady/apelacja.json
-
-Żądania:
-  otwarte          Zmiana wyroku i zasądzenie dochodzonej kwoty
-
-Usterki (2):
-  usterka      Żądanie „Zmiana wyroku i zasądzenie dochodzonej kwoty” nie wynika z zarzutów.
-               „Powództwo oddalone” nadal wynika z podstawy „Powód musi wykazać wysokość
-               dochodzonego wynagrodzenia”, której pismo nie podważa.
-  ostrzezenie  Zarzut „Sąd pominął protokół odbioru złożony do akt” nie wskazuje, jak
-               uchybienie wpłynęło na wynik sprawy.
-
-Założenia:
-  „Czy dokument powołany w apelacji jest protokołem odbioru końcowego.”
+```bash
+npm run sprawdz -- przyklady/apelacja.json                        # jedno pismo
+node rozbior/cli.js rozbierz pismo.txt --typ apelacja              # rozbiór przez model
+node sprawa/cli.js mapa sprawa.json > mapa.json                    # sprawa → mapa sporu
+node silnik/cli.js pojedynek mapa.json [--do p2]                  # raport rundy
+node prawo/cli.js powolania pismo.txt 2026-12-04 2025-03-01       # powołania i brzmienie na dzień zdarzenia
+node prawo/cli.js na-dzien DU/1964/296 505^1 2026-06-01           # brzmienie artykułu na dzień
+node formalne/cli.js sprawdz metryka.json 2026-12-04 pismo.txt    # kontrole formalne
+node formalne/cli.js termin 2026-12-10 2 tygodnie                 # koniec terminu
 ```
 
-## Przykład kontroli powołań
+Strona jest statyczna. Biblioteki przeglądarkowe leżą w `vendor/`, więc wystarczy dowolny hosting plików. Po zmianie wersji bibliotek: `npm run vendor`. Po dodaniu albo usunięciu pliku aplikacji: `npm run pliki` (lista plików do pracy bez sieci).
 
-Wynik z 4 grudnia 2026 r. dla tekstu próbnego z siedmioma powołaniami:
+## Przykład raportu pojedynku
+
+Sprawa wzorcowa, runda 3 (replika powoda), perspektywa powoda, skrót:
 
 ```
-usterka      Linia 3: Art. 6471 nie występuje w akcie „Kodeks cywilny” (Dz. U. z 2026 r. poz. 795).
-             Być może zgubił się indeks górny i chodzi o Art. 647[1].
-usterka      Linia 6: Art. 1088 aktu „Kodeks cywilny” nie obowiązuje według Dz. U. z 2026 r. poz. 795.
-ostrzezenie  Tekst jednolity aktu „Kodeks postępowania cywilnego” (Dz.U. 2026 poz. 468) został zmieniony
-             po ogłoszeniu: na dzień 2026-12-04 obowiązują 4 nowelizacje, pierwsza od 2026-07-08.
-ostrzezenie  Linia 4: pismo powołuje Dz. U. z 2025 r. poz. 1071, a najnowszy tekst jednolity aktu
-             „Kodeks cywilny” to Dz. U. z 2026 r. poz. 795.
-```
+$ node sprawa/cli.js mapa przyklady/sprawa/wzorcowa/sprawa.json > /tmp/mapa.json
+$ node silnik/cli.js pojedynek /tmp/mapa.json
 
-Kontrola rozpoznaje akt po skrócie albo nazwie stojącej tuż za artykułem (lista w `prawo/akty.js`, 13 aktów) albo po adresie Dziennika Ustaw. Powołanie bez aktu w tej samej linii jest zgłaszane jako niesprawdzone.
+1. Odpowiedzi na twierdzenia:
+  przyznane                  „Wynagrodzenie ryczałtowe wynosi 90 000 zł brutto.” (p1)
+  zaprzeczone_i_podtrzymane  „Pozwany odebrał roboty bez zastrzeżeń protokołem z 14 kwietnia 2026 r.” (p1)
+  przemilczane               „Termin zapłaty (30 dni od doręczenia faktury) upłynął 20 maja 2026 r.” (p1)
+2. Zarzuty drugiej strony:
+  bez_odpowiedzi   „Zarzut potrącenia kary umownej 1 800 zł z wierzytelnością powoda.” (p2)
+  odparty          „Roboty są wadliwe, co uzasadnia obniżenie wynagrodzenia.” (p2)
+3. Wady ostatniego pisma:
+  usterka      Twierdzenie „Powód zakończył roboty 7 kwietnia 2026 r.” przeczy własnemu wcześniejszemu
+               twierdzeniu „Powód zakończył roboty 10 kwietnia 2026 r. …” (pismo p1).
+               Poprawka: Usuń sprzeczność albo zapowiedz w piśmie zmianę stanowiska i wyjaśnij jej przyczynę.
+```
 
 ## Rozbiór pisma
 
@@ -70,64 +72,72 @@ Rozbiór to graf węzłów. Schemat: [schemat/pismo.schema.json](schemat/pismo.s
 
 | Rodzaj | Co to jest | Najważniejsze pola |
 | --- | --- | --- |
-| `zadanie` | Czynność, o którą pismo wnosi | `przeciw`, `ewentualne_wobec`, `kwota`, `skladniki` |
+| `zadanie` | Czynność, o którą pismo wnosi | `przeciw`, `ewentualne_wobec`, `kwota`, `skladniki`, `od_kogo`, `odsetki_od`, `wniosek` |
 | `rozstrzygniecie` | Teza cudzego dokumentu, np. wyrok | |
-| `regula` | Norma: przesłanki dają skutek | `przeslanki`, `skutek`, `status`, `zrodlo` |
-| `przeslanka` | Warunek reguły | |
-| `twierdzenie` | Fakt podany w dokumencie | `spelnia`, `wyklucza` |
-| `oparcie` | Dowód, przyznanie, domniemanie | `typ`, `wspiera` |
-| `atak` | Zaprzeczenie, zarzut, uchybienie, spór o wykładnię | `typ`, `cel`, `prawo`, `wplyw_na_wynik` |
+| `regula` | Norma: przesłanki dają skutek | `przeslanki`, `skutek`, `wzorzec`, `rola`, `zobowiazany` |
+| `przeslanka` | Warunek reguły | `odpowiada` |
+| `twierdzenie` | Fakt podany w dokumencie | `spelnia`, `wyklucza`, `powtarza`, `zmienia` |
+| `oparcie` | Dowód, przyznanie, domniemanie | `typ`, `wspiera`, `wskazuje` |
+| `atak` | Zaprzeczenie, zarzut, uchybienie, spór o wykładnię | `typ`, `cel`, `prawo`, `wplyw_na_wynik`, `uzasadnia` |
 | `ocena` | Znacznik: tu rozstrzyga sąd | `dotyczy` |
 | `odeslanie` | Wskazanie węzła innego dokumentu, np. przyznanie faktu | `cel`, `typ` |
 
-Każdy węzeł należy do dokumentu. Domyślnie jest to sprawdzane pismo. Wyrok albo pismo przeciwnika rozkłada się tymi samymi węzłami i oznacza polem `dokument`.
+W pojedynku węzły wcześniejszych pism i fakty stanu faktycznego wskazuje się identyfikatorem `<pismo>__<węzeł>` (np. `p1__t3`, `fakt__sf2`). Kontrakty: [docs/notatki/kontrakty-pojedynek.md](docs/notatki/kontrakty-pojedynek.md).
 
-## Co sprawdza poziom 1
+## Kody usterek
 
-| Kod usterki | Znaczenie |
-| --- | --- |
-| `zadanie_bez_podstawy` | Żądanie nie ma reguły ani zarzutu, z którego wynika |
-| `przeslanka_bez_faktu` | Przesłanka powołanej reguły nie ma twierdzenia |
-| `fakt_bez_oparcia` | Twierdzenie nie ma dowodu ani innego oparcia |
-| `atak_bez_podstaw` | Zarzut nie wskazuje faktu ani reguły |
-| `nie_obala` | Po uwzględnieniu wszystkich zarzutów zwalczane rozstrzygnięcie nadal stoi |
-| `chybiony` | Zarzut nie trafia w nic, na czym stoi zwalczane rozstrzygnięcie |
-| `brak_wplywu` | Zarzut uchybienia procesowego bez wskazanego wpływu na wynik |
-| `sprzecznosc` | Wykluczające się twierdzenia służą żądaniom, które nie są ewentualne |
-| `sprzecznosc_z_aktami` | Twierdzenie przeczy własnemu wcześniejszemu pismu albo załącznikowi |
-| `zbedny` | Twierdzenie, dowód albo reguła niczego nie wspiera |
-| `niezaprzeczone` | Twierdzenie przeciwnika, którego pismo nie zaprzecza ani nie przyznaje |
-| `kwota_niezgodna` | Żądana kwota różni się od sumy składników (liczy kod) |
-| `cel_nierozlozony` | Uzasadnienie zwalczanego rozstrzygnięcia nie zostało rozłożone |
+Pełna lista: `KODY_USTEREK` w `silnik/wynik.js` i `KODY_POJEDYNKU` w `silnik/pojedynek.js`. Najważniejsze:
 
-Stan żądania: `zamkniete`, `otwarte`, `zalezy_od_oceny`, `niezweryfikowane`.
+| Kod | Poziom | Znaczenie |
+| --- | --- | --- |
+| `zadanie_bez_podstawy` | 1 | Żądanie nie ma reguły ani zarzutu, z którego wynika |
+| `przeslanka_bez_faktu` | 1 | Przesłanka powołanej reguły nie ma twierdzenia |
+| `fakt_bez_oparcia` | 1 | Twierdzenie nie ma dowodu ani innego oparcia |
+| `nie_obala` | 1 | Po uwzględnieniu wszystkich zarzutów zwalczane rozstrzygnięcie nadal stoi |
+| `chybiony` | 1 | Zarzut nie trafia w nic, na czym stoi zwalczane rozstrzygnięcie |
+| `sprzecznosc` | 1 | Wykluczające się twierdzenia służą żądaniom, które nie są ewentualne |
+| `kwota_niezgodna`, `odsetki_przed_wymagalnoscia` | 1 | Kwota albo początek odsetek nie zgadza się z uzasadnieniem (liczy kod) |
+| `osoba_niezgodna`, `wniosek_bez_zarzutu` | 1 | Żądanie wobec innej osoby niż wynika z reguły; wniosek apelacji bez zarzutu, który go uzasadnia |
+| `przeslanka_pominieta` | 2 | Reguła nie ma przesłanki, którą ma przepis |
+| `brak_dowodu`, `dowod_przez_domniemanie` | 3 | Dowód obciąża autora, a pismo go nie wskazuje |
+| `przedawnienie_uplynelo` | 3 | Termin przedawnienia upłynął i pismo nie uprzedza zarzutu |
+| `sprzecznosc_z_wlasnym_pismem` | pojedynek | Twierdzenie przeczy własnemu wcześniejszemu pismu |
+| `zmiana_stanowiska` | pojedynek | Strona zmienia wcześniejsze stanowisko; bez dowodu ostrzeżenie, z dowodem uwaga |
+| `sprzeczne_z_faktem` | pojedynek | Twierdzenie przeczy faktowi bezspornemu albo wynikającemu z dokumentu |
+| `zarzut_bez_odpowiedzi` | pojedynek | Zarzut trafia w żądanie strony, a jej kolejne pismo na niego nie odpowiada |
+| `dowod_spoza_akt` | pojedynek | Dowód wskazuje dokument, którego nie ma w aktach |
 
-Zarzuty pisma są liczone na korzyść autora: solver zakłada, że każdy jest skuteczny. Usterka `nie_obala` znaczy więc, że żądanie nie wynika nawet przy tym założeniu.
+Stan żądania: `zamkniete`, `otwarte`, `zalezy_od_oceny`, `niezweryfikowane`. Zarzuty pisma są liczone na korzyść autora: solver zakłada, że każdy jest skuteczny. Usterka `nie_obala` znaczy więc, że żądanie nie wynika nawet przy tym założeniu.
 
 ## Czego jeszcze nie ma
 
-- Rozbioru przez model językowy. Rozbiór trzeba dziś wpisać ręcznie.
-- Ekranu zatwierdzania rozbioru i reguł przez prawnika, widoku pisma z podkreśleniami, anonimizacji.
-- Poziomu 2 (porównanie reguły użytej w piśmie z przepisem) i poziomu 3 (zarzuty przeciwnika, ciężar dowodu).
-- Brzmienia przepisu na dzień zdarzenia. Klient czyta najnowszy tekst jednolity i ostrzega, gdy został on zmieniony, ale nie składa brzmienia z nowelizacji.
+- **Próby na prawdziwym modelu.** Rozbiór i porównanie z samym modelem są przetestowane na odpowiedziach zapisanych w testach. Nie było jeszcze przebiegu z Bielikiem ani z modelem zewnętrznym na prawdziwym piśmie.
+- **Zatwierdzenia biblioteki przez prawnika.** Obie podstawy (wynagrodzenie za roboty budowlane, zapłata z umowy) mają status „niezweryfikowana”, więc wyniki poziomu 2 i 3 są oznaczone jako oparte na niezatwierdzonym wzorcu.
+- Poziomów 2 i 3 dla innych podstaw niż dwie z biblioteki. Pojedynek uruchamia je dla każdego pisma osobno, nie na całej wymianie.
 - Porównania treści artykułu z tym, co pismo o nim twierdzi.
-- Pozostałych kontroli formalnych: terminów, opłat, właściwości, kompletności pisma.
-- Kontroli, czy wniosek apelacyjny odpowiada zarzutom, oraz zgodności żądania z uzasadnieniem co do osoby i odsetek.
-- Wykrywania sprzeczności w tekście. Sprzeczne twierdzenia trzeba oznaczyć w rozbiorze polem `wyklucza`.
+- Wykrywania sprzeczności w samym tekście: sprzeczne twierdzenia musi oznaczyć rozbiór polem `wyklucza`.
+- Kontroli formalnych poza pozwem, apelacją, zażaleniem i ogólnym pismem procesowym w sprawie cywilnej.
+- Dat faktów jako daty zdarzenia dla brzmienia przepisu w pojedynku.
+
+Decyzje i wątpliwości do rozstrzygnięcia przez prawnika są zebrane w notatkach modułów: [docs/notatki/](docs/notatki/).
 
 ## Układ repozytorium
 
 ```
-silnik/        reguły clingo (poziom1.lp) i kod, który je uruchamia
-prawo/         kontrola powołań, stan tekstu jednolitego, klient API ELI, odczyt HTML i PDF
-schemat/       schemat JSON rozbioru
-przyklady/     trzy rozbiory
-web/, index.html   strona
+silnik/        reguły clingo (poziom1–3.lp, pojedynek.lp) i kod, który je uruchamia
+biblioteka/    podstawy prawne dla poziomu 2 i 3 (przesłanki, zarzuty, ciężar dowodu)
+rozbior/       klient modelu, polecenie, rozbiór z pętlą poprawek, anonimizacja, porównanie z samym modelem
+sprawa/        sprawa z pismami i stanem faktycznym, odwołania między pismami, mapa sporu
+prawo/         kontrola powołań, stan tekstu jednolitego, brzmienie na dzień, klient API ELI, odczyt HTML i PDF
+formalne/      elementy pisma, opłaty, terminy, kalendarz
+schemat/       schematy JSON rozbioru i metryki
+przyklady/     rozbiory, typy pism, sprawy do pojedynku
+web/, index.html, sw.js, manifest.webmanifest   aplikacja
 test/          testy (node --test)
 vendor/        clingo-wasm i pdf.js dla przeglądarki
 third_party/   materiały źródłowe z innych repozytoriów, z licencjami
-narzedzia/     serwer lokalny i skrypt odświeżający vendor/
-docs/          opis projektu
+narzedzia/     serwer lokalny, vendor, lista plików offline, test aplikacji, jakość powiązań
+docs/          opis projektu, typy pism, notatki modułów
 ```
 
 ## Kod z innych repozytoriów
@@ -136,6 +146,6 @@ Lista tego, co zostało pobrane, przeniesione i pominięte, z licencjami: [ZRODL
 
 ## Zastrzeżenie
 
-Wynik jest pomocą dla prawnika, nie poradą prawną. „Zamknięte” znaczy: w przyjętym rozbiorze żądanie wynika z powołanych reguł i faktów. Nie znaczy, że pismo jest zasadne ani że sąd je uwzględni.
+Wynik jest pomocą dla prawnika, nie poradą prawną. „Zamknięte” znaczy: w przyjętym rozbiorze żądanie wynika z powołanych reguł i faktów. Nie znaczy, że pismo jest zasadne ani że sąd je uwzględni. Raport pojedynku nie mówi, kto wygra: mówi, co w wymianie pism zostało bez odpowiedzi i bez dowodu.
 
 Repozytorium nie ma jeszcze pliku licencji dla własnego kodu. To decyzja właściciela.
