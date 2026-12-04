@@ -264,3 +264,20 @@ test('rozbiór z anonimizacją: model nie widzi danych, po przywróceniu cytaty 
   assert.equal(APELACJA.slice(t1.fragment.od, t1.fragment.do), CYTATY['a-t1']);
   assert.deepEqual(kody(await sprawdzPismo(rozbior)), ['brak_wplywu:a-a1', 'nie_obala:a-z1,w-roz,w-r2']);
 });
+
+test('rozbiór przez model lokalny (Ollama) bez klucza: zapytanie idzie na localhost bez Authorization', async () => {
+  const wywolania = [];
+  const klientModelu = utworzKlientaModelu({
+    adres: 'http://localhost:11434/v1',
+    fetch: async (url, init) => {
+      wywolania.push({ url, init });
+      return { ok: true, status: 200, headers: new Headers(), json: async () => ({ choices: [{ message: { content: JSON.stringify(rozbiorModelu()) }, finish_reason: 'stop' }] }) };
+    },
+  });
+  const wynik = await rozbierzPismo({ tekst: APELACJA, typ: 'apelacja', dokumenty: DOKUMENTY, klientModelu });
+  assert.equal(wynik.poprawny, true, JSON.stringify(wynik.bledy));
+  assert.equal(wywolania.length, 1);
+  assert.equal(wywolania[0].url, 'http://localhost:11434/v1/chat/completions');
+  assert.ok(!('Authorization' in wywolania[0].init.headers));
+  assert.equal(JSON.parse(wywolania[0].init.body).model, 'qwen3:8b');
+});

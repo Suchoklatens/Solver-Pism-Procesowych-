@@ -2,7 +2,7 @@
 // (zgodny z OpenAI chat/completions) i obsługę odpowiedzi oraz błędów.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { utworzKlientaModelu, czasZKomunikatu, adresBezpieczny, BladModelu } from '../rozbior/klient-modelu.js';
+import { utworzKlientaModelu, czasZKomunikatu, adresBezpieczny, BladModelu, DOSTAWCY, czyLokalny } from '../rozbior/klient-modelu.js';
 
 /** Atrapa fetch: kolejka odpowiedzi { status, json, naglowki } albo Error (błąd sieci). */
 function atrapa(kolejka) {
@@ -113,4 +113,46 @@ test('klient: klucz nie idzie pod adres http poza tym komputerem; brak klucza', 
   assert.equal(lokalny.wywolania[0].init.headers.Authorization, undefined);
   assert.equal(adresBezpieczny('https://user:pass@example.org'), false);
   assert.equal(czasZKomunikatu('Please try again in 2h3m'), 7380);
+});
+
+// ---------------------------------------------------------------- model lokalny (Ollama) i ścieżka bez klucza
+
+test('dostawcy: Ollama lokalnie bez klucza, Groq z kluczem, własny; czyLokalny', () => {
+  assert.deepEqual(DOSTAWCY.map((d) => [d.id, d.lokalny, d.wymagaKlucza]), [['ollama', true, false], ['groq', false, true], ['wlasny', false, false]]);
+  const ollama = DOSTAWCY[0];
+  assert.equal(ollama.nazwa, 'Lokalnie (Ollama, na tym komputerze)');
+  assert.equal(ollama.adres, 'http://localhost:11434/v1');
+  assert.equal(ollama.model, 'qwen3:8b');
+  for (const d of DOSTAWCY) assert.ok(d.uwagi.length > 20, d.id);
+  for (const a of ['http://localhost:11434/v1', 'http://127.0.0.1:8080', 'http://[::1]:11434/v1']) assert.equal(czyLokalny(a), true, a);
+  for (const a of ['https://api.groq.com/openai/v1', 'http://192.168.1.5:11434/v1', 'http://localhost.example.org', 'nie adres', '']) assert.equal(czyLokalny(a), false, a);
+});
+
+test('klient: Ollama bez klucza; zapytanie bez nagłówka Authorization i z domyślnym modelem lokalnym', async () => {
+  const { k, wywolania } = klient([odpowiedz('{"wersja":"0.1"}')], { klucz: undefined, adres: DOSTAWCY[0].adres });
+  assert.equal(k.model, 'qwen3:8b');
+  assert.equal(await k.zapytaj({ system: 'S', wiadomosci: [{ rola: 'user', tresc: 'pismo' }], json: true }), '{"wersja":"0.1"}');
+  const [w] = wywolania;
+  assert.equal(w.url, 'http://localhost:11434/v1/chat/completions');
+  assert.ok(!('Authorization' in w.init.headers));
+  assert.equal(w.cialo.model, 'qwen3:8b');
+  assert.deepEqual(w.cialo.response_format, { type: 'json_object' });
+});
+
+test('klient: brak połączenia z Ollama, 403 spoza OLLAMA_ORIGINS i niepobrany model dają polskie wskazówki', async () => {
+  const brak = klient([new TypeError('fetch failed')], { klucz: '', adres: 'http://127.0.0.1:11434/v1' });
+  await assert.rejects(brak.k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'lokalny'
+    && /Ollama nie działa albo blokuje zapytania ze strony/.test(e.message) && /OLLAMA_ORIGINS=/.test(e.message) && /ollama pull qwen3:8b/.test(e.message));
+  const zakaz = klient([{ status: 403 }], { klucz: '', adres: 'http://localhost:11434/v1' });
+  await assert.rejects(zakaz.k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'lokalny' && /OLLAMA_ORIGINS/.test(e.message));
+  const bezModelu = klient([{ status: 404, json: { error: { message: 'model "gemma" not found, try pulling it first' } } }], { klucz: '', adres: 'http://localhost:11434/v1', model: 'gemma' });
+  await assert.rejects(bezModelu.k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'model' && /ollama pull gemma/.test(e.message));
+});
+
+test('klient: własny dostawca bez klucza działa, a gdy odpowie 401, komunikat mówi o brakującym kluczu', async () => {
+  const ok = klient([odpowiedz('tak')], { klucz: '', adres: 'https://llm.example.org/v1', model: 'm' });
+  assert.equal(await ok.k.zapytaj({ system: 'S', wiadomosci: [] }), 'tak');
+  assert.ok(!('Authorization' in ok.wywolania[0].init.headers));
+  const nie = klient([{ status: 401, json: {} }], { klucz: '', adres: 'https://llm.example.org/v1', model: 'm' });
+  await assert.rejects(nie.k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'klucz' && /wymaga klucza API \(401\)/.test(e.message));
 });

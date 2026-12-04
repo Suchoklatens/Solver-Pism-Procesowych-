@@ -6,7 +6,8 @@
 //   node rozbior/cli.js anonimizuj <plik> [--nazwy "..."] [--mapa mapa.json]
 //   node rozbior/cli.js tekst <plik.docx|pdf|txt>
 //
-// Model: SOLVERITO_KLUCZ (klucz API), SOLVERITO_ADRES (domyślnie Groq), SOLVERITO_MODEL (domyślnie openai/gpt-oss-120b).
+// Model: SOLVERITO_DOSTAWCA=ollama (lokalnie, bez klucza, pismo nie wychodzi z komputera) albo groq (domyślnie),
+// SOLVERITO_KLUCZ (klucz API), SOLVERITO_ADRES i SOLVERITO_MODEL (nadpisują adres i model dostawcy).
 // Przed wysłaniem tekst jest anonimizowany (dane rozpoznawalne wzorcem i nazwy z --nazwy); po odpowiedzi dane wracają.
 import { writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
@@ -19,7 +20,8 @@ const UZYCIE = `Użycie:
   node rozbior/cli.js rozbierz <plik> [--typ apelacja] [--dokument id:rola:plik]... [--nazwy "A;B"] [--bez-anonimizacji] [--prob 3] [--wyjscie plik.json]
   node rozbior/cli.js anonimizuj <plik> [--nazwy "A;B"] [--mapa mapa.json]
   node rozbior/cli.js tekst <plik>
-Role dokumentów: sad, przeciwnik, wlasne, zalacznik. Klucz modelu: zmienna SOLVERITO_KLUCZ.`;
+Role dokumentów: sad, przeciwnik, wlasne, zalacznik.
+Model lokalny: SOLVERITO_DOSTAWCA=ollama (bez klucza). Groq: SOLVERITO_KLUCZ=...`;
 
 function argumenty(lista) {
   const wynik = { pozycyjne: [], dokument: [] };

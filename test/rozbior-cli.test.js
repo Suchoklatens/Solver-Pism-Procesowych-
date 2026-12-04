@@ -41,10 +41,24 @@ test('cli: anonimizuj pokazuje kandydatów, których lista jeszcze nie łapie', 
   assert.ok(!/Jana Kowalskiego/.test(w.stderr), 'odmiana nazwiska z listy nie jest kandydatem');
 });
 
-test('cli: rozbierz bez klucza kończy się czytelnym błędem', async () => {
-  const w = await uruchom(['rozbierz', FIX('apelacja.txt')], { SOLVERITO_ADRES: 'https://api.example.org/v1' });
+test('cli: rozbierz przez Groq bez klucza kończy się czytelnym błędem', async () => {
+  const w = await uruchom(['rozbierz', FIX('apelacja.txt')]);
   assert.equal(w.kod, 2);
-  assert.match(w.stderr, /Brak klucza API/);
+  assert.match(w.stderr, /Brak klucza API.*model lokalny \(Ollama\)/);
+});
+
+test('cli: SOLVERITO_DOSTAWCA=ollama bez działającej Ollama daje komunikat z OLLAMA_ORIGINS', async () => {
+  // wolny port: otwieramy serwer i od razu go zamykamy, więc nikt tam nie słucha
+  const s = createServer();
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const port = s.address().port;
+  await new Promise((r) => s.close(r));
+  const w = await uruchom(['rozbierz', FIX('apelacja.txt'), '--nazwy', 'Jan Kowalski'], { SOLVERITO_DOSTAWCA: 'ollama', SOLVERITO_ADRES: `http://127.0.0.1:${port}/v1` });
+  assert.equal(w.kod, 2);
+  assert.match(w.stderr, /Ollama nie działa albo blokuje zapytania ze strony/);
+  assert.match(w.stderr, /OLLAMA_ORIGINS/);
+  const n = await uruchom(['rozbierz', FIX('apelacja.txt')], { SOLVERITO_DOSTAWCA: 'chmura' });
+  assert.match(n.stderr, /Nieznany dostawca „chmura”/);
 });
 
 test('cli: rozbierz przez lokalny serwer API; model dostaje tekst zanonimizowany, wynik ma dane i pozycje', async () => {

@@ -8,10 +8,51 @@
 // własne odmierzanie tokenów na minutę i zrzuty ekranu.
 //
 // UWAGA: ten moduł był sprawdzany wyłącznie na atrapie fetch (test/rozbior-klient.test.js).
-// Nie był uruchomiony przeciw prawdziwemu dostawcy, bo przy pisaniu nie było klucza do żadnego modelu.
+// Nie był uruchomiony przeciw prawdziwemu dostawcy ani przeciw działającej Ollama: przy pisaniu nie było
+// klucza do żadnego modelu ani zainstalowanej Ollama.
 
 export const ADRES_DOMYSLNY = 'https://api.groq.com/openai/v1';
 export const MODEL_DOMYSLNY = 'openai/gpt-oss-120b';
+
+// Ollama: API zgodne z OpenAI pod http://localhost:11434/v1, klucz niepotrzebny (Ollama go ignoruje).
+// Domyślny model wybrany z przykładów w dokumentacji Ollama (docs.ollama.com/api/openai-compatibility,
+// sprawdzone 4 grudnia 2026 r.): qwen3:8b działa na zwykłym komputerze; gpt-oss:20b jest lepszy,
+// ale potrzebuje mniej więcej 16 GB pamięci.
+export const MODEL_OLLAMA = 'qwen3:8b';
+
+/** Dostawcy do wyboru w ustawieniach. Pismo nie wychodzi z komputera tylko przy dostawcy lokalnym. */
+export const DOSTAWCY = [
+  {
+    id: 'ollama',
+    nazwa: 'Lokalnie (Ollama, na tym komputerze)',
+    adres: 'http://localhost:11434/v1',
+    wymagaKlucza: false,
+    lokalny: true,
+    model: MODEL_OLLAMA,
+    uwagi: 'Pismo nie wychodzi z komputera. Wymaga zainstalowanej Ollama i pobranego modelu (ollama pull qwen3:8b); na telefonie nie zadziała. '
+      + 'Małe modele lokalne gorzej radzą sobie z polskim tekstem prawniczym: częściej mylą się w cytatach i potrzebują więcej poprawek. '
+      + 'Przy 16 GB pamięci lub więcej warto spróbować gpt-oss:20b.',
+  },
+  {
+    id: 'groq',
+    nazwa: 'Groq (serwer zewnętrzny)',
+    adres: ADRES_DOMYSLNY,
+    wymagaKlucza: true,
+    lokalny: false,
+    model: MODEL_DOMYSLNY,
+    uwagi: 'Pismo po anonimizacji trafia na serwer Groq. Potrzebny klucz API z konsoli Groq; darmowe konto ma niskie limity zapytań i tokenów.',
+  },
+  {
+    id: 'wlasny',
+    nazwa: 'Inny dostawca zgodny z OpenAI',
+    adres: '',
+    wymagaKlucza: false,
+    lokalny: false,
+    model: '',
+    uwagi: 'Adres kończący się na /v1 (https://, a http:// tylko dla serwera na tym komputerze) i nazwa modelu u tego dostawcy. '
+      + 'Klucz, jeśli dostawca go wymaga. Przy serwerze zewnętrznym pismo po anonimizacji trafia na ten serwer.',
+  },
+];
 
 export class BladModelu extends Error {
   constructor(komunikat, { kod, status } = {}) {
@@ -42,6 +83,23 @@ export function adresBezpieczny(u) {
 }
 const lokalny = (x) => ['localhost', '127.0.0.1', '[::1]'].includes(x.hostname);
 
+/** Czy adres wskazuje ten komputer (localhost, 127.0.0.1, [::1]). */
+export function czyLokalny(adres) {
+  try { return lokalny(new URL(String(adres || ''))); } catch { return false; }
+}
+
+/** Komunikat, gdy nie da się połączyć z serwerem na tym komputerze (zwykle Ollama). Zasady CORS według docs.ollama.com/faq. */
+export function komunikatLokalny(baza, model) {
+  return `Nie udało się połączyć z modelem na tym komputerze (${baza}). Ollama nie działa albo blokuje zapytania ze strony. `
+    + `Sprawdź, czy Ollama jest uruchomiona (aplikacja Ollama albo polecenie „ollama serve”) i czy model jest pobrany („ollama pull ${model}”). `
+    + 'Jeśli Ollama działa, a pismo sprawdzasz na stronie w przeglądarce, Ollama mogła odrzucić zapytanie z adresu tej strony: '
+    + 'domyślnie przyjmuje zapytania tylko ze stron z adresów 127.0.0.1 i 0.0.0.0. Dopisz adres strony do zmiennej środowiskowej OLLAMA_ORIGINS '
+    + '(lista po przecinku, gwiazdka jako wieloznacznik, np. OLLAMA_ORIGINS=http://localhost:8080,https://twoja-strona.pl) i uruchom Ollama ponownie. '
+    + 'macOS: launchctl setenv OLLAMA_ORIGINS "http://localhost:8080" i ponowne uruchomienie aplikacji Ollama; '
+    + 'Linux: systemctl edit ollama.service, w sekcji [Service] wiersz Environment="OLLAMA_ORIGINS=http://localhost:8080", potem systemctl daemon-reload i systemctl restart ollama; '
+    + 'Windows: zamknij Ollama, dodaj zmienną użytkownika OLLAMA_ORIGINS w ustawieniach zmiennych środowiskowych i uruchom Ollama ponownie.';
+}
+
 function dostrojCialo(cialo) {
   delete cialo.reasoning_effort;
   if (/gpt-oss/i.test(cialo.model)) cialo.reasoning_effort = 'low';
@@ -52,9 +110,9 @@ const spijDomyslnie = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * @param {object} o
- * @param {string} o.klucz          klucz API (dla serwera na localhost może być pusty)
- * @param {string} [o.adres]        adres bazowy API, domyślnie Groq
- * @param {string} [o.model]        nazwa modelu, domyślnie openai/gpt-oss-120b (jak w S-ucham)
+ * @param {string} [o.klucz]        klucz API; bez niego zapytanie idzie bez nagłówka Authorization (Ollama i inne serwery bez klucza)
+ * @param {string} [o.adres]        adres bazowy API, domyślnie Groq; dla Ollama http://localhost:11434/v1
+ * @param {string} [o.model]        nazwa modelu; domyślnie openai/gpt-oss-120b (jak w S-ucham), a dla adresu lokalnego qwen3:8b
  * @param {Function} [o.fetch]      podmienialne fetch
  * @param {Function} [o.spij]       podmienialne usypianie (ms) -> Promise
  * @param {Function} [o.naCzekanie] wywoływana z liczbą sekund, gdy klient czeka na limit
@@ -65,7 +123,7 @@ const spijDomyslnie = (ms) => new Promise((r) => setTimeout(r, ms));
 export function utworzKlientaModelu({
   klucz,
   adres = ADRES_DOMYSLNY,
-  model = MODEL_DOMYSLNY,
+  model,
   fetch: pobierz = globalThis.fetch,
   spij = spijDomyslnie,
   naCzekanie,
@@ -74,12 +132,16 @@ export function utworzKlientaModelu({
   limitCzasuMs = 180000,
 } = {}) {
   const baza = String(adres || '').replace(/\/+$/, '');
+  const naTymKomputerze = czyLokalny(baza);
+  model ||= naTymKomputerze ? MODEL_OLLAMA : MODEL_DOMYSLNY;
+  // Bez klucza nie da się użyć dostawcy, który go wymaga (Groq); inne adresy mogą działać bez klucza.
+  const wymagaKlucza = DOSTAWCY.some((d) => d.wymagaKlucza && d.adres.replace(/\/+$/, '') === baza);
 
   async function wyslij(cialo) {
     if (!adresBezpieczny(baza)) {
       throw new BladModelu(`Adres API „${adres}” jest niedozwolony. Musi zaczynać się od https:// (http:// tylko dla serwera na tym komputerze).`, { kod: 'adres' });
     }
-    if (!klucz && !lokalny(new URL(baza))) throw new BladModelu('Brak klucza API do modelu językowego. Wpisz go w ustawieniach.', { kod: 'klucz' });
+    if (!klucz && wymagaKlucza) throw new BladModelu('Brak klucza API do modelu językowego. Wpisz go w ustawieniach albo wybierz model lokalny (Ollama).', { kod: 'klucz' });
     let odp;
     try {
       odp = await pobierz(`${baza}/chat/completions`, {
@@ -92,6 +154,7 @@ export function utworzKlientaModelu({
       if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
         throw new BladModelu(`Model nie odpowiedział w ciągu ${Math.round(limitCzasuMs / 1000)} s. Spróbuj ponownie albo skróć pismo.`, { kod: 'czas' });
       }
+      if (naTymKomputerze) throw new BladModelu(komunikatLokalny(baza, model), { kod: 'lokalny' });
       throw new BladModelu('Brak połączenia z API modelu (sieć albo blokada w przeglądarce).', { kod: 'siec' });
     }
     if (!odp.ok) {
@@ -132,8 +195,16 @@ export function utworzKlientaModelu({
       } catch (e) {
         if (!(e instanceof BladModelu) || e.status === undefined) throw e;
         const s = e.status;
+        // Ollama odrzuca zapytanie ze strony spoza OLLAMA_ORIGINS kodem 403.
+        if (s === 403 && naTymKomputerze) throw new BladModelu(komunikatLokalny(baza, model), { kod: 'lokalny', status: s });
+        if ((s === 401 || s === 403) && !klucz) {
+          throw new BladModelu(`Dostawca pod adresem ${baza} wymaga klucza API (${s}). Wpisz klucz w ustawieniach.`, { kod: 'klucz', status: s });
+        }
         if (s === 401 || s === 403) {
           throw new BladModelu(`Dostawca odrzucił klucz API (${s}). Sprawdź, czy klucz jest poprawny i ważny dla adresu ${baza}.`, { kod: 'klucz', status: s });
+        }
+        if (s === 404 && naTymKomputerze) {
+          throw new BladModelu(`Model „${model}” nie jest dostępny na tym komputerze. Pobierz go poleceniem „ollama pull ${model}” albo wybierz inny model w ustawieniach.`, { kod: 'model', status: s });
         }
         if (s === 404 || (s === 400 && /decommission|no longer supported|does not exist|model_not_found/i.test(e.msg))) {
           throw new BladModelu(`Model „${model}” nie jest dostępny u dostawcy (${baza}). Wybierz inny model w ustawieniach.`, { kod: 'model', status: s });

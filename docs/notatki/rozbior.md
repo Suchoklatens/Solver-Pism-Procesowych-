@@ -4,9 +4,19 @@ Stan na 4 grudnia 2026 r., gałąź `agent/rozbior`.
 
 ## Najważniejsze zastrzeżenie
 
-Nic w `rozbior/` nie było uruchomione przeciw prawdziwemu modelowi językowemu, bo przy pisaniu nie było klucza do żadnego dostawcy. Wywołania modelu są sprawdzone na atrapie fetch, na atrapie klienta (kolejka gotowych odpowiedzi) i na lokalnym serwerze HTTP, który udaje API zgodne z OpenAI. Testy sprawdzają więc kod wokół modelu: zapytanie, obsługę błędów, wyjmowanie JSON, walidację, cytaty, pętlę naprawy, anonimizację. Nie mówią nic o tym, jak dobrze prawdziwy model rozkłada pisma, jak często trafia w schemat i w cytaty ani ile prób potrzebuje.
+Nic w `rozbior/` nie było uruchomione przeciw prawdziwemu modelowi językowemu, bo przy pisaniu nie było klucza do żadnego dostawcy ani zainstalowanej Ollama. Wywołania modelu są sprawdzone na atrapie fetch, na atrapie klienta (kolejka gotowych odpowiedzi) i na lokalnym serwerze HTTP, który udaje API zgodne z OpenAI. Testy sprawdzają więc kod wokół modelu: zapytanie, obsługę błędów, wyjmowanie JSON, walidację, cytaty, pętlę naprawy, anonimizację. Nie mówią nic o tym, jak dobrze prawdziwy model rozkłada pisma, jak często trafia w schemat i w cytaty ani ile prób potrzebuje.
 
 Moduły nie były też uruchomione w prawdziwej przeglądarce. Nie używają API Node (pilnuje tego test), a `DecompressionStream`, `Blob`, `Response` i `TextDecoder('windows-1250')` są w przeglądarkach i w Node 22, ale strona ich jeszcze nie woła.
+
+## Model lokalny (Ollama) a dostawca zewnętrzny
+
+Właściciel chce, żeby pismo nie wychodziło z jego komputera. Klient obsługuje więc na równi model uruchomiony lokalnie przez Ollama: `DOSTAWCY` w `rozbior/klient-modelu.js` ma pozycje `ollama` (`http://localhost:11434/v1`, bez klucza, domyślnie `qwen3:8b`), `groq` i `wlasny`. W CLI: `SOLVERITO_DOSTAWCA=ollama`. Klucz jest opcjonalny: bez niego zapytanie idzie bez nagłówka `Authorization`; brak klucza jest błędem tylko dla dostawcy, który go wymaga (Groq).
+
+Uczciwie, krótko:
+- **Model lokalny wymaga komputera** z zainstalowaną Ollama i pobranym modelem (`ollama pull qwen3:8b`, kilka GB). Na telefonie to nie zadziała, a strona otwarta na telefonie nie dosięgnie Ollamy na komputerze.
+- **Małe modele lokalne gorzej radzą sobie z polskim tekstem prawniczym** niż duże modele w chmurze. Spodziewam się więcej błędów w cytatach i schemacie, więcej prób poprawek i słabszego rozbioru. Pętla naprawy wyłapie błędy formalne, ale nie złe zrozumienie pisma. `qwen3:8b` wybrałem z przykładów w dokumentacji Ollama (docs.ollama.com/api/openai-compatibility); `gpt-oss:20b`, też z dokumentacji, jest mocniejszy, ale potrzebuje mniej więcej 16 GB pamięci. Żadnego z nich nie uruchomiłem.
+- **Przy dostawcy zewnętrznym pismo trafia na jego serwer**, po anonimizacji. Anonimizacja nie łapie wszystkiego (lista niżej), więc przy Groq albo innym zewnętrznym dostawcy część danych może tam trafić.
+- **Strona w przeglądarce a Ollama**: według dokumentacji (docs.ollama.com/faq) Ollama domyślnie przyjmuje zapytania ze stron z 127.0.0.1 i 0.0.0.0; inne adresy trzeba dopisać w `OLLAMA_ORIGINS` (lista po przecinku, `*` jako wieloznacznik) i uruchomić Ollama ponownie. Klient przy błędzie połączenia albo 403 z adresu lokalnego podaje to w komunikacie, razem ze sposobem ustawienia zmiennej na macOS, Linuksie i Windows. Nie sprawdziłem, czy przeglądarka wpuści zapytanie ze strony https do `http://localhost` (blokada treści mieszanej bywa różna w różnych przeglądarkach); to trzeba sprawdzić przy integracji ze stroną.
 
 ## Co jest
 
@@ -22,7 +32,7 @@ Moduły nie były też uruchomione w prawdziwej przeglądarce. Nie używają API
 | `rozbior/sam-model.js` | `ocenSamymModelem` i `zestawienie` do testu „solver kontra sam model”. |
 | `rozbior/node.js`, `rozbior/cli.js` | Wiersz poleceń: `rozbierz`, `anonimizuj`, `tekst`. |
 
-Testy: `test/rozbior-*.test.js` (56 testów), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
+Testy: `test/rozbior-*.test.js` (62 testy), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
 
 ## Decyzje, które warto znać
 
@@ -82,10 +92,10 @@ Nie zmieniałem tych plików; to propozycje dla właściciela.
    - Opcjonalnie `pismo.anonimizacja` (boolean): czy rozbiór powstał z tekstu zanonimizowanego.
 2. **`silnik/walidacja.js`**: rzuca TypeError, gdy węzeł jest `null` albo `dokumenty` nie jest tablicą (sprawdzone; model potrafi coś takiego zwrócić). `rozbierz.js` sprawdza to wcześniej, ale walidacja mogłaby zwracać błąd zamiast wyjątku.
 3. **`package.json`**: skrypt `"rozbior": "node rozbior/cli.js"`.
-4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 109; `rozbior/` w układzie repozytorium.
+4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 115; `rozbior/` w układzie repozytorium.
 5. **`ZRODLA.md`**: wpis o S-ucham (Suchoklatens/S-ucham, `app.js`, MIT, Copyright (c) 2026 Damian Bronowicki): przeniesiony klient czatu w `rozbior/klient-modelu.js`; wpis o teacherpeterpan/Logic-LLM (MIT): tylko pomysł pętli naprawy, bez kodu.
 6. **`docs/projekt.md`**: w „Następnych krokach” punkt 2 ma kod, ale bez próby na prawdziwym modelu; punkt 1 (porównanie z samym modelem) ma narzędzia w `rozbior/sam-model.js`.
-7. **`web/app.js`, `index.html`**: ekran „wczytaj pismo → potwierdź nazwy → podgląd tekstu po anonimizacji → rozbiór → zatwierdzenie”. Klucz API w `localStorage` jak w S-ucham, z ostrzeżeniem, że trafia do przeglądarki. pdf.js jest już ładowany w `web/app.js` tą samą funkcją, której oczekuje `tekstZPliku`.
+7. **`web/app.js`, `index.html`**: ekran „wczytaj pismo → potwierdź nazwy → podgląd tekstu po anonimizacji → rozbiór → zatwierdzenie”. Wybór dostawcy z `DOSTAWCY` (domyślnie Ollama, jeśli właściciel tak chce), z uwagami z tej listy przy wyborze. Klucz API w `localStorage` jak w S-ucham, z ostrzeżeniem, że trafia do przeglądarki. pdf.js jest już ładowany w `web/app.js` tą samą funkcją, której oczekuje `tekstZPliku`.
 8. **`.gitignore`**: mapa znaczników (`node rozbior/cli.js anonimizuj --mapa …`) zawiera dane osobowe; warto dopisać np. `*.mapa.json` obok `prywatne/`.
 
 ## Jak aplikacja ma tego użyć
