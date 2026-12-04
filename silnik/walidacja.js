@@ -114,7 +114,7 @@ export function waliduj(rozbior, { zewnetrzne = null } = {}) {
       if (!zDozwolone) { blad('zle_odwolanie', `Pole ${pole} nie może wskazywać węzła innego pisma ani faktu: ${id}`, w.id); return null; }
       if (rodzaj === undefined) { blad('zle_odwolanie', `Pole ${pole} wskazuje nieznany węzeł innego pisma: ${id}`, w.id); return null; }
       if (!zDozwolone.includes(rodzaj)) {
-        blad('zle_odwolanie', `Pole ${pole} wskazuje węzeł innego pisma rodzaju ${rodzaj}; dozwolone: ${zDozwolone.join(', ')}`, w.id);
+        blad('zle_odwolanie', `Pole ${pole} wskazuje węzeł innego pisma rodzaju ${rodzaj} (${id}); dozwolone: ${zDozwolone.join(', ')}`, w.id);
         return null;
       }
       return { id, rodzaj, zewnetrzny: true };
