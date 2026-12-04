@@ -130,6 +130,7 @@ async function policzRunde(mapa, pismoId, { reguly, biblioteka, uruchom, pamiec 
   const przyczyny = new Map();
   for (const [z, r, x] of atomy('przyczyna')) przyczyny.set(z, [...(przyczyny.get(z) ?? []), { rodzaj: r, id: x }]);
   const oparte = new Set(atomy('oparte_dowodem').map(([x]) => x));
+  const bezDowodu = new Set(atomy('zaprzeczone_bez_dowodu').map(([x]) => x));
   const poZaprzeczeniu = new Set(atomy('po_zaprzeczeniu').map(([x]) => x));
   const faktyUzyte = new Set(atomy('fakt_uzyty').map(([x]) => x));
   const kolej = (id) => m.pisma.find((p) => p.id === gdzie(id))?.kolejnosc ?? 0;
@@ -185,10 +186,12 @@ async function policzRunde(mapa, pismoId, { reguly, biblioteka, uruchom, pamiec 
   }
 
   // ------------------------------------------------------------ wady: kontrole pojedynczego pisma
+  // każde pismo stron sprawdzane w swoim kontekście (tylko wcześniejsze pisma); wady to usterki ostatniego pisma strony
   const usterkiPism = [];
-  for (const s of STRONY) {
-    const id = ostatnie[s];
-    if (!id) continue;
+  for (const p of m.pisma) {
+    const s = p.strona;
+    const id = p.id;
+    if (!STRONY.includes(s)) continue;
     if (!pamiec.has(id)) {
       pamiec.set(id, sprawdz(rozbiorDlaPisma(m, id), { reguly, biblioteka, uruchom }));
     }
@@ -247,7 +250,7 @@ async function policzRunde(mapa, pismoId, { reguly, biblioteka, uruchom, pamiec 
       }
     }
     for (const p of odp) {
-      if (p.stan.startsWith('zaprzeczone') && !oparte.has(p.wezel)) {
+      if (bezDowodu.has(p.wezel)) {
         doOdpowiedzi.push({ waga: 'usterka', wezly: [p.wezel, ...p.przez], opis: `Twierdzenie ${t(p.wezel)} jest zaprzeczone i nie ma dowodu strony.`, poprawka: p.poprawka });
       }
     }

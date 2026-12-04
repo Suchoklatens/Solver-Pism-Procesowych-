@@ -262,6 +262,7 @@ zbedny(R) :- regula(R), w_pismie(R), not regula_skutek(R,_).
 
 zaadresowane(T)     :- atak_cel(A,T), w_pismie(A).
 zaadresowane(T)     :- odeslanie_cel(X,T), w_pismie(X).
+zaadresowane(T)     :- wyklucza(X,T), w_pismie(X).
 niezaprzeczone(T,C) :- twierdzenie(T), wezel(T,_,D), rola(D,przeciwnik), nizej(T,C), przeciw(_,C),
                        not zaadresowane(T).
 
