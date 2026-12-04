@@ -43,6 +43,9 @@ const tablicaZ = (element) => (v, sciezka, blad) => {
 
 export const POLA_WSPOLNE = { id, rodzaj: napis, tresc: niepusty, dokument: id, fragment: FRAGMENT };
 
+/** Pola z kontraktu pojedynku, których schemat może jeszcze nie mieć: [rodzaj, pole]. */
+export const POLA_POJEDYNKU = [['twierdzenie', 'powtarza'], ['twierdzenie', 'zmienia']];
+
 /** Pola każdego rodzaju węzła (poza wspólnymi) i pola wymagane. */
 export const POLA_WEZLOW = {
   zadanie: {
@@ -76,7 +79,8 @@ export const POLA_WEZLOW = {
   },
   przeslanka: { pola: { odpowiada: ids }, wymagane: [] },
   twierdzenie: {
-    pola: { spelnia: ids, wyklucza: ids, zobowiazany: ids, data_wymagalnosci: data, data_oddania: data, uprzedza: ids },
+    // powtarza i zmienia: pola z kontraktu pojedynku (docs/notatki/kontrakty-pojedynek.md), które schemat dostaje od strumienia silnika
+    pola: { spelnia: ids, wyklucza: ids, zobowiazany: ids, data_wymagalnosci: data, data_oddania: data, uprzedza: ids, powtarza: id, zmienia: id },
     wymagane: [],
   },
   oparcie: {

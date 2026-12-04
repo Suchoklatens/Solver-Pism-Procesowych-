@@ -15,10 +15,15 @@ export const ADRES_DOMYSLNY = 'https://api.groq.com/openai/v1';
 export const MODEL_DOMYSLNY = 'openai/gpt-oss-120b';
 
 // Ollama: API zgodne z OpenAI pod http://localhost:11434/v1, klucz niepotrzebny (Ollama go ignoruje).
-// Domyślny model wybrany z przykładów w dokumentacji Ollama (docs.ollama.com/api/openai-compatibility,
-// sprawdzone 4 grudnia 2026 r.): qwen3:8b działa na zwykłym komputerze; gpt-oss:20b jest lepszy,
-// ale potrzebuje mniej więcej 16 GB pamięci.
-export const MODEL_OLLAMA = 'qwen3:8b';
+// Domyślny model lokalny: polski Bielik 11B v3.1 (SpeakLeash), wybór właściciela projektu. Tag i rozmiar
+// sprawdzone na https://ollama.com/SpeakLeash/bielik-11b-v3.1-instruct 4 grudnia 2026 r.: Q4_K_M, 6,7 GB, okno 32K.
+export const MODEL_OLLAMA = 'SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M';
+
+// Mistral z przetwarzaniem w UE: endpoint regionalny z docs.mistral.ai/inference/regional-inference (4 grudnia 2026 r.).
+// Model z przykładu curl dla api.eu.mistral.ai w tej dokumentacji; dostępność modeli różni się między regionami,
+// a listy modeli w UE (GET /v1/models) nie sprawdziłem, bo wymaga klucza.
+export const ADRES_MISTRAL_EU = 'https://api.eu.mistral.ai/v1';
+export const MODEL_MISTRAL_EU = 'mistral-large-latest';
 
 /** Dostawcy do wyboru w ustawieniach. Pismo nie wychodzi z komputera tylko przy dostawcy lokalnym. */
 export const DOSTAWCY = [
@@ -29,9 +34,10 @@ export const DOSTAWCY = [
     wymagaKlucza: false,
     lokalny: true,
     model: MODEL_OLLAMA,
-    uwagi: 'Pismo nie wychodzi z komputera. Wymaga zainstalowanej Ollama i pobranego modelu (ollama pull qwen3:8b); na telefonie nie zadziała. '
-      + 'Małe modele lokalne gorzej radzą sobie z polskim tekstem prawniczym: częściej mylą się w cytatach i potrzebują więcej poprawek. '
-      + 'Przy 16 GB pamięci lub więcej warto spróbować gpt-oss:20b.',
+    uwagi: `Pismo nie wychodzi z komputera. Domyślny model to polski Bielik 11B v3.1 (${MODEL_OLLAMA}): ok. 6,7 GB do pobrania, `
+      + `potrzebny komputer z ok. 16 GB pamięci. Wymaga zainstalowanej Ollama i pobranego modelu (ollama pull ${MODEL_OLLAMA}); na telefonie nie zadziała. `
+      + 'Okno modelu to 32 tys. tokenów, więc bardzo długie pismo z wyrokiem może się nie zmieścić. '
+      + 'Model lokalny tej wielkości może gorzej niż duże modele w chmurze trzymać się schematu i dosłownych cytatów; pętla poprawek to wyłapuje, ale kosztuje czas.',
   },
   {
     id: 'groq',
@@ -41,6 +47,18 @@ export const DOSTAWCY = [
     lokalny: false,
     model: MODEL_DOMYSLNY,
     uwagi: 'Pismo po anonimizacji trafia na serwer Groq. Potrzebny klucz API z konsoli Groq; darmowe konto ma niskie limity zapytań i tokenów.',
+  },
+  {
+    id: 'mistral-eu',
+    nazwa: 'Mistral, przetwarzanie w UE (serwer zewnętrzny)',
+    adres: ADRES_MISTRAL_EU,
+    wymagaKlucza: true,
+    lokalny: false,
+    model: MODEL_MISTRAL_EU,
+    uwagi: 'Pismo po anonimizacji trafia na serwer Mistrala; endpoint api.eu.mistral.ai przetwarza zapytania w centrach danych w UE i EFTA '
+      + '(dane konta, klucze i rozliczenia mogą być przetwarzane poza UE), za 1,1 ceny standardowej. Potrzebny klucz API Mistrala. '
+      + 'Trenowanie: dane z API mogą służyć do ulepszania modeli Mistrala, dopóki administrator nie wyłączy tego w panelu (Admin → Privacy); '
+      + 'wyłącz to przed użyciem. Brak przechowywania (zero data retention) jest na wniosek do Mistrala, który go rozpatruje i może odmówić.',
   },
   {
     id: 'wlasny',
@@ -112,7 +130,7 @@ const spijDomyslnie = (ms) => new Promise((r) => setTimeout(r, ms));
  * @param {object} o
  * @param {string} [o.klucz]        klucz API; bez niego zapytanie idzie bez nagłówka Authorization (Ollama i inne serwery bez klucza)
  * @param {string} [o.adres]        adres bazowy API, domyślnie Groq; dla Ollama http://localhost:11434/v1
- * @param {string} [o.model]        nazwa modelu; domyślnie openai/gpt-oss-120b (jak w S-ucham), a dla adresu lokalnego qwen3:8b
+ * @param {string} [o.model]        nazwa modelu; domyślnie openai/gpt-oss-120b (jak w S-ucham), a dla adresu lokalnego Bielik 11B v3.1 (MODEL_OLLAMA)
  * @param {Function} [o.fetch]      podmienialne fetch
  * @param {Function} [o.spij]       podmienialne usypianie (ms) -> Promise
  * @param {Function} [o.naCzekanie] wywoływana z liczbą sekund, gdy klient czeka na limit

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { zbudujPolecenie, zbudujWiadomosc, zbudujProsbeOPoprawke, OPIS_WEZLOW, SCHEMATY, PRZYKLAD, MAX_BLEDOW_W_POPRAWCE } from '../rozbior/prompt.js';
 import { sprawdzRozbior } from '../rozbior/rozbierz.js';
+import { POLA_POJEDYNKU } from '../rozbior/ksztalt.js';
 import { sprawdzPismo, wczytajZasoby } from '../silnik/node.js';
 
 const SCHEMAT = JSON.parse(await readFile(new URL('../schemat/pismo.schema.json', import.meta.url), 'utf8'));
@@ -15,7 +16,8 @@ test('polecenie: opisuje każdy rodzaj węzła i każde jego pole ze schematu, z
   for (const rodzaj of rodzaje) {
     const def = SCHEMAT.$defs[rodzaj];
     const pola = Object.keys(def.properties).filter((p) => p !== 'rodzaj');
-    assert.deepEqual(Object.keys(OPIS_WEZLOW[rodzaj].pola).sort(), pola.sort(), rodzaj);
+    const ponad = POLA_POJEDYNKU.filter(([r, p]) => r === rodzaj && !pola.includes(p)).map(([, p]) => p);
+    assert.deepEqual(Object.keys(OPIS_WEZLOW[rodzaj].pola).sort(), [...pola, ...ponad].sort(), rodzaj);
     assert.ok(polecenie.includes(`- ${rodzaj}: `), rodzaj);
     for (const [pole, s] of Object.entries(def.properties)) {
       if (pole === 'rodzaj') continue;

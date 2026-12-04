@@ -370,3 +370,48 @@ export function anonimizujWiele(teksty, opcje = {}) {
   const { tekst, mapa } = anonimizuj(teksty.map((t) => String(t ?? '')).join(SEPARATOR), opcje);
   return { teksty: tekst.split(SEPARATOR), mapa };
 }
+
+// ---------------------------------------------------------------- cała sprawa (kontrakt pojedynku)
+
+/**
+ * Pola tekstowe sprawy, które mogą zawierać dane osobowe: [ścieżka do obiektu, nazwa pola].
+ * Identyfikatory, daty, statusy i pozycje zostają bez zmian.
+ */
+function polaTekstoweSprawy(s) {
+  const pola = [];
+  const dodaj = (obj, klucz) => { if (obj && typeof obj[klucz] === 'string' && obj[klucz]) pola.push([obj, klucz]); };
+  dodaj(s, 'nazwa');
+  dodaj(s.strony?.moja, 'nazwa');
+  dodaj(s.strony?.przeciwnik, 'nazwa');
+  dodaj(s.stanFaktyczny, 'tekst');
+  for (const d of s.stanFaktyczny?.dokumenty ?? []) { dodaj(d, 'tytul'); dodaj(d, 'tekst'); }
+  for (const f of s.stanFaktyczny?.fakty ?? []) { dodaj(f, 'tresc'); dodaj(f.fragment, 'cytat'); }
+  for (const p of s.pisma ?? []) {
+    dodaj(p, 'tekst');
+    const r = p.rozbior;
+    if (!r || typeof r !== 'object') continue;
+    dodaj(r.pismo, 'tytul');
+    for (const o of r.osoby ?? []) dodaj(o, 'nazwa');
+    for (const d of r.dokumenty ?? []) dodaj(d, 'tytul');
+    for (const w of r.wezly ?? []) { dodaj(w, 'tresc'); dodaj(w.fragment, 'cytat'); }
+  }
+  return pola;
+}
+
+/**
+ * Anonimizacja całej sprawy jedną mapą znaczników: pisma (tekst i rozbiór), dokumenty, fakty, nazwy stron.
+ * Nazwy stron ze `sprawa.strony` są dopisywane do `nazwy`, bo użytkownik je podał. Wejście się nie zmienia.
+ * Pozycje cytatów (`od`, `do`) w kopii wskazują tekst oryginału; po rozbiorze i `przywroc` trzeba je policzyć
+ * od nowa (przypnijCytaty, przypnijFakty).
+ * @returns {{ sprawa: object, mapa: { znacznik, wartosc, rodzaj }[] }}
+ */
+export function anonimizujSprawe(sprawa, { nazwy = [] } = {}) {
+  const kopia = structuredClone(sprawa);
+  const strony = [kopia.strony?.moja?.nazwa, kopia.strony?.przeciwnik?.nazwa].filter((n) => typeof n === 'string' && n.trim());
+  const wszystkie = [...nazwy, ...strony.filter((n) => !nazwy.some((x) => (typeof x === 'string' ? x : x?.wartosc) === n))];
+  const pola = polaTekstoweSprawy(kopia);
+  if (!pola.length) return { sprawa: kopia, mapa: [] };
+  const { teksty, mapa } = anonimizujWiele(pola.map(([o, k]) => o[k]), { nazwy: wszystkie });
+  pola.forEach(([o, k], i) => { o[k] = teksty[i]; });
+  return { sprawa: kopia, mapa };
+}
