@@ -29,7 +29,7 @@ Solver nie ma osobnego kodu dla schematów. Roszczenie i wniosek procesowy to ż
 | Poziom | Pytanie | Stan |
 | --- | --- | --- |
 | 1. Poprawność wewnętrzna | Czy żądanie wynika z tego, co pismo samo twierdzi? | Zrobione w szkicu |
-| 2. Zgodność z przepisem | Czy powołane przepisy mówią to, co pismo im przypisuje? | Jest tylko pobieranie artykułu z API Sejmu |
+| 2. Zgodność z przepisem | Czy powołane przepisy mówią to, co pismo im przypisuje? | Jest pobieranie artykułu z API Sejmu i kontrola, czy istnieje i obowiązuje; porównania treści nie ma |
 | 3. Odporność | Co zrobi przeciwnik albo sąd, gdy wszystkie twierdzenia są prawdziwe? | Brak |
 
 ## Jedenaście kontroli a kod
@@ -46,7 +46,7 @@ Solver nie ma osobnego kodu dla schematów. Roszczenie i wniosek procesowy to ż
 | Zakres normy | Brak |
 | Ciężar dowodu | Brak |
 | Odporność | Brak |
-| Wymogi formalne | Jest tylko lista powołanych przepisów |
+| Wymogi formalne | Jest kontrola powołań: czy artykuł istnieje, czy obowiązuje, czy tekst jednolity jest aktualny na dany dzień |
 
 ## Jak działa solver
 

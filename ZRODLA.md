@@ -9,6 +9,7 @@ Stan na 4 grudnia 2026. Każde repozytorium zostało pobrane i jego plik licencj
 | [domoritz/clingo-wasm](https://github.com/domoritz/clingo-wasm) | npm 0.6.0 | Apache-2.0 | Solver. Zależność npm (testy, wiersz poleceń) i kopia w `vendor/clingo-wasm/` (przeglądarka). Bez zmian. |
 | [mozilla/pdf.js](https://github.com/mozilla/pdf.js) | npm pdfjs-dist 6.5.438 | Apache-2.0 | Odczyt tekstów jednolitych publikowanych tylko w PDF. Zależność npm i kopia w `vendor/pdfjs/`. Bez zmian. |
 | [appliedai-pl/polish-law-checker](https://github.com/appliedai-pl/polish-law-checker) | b420e6e | MIT | Przeniesione z Pythona na JavaScript, patrz niżej. Oryginał w `third_party/polish-law-checker/`. |
+| [pawelkwaczynski/stillaw](https://github.com/pawelkwaczynski/stillaw) | 1633823 | MIT | Przeniesione z Pythona na JavaScript, patrz niżej. Oryginał i dane testowe w `third_party/stillaw/`. |
 
 pdf.js nie było w briefie. Doszło, bo bieżące teksty jednolite KC (Dz. U. z 2026 r. poz. 795) i KPC (poz. 468) są w API Sejmu tylko w PDF.
 
@@ -28,6 +29,27 @@ Plik źródłowy: `scripts/eli.py` (829 linii). Autor: Applied AI sp. z o.o., li
 
 Testy przeniesione z `tests/test_eli.py` są w `test/prawo.test.js` i `test/pdf.test.js`. Dane testowe w `test/fixtures/` pochodzą z tego samego repozytorium.
 
+### Port stillaw
+
+Pliki źródłowe: `src/stillaw/core.py`, `pl.py`, `eli.py` (664 linie). Autor: Paweł Kwaczyński, licencja MIT.
+
+| Część oryginału | Gdzie jest teraz | Stan |
+| --- | --- | --- |
+| Odczyt przepisu o wejściu w życie, wyjątki dla artykułów i rozdziałów, klasyfikacja stanu | `prawo/wejscie-w-zycie.js` | Przeniesione; wszystkie tabele dat z testów oryginału przechodzą, w tym 11 pełnych tekstów ustaw zmieniających |
+| Polecenie `check` (ustalenie aktu, nowelizacje po tekście, porównanie z datą z ELI) | `prawo/stan-tekstu.js` | Przeniesione |
+| Odczyt ustaw zmieniających z PDF | `prawo/pdf.js` | Zamiast programu `pdftotext` czyta pdf.js |
+| Suma kontrolna wyniku, przegląd wielu ustaw, wyjście dla ludzi po angielsku | brak | Pominięte |
+
+Sprawdzenie na żywych danych 4 grudnia 2026 r.: dla Kodeksu pracy (Dz.U. 2025 poz. 277) na dzień 18 września 2026 r. port daje ten sam wynik, który autor podaje w README (wyprzedzony od 13 grudnia 2025 r. przez Dz.U. 2025 poz. 1661). Dla sześciu nowelizacji Kodeksu pracy i trzech z czterech nowelizacji KPC data odczytana przez parser zgadza się z datą w ELI. Czwarta różni się zasadnie: artykuł zmieniający KPC jest odroczony wyjątkiem.
+
+Opisy sposobu odczytania daty (pole `how`) zostały po angielsku, tak jak w oryginale.
+
+### Połączenie obu portów
+
+`prawo/kontrola-powolan.js` jest nowy. Łączy wyszukiwanie powołań i odczyt artykułu z polish-law-checker ze stanem tekstu ze stillaw. Lista aktów w `prawo/akty.js` też jest nowa; każdy adres został porównany z tytułem w API.
+
+W wyszukiwaniu powołań jest jedna zmiana wobec oryginału: adres Dziennika Ustaw jest rozpoznawany także bez „r.” po roku.
+
 ## Skopiowane jako materiał źródłowy
 
 Te pliki leżą w `third_party/` bez zmian, z licencją i plikiem `ZRODLO.txt`. Kod projektu ich nie wczytuje.
@@ -43,14 +65,36 @@ Te pliki leżą w `third_party/` bez zmian, z licencją i plikiem `ZRODLO.txt`. 
 
 | Repozytorium | Commit | Licencja | Dlaczego nie |
 | --- | --- | --- | --- |
-| [e-sad/dokumentacja](https://github.com/e-sad/dokumentacja) | 249de11 | GPL-3.0 | Skopiowanie schematów objęłoby projekt licencją GPL. To decyzja właściciela, więc jest tylko odnośnik. |
+| [e-sad/dokumentacja](https://github.com/e-sad/dokumentacja) | 249de11 | GPL-3.0 | Oparcie własnego schematu na tych plikach mogłoby wymagać objęcia go tą samą licencją. To decyzja właściciela, więc jest tylko odnośnik. |
 | [mTylewski/dora](https://github.com/mTylewski/dora) | 8d7e412 | Wszelkie prawa zastrzeżone | Repozytorium jest udostępnione wyłącznie do wglądu. Niczego nie skopiowano. |
-| [apiotrowski-afk/legal-cite-pl](https://github.com/apiotrowski-afk/legal-cite-pl) | b6113a5 | Apache-2.0 | Brzmienie przepisu na dzień. Około 3800 linii Pythona; kandydat na następny port. |
-| [pawelkwaczynski/stillaw](https://github.com/pawelkwaczynski/stillaw) | 1633823 | MIT | Sprawdzanie, czy przepis obowiązuje. Do przeniesienia razem z poleceniem `act`. |
-| [LK-Technology/prawnik-mcp](https://github.com/LK-Technology/prawnik-mcp) | d1e0f31 | MIT | Serwer MCP w Pythonie; nie działa w przeglądarce. |
+| [apiotrowski-afk/legal-cite-pl](https://github.com/apiotrowski-afk/legal-cite-pl) | b6113a5 | Apache-2.0 | Brzmienie przepisu na dzień. Około 3800 linii Pythona z własnym odczytem PDF. Reguły potwierdzania brzmienia (trzy przypadki opisane w `na_dzien.py`) są następnym krokiem po stanie tekstu. |
 | [gzuidhof/coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) | 7b1d2a0 | MIT | Potrzebny tylko dla Z3. Jednowątkowy clingo działa bez niego. |
 
-Pozostałe repozytoria z briefu (Z3, Catala, s(CASP), Logical English, L4, Carneades i inne) nie były pobierane. Szkic poziomu 1 ich nie potrzebuje.
+## Sprawdzone w drugiej turze
+
+Pobrane 4 grudnia 2026 r. i ocenione pod kątem tego, czy da się je uruchomić w projekcie bez pisania od zera. Projekt działa w przeglądarce i w Node, więc kod w Prologu, Javie, Go i Swifcie nie da się wpiąć wprost.
+
+| Repozytorium | Commit | Licencja | Co to jest | Wniosek |
+| --- | --- | --- | --- | --- |
+| [Suchoklatens/S-ucham](https://github.com/Suchoklatens/S-ucham) | 66b9f87 | MIT | Własna aplikacja; ma klienta modelu językowego (Groq, zgodny z OpenAI) i zapytania do ELI | Klient modelu do użycia przy rozbiorze pisma. Niczego jeszcze nie skopiowano. |
+| [LogicalContracts/LogicalEnglish](https://github.com/LogicalContracts/LogicalEnglish) | 1b31805 | Apache-2.0 | Prolog; kontrolowany angielski kompilowany do Prologu | Wymaga SWI-Prologu. Wzorzec na pokazywanie reguł prawnikowi, nie kod do skopiowania. |
+| [SWI-Prolog/sCASP](https://github.com/SWI-Prolog/sCASP) | fbd0b2a | Apache-2.0 | Prolog; wnioskowanie z uzasadnieniami | Wymaga SWI-Prologu. Do rozważenia przy poziomie 3. |
+| [teacherpeterpan/Logic-LLM](https://github.com/teacherpeterpan/Logic-LLM) | d29f1e5 | MIT | Python i prompty do zadań testowych; tłumaczenie, solver, pętla naprawy | Prompty są pod zadania logiczne po angielsku. Do wzięcia jest sam wzorzec pętli naprawy. |
+| [borchuluun/section121-inconsistency-detection](https://github.com/borchuluun/section121-inconsistency-detection) | 501cf03 | MIT | Trzy pliki Prologu dla jednego przepisu podatkowego USA | Materiał porównawczy. |
+| [sen-uni-kn/ContractCheck](https://github.com/sen-uni-kn/ContractCheck) | 860b5b6 | MIT | Java, Z3 | Inny język i inna dziedzina. |
+| [carneades/carneades-4](https://github.com/carneades/carneades-4) | d19d543 | MPL-2.0 | Go; argumentacja z ciężarem dowodu | Wzorzec dla poziomu 3. |
+| [Lexpedite/blawx](https://github.com/Lexpedite/blawx) | 6a717b1 | MIT | Aplikacja w Django nad s(CASP) | Wzorzec interfejsu. |
+| [tau-prolog/tau-prolog](https://github.com/tau-prolog/tau-prolog) | 5bd606a | BSD-3-Clause | Prolog w JavaScripcie | Niepotrzebny przy clingo. |
+| [LK-Technology/prawnik-mcp](https://github.com/LK-Technology/prawnik-mcp) | d1e0f31 | MIT | Serwer MCP w Pythonie | Nie działa w przeglądarce. |
+| [apiotrowski-afk/commercial-legal-pl](https://github.com/apiotrowski-afk/commercial-legal-pl) | 050f6f1 | Apache-2.0 | Opisy dla agentów do analizy umów | Poza zakresem pism procesowych. |
+| [GSkuza/AI-Legal-SkillsPL](https://github.com/GSkuza/AI-Legal-SkillsPL) | 821f687 | MIT | Sześć pakietów opisów dla agentów, m.in. analiza kontradyktoryjna | Do użycia jako punkt odniesienia w teście „solver kontra sam model”. Niczego nie skopiowano. |
+| [PrzemoPle/zalaczniki](https://github.com/PrzemoPle/zalaczniki) | 4dbd989 | MIT | Aplikacja w Swifcie | Inna platforma. |
+| [apiotrowski-afk/lawbenchmark](https://github.com/apiotrowski-afk/lawbenchmark) | c16ae2e | MIT | Zbiór testowy dla modeli na polskim prawie | Przyda się do oceny rozbioru. |
+| [apiotrowski-afk/awesome-legaltech-pl](https://github.com/apiotrowski-afk/awesome-legaltech-pl) | 81d4442 | CC-BY-4.0 | Katalog narzędzi | Lista do dalszych poszukiwań. |
+| [elconcept/grounding-prawo](https://github.com/elconcept/grounding-prawo) | 6ac3a9a | Brak pliku licencji | Opisy dla agentów | Bez licencji nie wolno kopiować. |
+| [michaleiatrak-star/Lex-Machina](https://github.com/michaleiatrak-star/Lex-Machina) | 9a958c6 | GPL-3.0 | Opisy dla agentów | Ta sama decyzja co przy e-sad. |
+
+Z3, Catala, L4, OpenFisca, Nemo, Symboleo i duże zbiory tekstów ustaw nie były pobierane. Poziom 1 i kontrola powołań ich nie potrzebują.
 
 ## Źródła danych
 

@@ -9,9 +9,10 @@ To jest szkic. Działa poziom 1 projektu, czyli poprawność wewnętrzna pisma, 
 - **Silnik poziomu 1** (`silnik/`). Przyjmuje rozbiór pisma w JSON, sprawdza go regułami clingo i zwraca stan każdego żądania, listę usterek oraz listę założeń.
 - **Trzy przykłady** (`przyklady/`): apelacja, pozew, odpowiedź na pozew. Każdy pokazuje inny schemat argumentu. Przykłady są schematyczne i nie cytują przepisów.
 - **Strona** (`index.html`). Solver działa w przeglądarce, bez serwera. Trzy widoki: usterki, drzewo argumentu, założenia.
-- **Przepisy** (`prawo/`). Wyszukiwanie powołań przepisów w tekście pisma i pobieranie artykułu słowo w słowo z najnowszego tekstu jednolitego w API Sejmu, także gdy tekst jest tylko w PDF (tak są dziś publikowane KC i KPC).
+- **Kontrola powołań** (`prawo/`). Dla każdego artykułu powołanego w tekście pisma sprawdza w API Sejmu, czy artykuł istnieje, czy nie został uchylony, czy pismo nie powołuje starego tekstu jednolitego i czy tekst jednolity nie został zmieniony nowelizacją przed wskazanym dniem. Działa także dla aktów publikowanych tylko w PDF (tak są dziś publikowane KC i KPC).
+- **Stan tekstu jednolitego** (`prawo/stan-tekstu.js`). Dla każdej nowelizacji ogłoszonej po tekście jednolitym odczytuje z jej przepisu końcowego, od kiedy zmienia naszą ustawę, i porównuje tę datę z datą podaną w ELI.
 
-Testy: `npm test` (37 testów, wszystkie przechodzą).
+Testy: `npm test` (53 testy, wszystkie przechodzą).
 
 ## Uruchomienie
 
@@ -20,6 +21,10 @@ npm install
 npm test
 npm run sprawdz -- przyklady/apelacja.json   # wynik w terminalu
 npm start                                     # strona pod http://localhost:8080
+
+node prawo/cli.js artykul DU/1964/93 647^1              # artykuł słowo w słowo
+node prawo/cli.js stan "Dz.U. 2025 poz. 277" 2026-09-18  # czy tekst jednolity nadal jest prawem
+node prawo/cli.js powolania pismo.txt 2026-12-04        # kontrola powołań w tekście pisma
 ```
 
 Strona jest statyczna. Biblioteki przeglądarkowe leżą w `vendor/`, więc wystarczy dowolny hosting plików. Po zmianie wersji bibliotek: `npm run vendor`.
@@ -42,6 +47,22 @@ Usterki (2):
 Założenia:
   „Czy dokument powołany w apelacji jest protokołem odbioru końcowego.”
 ```
+
+## Przykład kontroli powołań
+
+Wynik z 4 grudnia 2026 r. dla tekstu próbnego z siedmioma powołaniami:
+
+```
+usterka      Linia 3: Art. 6471 nie występuje w akcie „Kodeks cywilny” (Dz. U. z 2026 r. poz. 795).
+             Być może zgubił się indeks górny i chodzi o Art. 647[1].
+usterka      Linia 6: Art. 1088 aktu „Kodeks cywilny” nie obowiązuje według Dz. U. z 2026 r. poz. 795.
+ostrzezenie  Tekst jednolity aktu „Kodeks postępowania cywilnego” (Dz.U. 2026 poz. 468) został zmieniony
+             po ogłoszeniu: na dzień 2026-12-04 obowiązują 4 nowelizacje, pierwsza od 2026-07-08.
+ostrzezenie  Linia 4: pismo powołuje Dz. U. z 2025 r. poz. 1071, a najnowszy tekst jednolity aktu
+             „Kodeks cywilny” to Dz. U. z 2026 r. poz. 795.
+```
+
+Kontrola rozpoznaje akt po skrócie albo nazwie stojącej tuż za artykułem (lista w `prawo/akty.js`, 13 aktów) albo po adresie Dziennika Ustaw. Powołanie bez aktu w tej samej linii jest zgłaszane jako niesprawdzone.
 
 ## Rozbiór pisma
 
@@ -88,8 +109,9 @@ Zarzuty pisma są liczone na korzyść autora: solver zakłada, że każdy jest 
 - Rozbioru przez model językowy. Rozbiór trzeba dziś wpisać ręcznie.
 - Ekranu zatwierdzania rozbioru i reguł przez prawnika, widoku pisma z podkreśleniami, anonimizacji.
 - Poziomu 2 (porównanie reguły użytej w piśmie z przepisem) i poziomu 3 (zarzuty przeciwnika, ciężar dowodu).
-- Brzmienia przepisu na dzień zdarzenia. Klient API czyta najnowszy tekst jednolity.
-- Kontroli formalnych: terminów, opłat, właściwości, kompletności pisma.
+- Brzmienia przepisu na dzień zdarzenia. Klient czyta najnowszy tekst jednolity i ostrzega, gdy został on zmieniony, ale nie składa brzmienia z nowelizacji.
+- Porównania treści artykułu z tym, co pismo o nim twierdzi.
+- Pozostałych kontroli formalnych: terminów, opłat, właściwości, kompletności pisma.
 - Kontroli, czy wniosek apelacyjny odpowiada zarzutom, oraz zgodności żądania z uzasadnieniem co do osoby i odsetek.
 - Wykrywania sprzeczności w tekście. Sprzeczne twierdzenia trzeba oznaczyć w rozbiorze polem `wyklucza`.
 
@@ -97,7 +119,7 @@ Zarzuty pisma są liczone na korzyść autora: solver zakłada, że każdy jest 
 
 ```
 silnik/        reguły clingo (poziom1.lp) i kod, który je uruchamia
-prawo/         powołania przepisów, klient API ELI, odczyt HTML i PDF
+prawo/         kontrola powołań, stan tekstu jednolitego, klient API ELI, odczyt HTML i PDF
 schemat/       schemat JSON rozbioru
 przyklady/     trzy rozbiory
 web/, index.html   strona
