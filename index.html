@@ -42,18 +42,18 @@
 
   <nav class="nawigacja" aria-label="Kroki sprawy">
     <ul class="glowne">
-      <li><a href="#sprawa" data-krok="sprawa"><span class="nr nr-sprawa" aria-hidden="true"></span><span class="etykieta">Sprawa</span><span class="licznik"></span></a></li>
       <li><a href="#pismo" data-krok="pismo"><span class="nr" aria-hidden="true">1</span><span class="etykieta">Pismo</span><span class="licznik"></span></a></li>
-      <li><a href="#rozbior" data-krok="rozbior"><span class="nr" aria-hidden="true">2</span><span class="etykieta">Rozbiór</span><span class="licznik"></span></a></li>
-      <li><a href="#zatwierdzanie" data-krok="zatwierdzanie"><span class="nr" aria-hidden="true">3</span><span class="etykieta">Zatwierdź</span><span class="licznik"></span></a></li>
-      <li><a href="#wynik" data-krok="wynik"><span class="nr" aria-hidden="true">4</span><span class="etykieta">Wynik</span><span class="licznik"></span></a></li>
+      <li><a href="#wynik" data-krok="wynik"><span class="nr" aria-hidden="true">2</span><span class="etykieta">Wynik</span><span class="licznik"></span></a></li>
       <li class="tylko-waski"><button id="wiecej" type="button" aria-expanded="false" aria-controls="menu-wiecej"><span class="nr kropki" aria-hidden="true"></span><span class="etykieta">Więcej</span></button></li>
     </ul>
     <ul class="dodatkowe" id="menu-wiecej">
+      <li><a href="#zatwierdzanie" data-krok="zatwierdzanie"><span class="etykieta">Popraw rozbiór</span><span class="licznik"></span></a></li>
+      <li><a href="#sprawa" data-krok="sprawa"><span class="etykieta">Sprawa</span><span class="licznik"></span></a></li>
       <li><a href="#runda" data-krok="runda"><span class="etykieta">Raport rundy</span></a></li>
       <li><a href="#fakty" data-krok="fakty"><span class="etykieta">Stan faktyczny</span></a></li>
       <li><a href="#przepisy" data-krok="przepisy"><span class="etykieta">Przepisy</span></a></li>
       <li><a href="#formalne" data-krok="formalne"><span class="etykieta">Formalne</span></a></li>
+      <li><a href="#rozbior" data-krok="rozbior"><span class="etykieta">Przykłady i rozbiór JSON</span><span class="licznik"></span></a></li>
       <li><a href="#biblioteka" data-krok="biblioteka"><span class="etykieta">Biblioteka</span></a></li>
       <li><a href="#raport" data-krok="raport"><span class="etykieta">Raport</span></a></li>
       <li><a href="#ustawienia" data-krok="ustawienia"><span class="etykieta">Ustawienia</span></a></li>
@@ -114,7 +114,18 @@
       <h3>Anonimizacja</h3>
       <div id="panel-anonimizacji" class="karta"></div>
 
-      <div class="dalej grupa-przyciskow"><a class="przycisk" href="#rozbior" data-dalej>Dalej: rozbiór</a></div>
+      <div class="dalej">
+        <div class="grupa-przyciskow">
+          <button id="sprawdz-pismo" class="przycisk" type="button">Sprawdź pismo</button>
+          <a id="zobacz-wynik" class="przycisk drugorzedny" href="#wynik" data-dalej hidden>Zobacz ostatni wynik</a>
+        </div>
+        <div id="postep-sprawdzania" class="postep" hidden>
+          <progress aria-label="Sprawdzanie w toku"></progress>
+          <p id="tekst-sprawdzania" class="status" role="status"></p>
+          <ol id="log-sprawdzania" class="log"></ol>
+        </div>
+        <p id="status-sprawdzania" class="status" role="status"></p>
+      </div>
     </section>
 
     <!-- 2. Rozbiór -->
@@ -153,7 +164,7 @@
 
     <!-- 3. Zatwierdzanie -->
     <section id="krok-zatwierdzanie" class="krok" aria-labelledby="h-zatwierdzanie" hidden>
-      <h2 id="h-zatwierdzanie" tabindex="-1">Zatwierdzanie</h2>
+      <h2 id="h-zatwierdzanie" tabindex="-1">Popraw rozbiór</h2>
       <div id="zatwierdzanie-tresc"></div>
     </section>
 

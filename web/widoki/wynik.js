@@ -10,6 +10,10 @@ import { cytatZOtoczeniem, dlaCzlowieka, stanWezla, dokumentDla } from '../fragm
 import { zbudujDrzewo } from '../drzewo.js';
 import { podgladPisma, pokazWezel } from '../podglad.js';
 import { odciskRundy } from '../pojedynek.js';
+import { przepisyWToku } from './przepisy.js';
+
+// kontrola przepisów idzie w tle: gdy skończy, odświeżamy wynik, jeśli jest na ekranie
+document.addEventListener('przepisy', () => { if (!$('krok-wynik').hidden) render(); });
 
 let zakladka = 'usterki';
 let wyroznij = null;
@@ -33,12 +37,12 @@ export function render() {
   const s = A.sprawa;
   const r = s.rozbior;
   if (!r) {
-    k.append(el('p', 'pusto', 'Nie ma jeszcze rozbioru, więc nie ma czego sprawdzać.'), przycisk('Przejdź do rozbioru', () => A.idz('rozbior')));
+    k.append(el('p', 'pusto', 'Pismo nie było jeszcze sprawdzane.'), przycisk('Przejdź do pisma', () => A.idz('pismo')));
     return;
   }
 
   const pasek = el('div', 'pasek-narzedzi');
-  const b = przycisk('Przelicz', async () => { await A.przelicz(); render(); });
+  const b = przycisk('Przelicz', async () => { await A.przelicz(); render(); }, 'przycisk drugorzedny');
   b.id = 'przelicz';
   const st = el('p', 'status');
   st.id = 'status-wyniku';
@@ -53,8 +57,8 @@ export function render() {
   k.append(pasek);
   if (zatw < ile) {
     const p = el('p', 'informacja');
-    p.append(`Zatwierdzono ${zatw} z ${ile} ${odmiana(ile, ['węzła', 'węzłów', 'węzłów'])}. Wynik dotyczy rozbioru w obecnej postaci, także niezatwierdzonych węzłów. `);
-    p.append(przycisk('Wróć do zatwierdzania', () => A.idz('zatwierdzanie'), 'przycisk-link'));
+    p.append(el('strong', null, 'Wynik wstępny. '), `Opiera się na rozbiorze z modelu (zatwierdzono ${zatw} z ${ile} ${odmiana(ile, ['węzła', 'węzłów', 'węzłów'])}). `);
+    p.append(przycisk('Popraw rozbiór', () => A.idz('zatwierdzanie'), 'przycisk-link'));
     k.append(p);
   }
   if (!w) return;
@@ -90,7 +94,7 @@ export function render() {
   }
   if (!ul.children.length) ul.append(el('li', 'cichy', 'Pismo nie ma żądań.'));
   zadania.append(ul);
-  k.append(zadania);
+  k.append(zadania, kartaPrzepisow());
 
   // zakładki
   const szeroki = matchMedia('(min-width: 1180px)').matches;
@@ -210,6 +214,40 @@ function szczegolyUsterki(u, wezly) {
     if (c && A.pokazWPismie) rzad.append(przycisk('Pokaż w piśmie', () => A.pokazWPismie(id), 'przycisk drugorzedny'));
     blok.append(rzad);
     k.append(blok);
+  }
+  return k;
+}
+
+/** Krótko: wynik kontroli powołań (z „Sprawdź pismo” albo z ekranu „Przepisy”) i odsyłacz do szczegółów. */
+function kartaPrzepisow() {
+  const p = A.sprawa.przepisy;
+  const k = el('section', 'karta-przepisow');
+  k.id = 'karta-przepisow';
+  k.append(el('h3', null, 'Przepisy'));
+  const szczegoly = przycisk('Szczegóły', () => A.idz('przepisy'), 'przycisk-link');
+  if (przepisyWToku()) {
+    k.append(el('p', 'cichy', 'Sprawdzam powołane artykuły w API Sejmu…'));
+  } else if (p.blad && !p.wynik) {
+    const e = el('p', 'cichy');
+    e.append(`${p.blad} `, szczegoly);
+    k.append(e);
+  } else if (p.wynik) {
+    const n = p.wynik.powolania.length;
+    const usterki = p.wynik.usterki;
+    const e = el('p', usterki.length ? null : 'cichy');
+    e.append(!n ? 'Nie znaleziono powołań artykułów. ' : usterki.length
+      ? `${n} ${odmiana(n, ['powołanie', 'powołania', 'powołań'])}, ${usterki.length} ${odmiana(usterki.length, ['uwaga', 'uwagi', 'uwag'])}. `
+      : `${n} ${odmiana(n, ['powołanie', 'powołania', 'powołań'])}: wszystkie istnieją i obowiązują. `, szczegoly);
+    k.append(e);
+    if (usterki.length) {
+      const ul = el('ul', 'lista');
+      for (const u of usterki.slice(0, 3)) ul.append(el('li', u.waga, u.opis));
+      k.append(ul);
+    }
+  } else {
+    const e = el('p', 'cichy');
+    e.append('Nie sprawdzano. ', przycisk('Sprawdź przepisy', () => A.idz('przepisy'), 'przycisk-link'));
+    k.append(e);
   }
   return k;
 }

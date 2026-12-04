@@ -79,6 +79,38 @@ async function sprawdzPowolania() {
   }
 }
 
+/**
+ * Kontrola powołań w tle po „Sprawdź pismo”: tekst pisma, stan na dziś. Wynik trafia do sprawy (ekran „Przepisy”
+ * i karta w wyniku); błąd sieci nie przerywa sprawdzania pisma, tylko zostaje zapisany.
+ */
+let wTle = false;
+export const przepisyWToku = () => wTle;
+
+export async function sprawdzWTle() {
+  const s = A.sprawa;
+  s.przepisy.tekst = null;
+  wTle = true;
+  s.przepisy.blad = null;
+  document.dispatchEvent(new Event('przepisy'));
+  try {
+    const { kontrolujPowolania } = await przepisy();
+    const naDzien = dzisiaj();
+    const wynik = await kontrolujPowolania(s.tekst, { naDzien });
+    s.przepisy.wynik = {
+      kiedy: new Date().toISOString(),
+      naDzien,
+      usterki: wynik.usterki.map((u) => ({ waga: u.waga, kod: u.kod, opis: u.opis, linia: u.linia })),
+      powolania: wynik.powolania.map((p) => ({ linia: p.linia, powolanie: p.powolanie, akt: p.akt?.nazwa ?? null, ocena: ocenaPowolania(p) })),
+    };
+  } catch (e) {
+    s.przepisy.blad = e instanceof Problem ? e.message : `Nie udało się sprawdzić przepisów: ${e.message}`;
+  } finally {
+    wTle = false;
+    A.zmiana();
+    document.dispatchEvent(new Event('przepisy'));
+  }
+}
+
 function pokazWynik(w) {
   const usterki = $('usterki-powolan');
   const lista = $('cytowania');
