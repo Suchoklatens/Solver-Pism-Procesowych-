@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Suchoklatens/Solver-Pism-Procesowych-/schemat/sprawa.schema.json",
+  "title": "Sprawa: stan faktyczny i pisma obu stron",
+  "description": "Zapis sprawy w wersji 3 (kontrakt: docs/notatki/kontrakty-pojedynek.md). Zapis wersji 1 i 2 aplikacji przenosi funkcja migruj z sprawa/sprawa.js. Odwołania między pismami, unikalność identyfikatorów i cytaty faktów sprawdza walidujSprawe. Plik sprawy (zapiszDoPliku) ma dodatkowo pole format: \"solverito-sprawa\", które wczytajZPliku zdejmuje.",
+  "type": "object",
+  "required": ["wersja", "id", "stanFaktyczny", "pisma"],
+  "properties": {
+    "wersja": { "const": 3 },
+    "id": { "type": "string" },
+    "nazwa": { "type": "string" },
+    "utworzono": { "type": "string", "description": "Chwila w zapisie ISO 8601." },
+    "zmieniono": { "type": "string", "description": "Chwila w zapisie ISO 8601." },
+    "strony": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "moja": { "$ref": "#/$defs/strona" },
+        "przeciwnik": { "$ref": "#/$defs/strona" }
+      }
+    },
+    "stanFaktyczny": {
+      "type": "object",
+      "required": ["dokumenty", "fakty"],
+      "additionalProperties": false,
+      "properties": {
+        "tekst": { "type": "string", "description": "Opcjonalny opis stanu faktycznego od użytkownika." },
+        "dokumenty": { "type": "array", "items": { "$ref": "#/$defs/dokument" } },
+        "fakty": { "type": "array", "items": { "$ref": "#/$defs/fakt" } }
+      }
+    },
+    "pisma": {
+      "description": "Pisma w kolejności dodania (nie chronologii).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/pismo" }
+    },
+    "biezace": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Pismo, nad którym pracuje aplikacja." },
+    "anonimizacja": { "type": "object", "description": "Ustawienia anonimizacji wspólne dla całej sprawy (web/stan.js)." }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(_[a-z0-9-]+)*$",
+      "description": "Identyfikator pisma (p1), dokumentu (d1) albo faktu (sf1): bez „__”, które oddziela pismo od węzła w identyfikatorze globalnym (p1__t3, fakt__sf1)."
+    },
+    "dataLubPusta": {
+      "anyOf": [{ "type": "null" }, { "const": "" }, { "type": "string", "format": "date" }]
+    },
+    "strona": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nazwa": { "type": "string" },
+        "rola": {
+          "anyOf": [
+            { "type": "null" },
+            { "enum": ["powod", "pozwany", "wnioskodawca", "uczestnik", "oskarzyciel", "oskarzony", "skarzacy", "organ", "inna"] }
+          ]
+        }
+      }
+    },
+    "dokument": {
+      "description": "Dokument w aktach.",
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "rola": { "enum": ["sad", "przeciwnik", "wlasne", "zalacznik"], "description": "Rola w rozbiorze pisma (pismo.schema.json)." },
+        "tytul": { "type": "string" },
+        "tekst": { "type": "string" },
+        "data": { "$ref": "#/$defs/dataLubPusta" },
+        "zlozyl": { "enum": ["moja", "przeciwnik", "sad", "nieznany"] }
+      }
+    },
+    "fakt": {
+      "description": "Fakt stanu faktycznego: wersja użytkownika, nie ustalenie prawdy.",
+      "type": "object",
+      "required": ["id", "tresc", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "tresc": { "type": "string", "minLength": 1 },
+        "data": { "anyOf": [{ "type": "null" }, { "type": "string", "format": "date" }] },
+        "status": { "enum": ["z_dokumentu", "bezsporny", "sporny", "nieustalony"] },
+        "dokumenty": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "Dokumenty, które go wspierają." },
+        "fragment": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["dokument", "cytat"],
+              "additionalProperties": false,
+              "properties": {
+                "dokument": { "$ref": "#/$defs/id" },
+                "cytat": { "type": "string" },
+                "od": { "type": "integer", "minimum": 0 },
+                "do": { "type": "integer", "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "zrodlo": { "enum": ["model", "uzytkownik"] },
+        "zatwierdzony": { "type": "boolean" }
+      }
+    },
+    "pismo": {
+      "description": "Pismo sprawy. Pola robocze aplikacji (wynik, metryka, odniesienie itd.) są dozwolone.",
+      "type": "object",
+      "required": ["id", "strona"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "strona": { "enum": ["moja", "przeciwnik", "sad"] },
+        "typ": { "type": "string" },
+        "data": { "$ref": "#/$defs/dataLubPusta" },
+        "tekst": { "type": "string" },
+        "rozbior": {
+          "description": "Rozbiór w schemacie pisma: tylko węzły tego pisma; do węzłów wcześniejszych pism i faktów odwołuje się identyfikatorem globalnym.",
+          "anyOf": [{ "type": "null" }, { "$ref": "pismo.schema.json" }]
+        },
+        "zatwierdzenia": {
+          "description": "{ lokalne id węzła: true }",
+          "type": "object",
+          "additionalProperties": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}
