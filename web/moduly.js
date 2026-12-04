@@ -284,6 +284,15 @@ export const DOSTAWCY_AWARYJNI = [
     uwagi: 'Pismo nie wychodzi z komputera. Wymaga zainstalowanej Ollama i pobranego modelu (polski Bielik); na telefonie nie zadziała.',
   },
   {
+    id: 'gemini',
+    nazwa: 'Gemini, Google (serwer zewnętrzny, darmowy limit)',
+    adres: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    wymagaKlucza: true,
+    lokalny: false,
+    model: '',
+    uwagi: 'Pismo po anonimizacji trafia na serwery Google. Darmowy klucz API: aistudio.google.com.',
+  },
+  {
     id: 'groq',
     nazwa: 'Groq (serwer zewnętrzny)',
     adres: 'https://api.groq.com/openai/v1',
@@ -294,7 +303,7 @@ export const DOSTAWCY_AWARYJNI = [
   },
   {
     id: 'mistral-eu',
-    nazwa: 'Mistral (serwer zewnętrzny w UE)',
+    nazwa: 'Mistral (serwer zewnętrzny w UE, płatny)',
     adres: 'https://api.eu.mistral.ai/v1',
     wymagaKlucza: true,
     lokalny: false,

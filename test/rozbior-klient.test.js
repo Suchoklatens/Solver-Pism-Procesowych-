@@ -118,7 +118,7 @@ test('klient: klucz nie idzie pod adres http poza tym komputerem; brak klucza', 
 // ---------------------------------------------------------------- model lokalny (Ollama) i ścieżka bez klucza
 
 test('dostawcy: Ollama lokalnie bez klucza, Groq z kluczem, własny; czyLokalny', () => {
-  assert.deepEqual(DOSTAWCY.map((d) => [d.id, d.lokalny, d.wymagaKlucza]), [['ollama', true, false], ['groq', false, true], ['mistral-eu', false, true], ['wlasny', false, false]]);
+  assert.deepEqual(DOSTAWCY.map((d) => [d.id, d.lokalny, d.wymagaKlucza]), [['ollama', true, false], ['gemini', false, true], ['groq', false, true], ['mistral-eu', false, true], ['wlasny', false, false]]);
   const ollama = DOSTAWCY[0];
   assert.equal(ollama.nazwa, 'Lokalnie (Ollama, na tym komputerze)');
   assert.equal(ollama.adres, 'http://localhost:11434/v1');
@@ -131,6 +131,11 @@ test('dostawcy: Ollama lokalnie bez klucza, Groq z kluczem, własny; czyLokalny'
   assert.equal(mistral.model, 'mistral-large-latest');
   assert.match(mistral.uwagi, /Admin → Privacy/);
   assert.match(mistral.uwagi, /na wniosek/);
+  assert.match(mistral.uwagi, /^Płatny/);
+  const gemini = DOSTAWCY.find((d) => d.id === 'gemini');
+  assert.equal(gemini.adres, 'https://generativelanguage.googleapis.com/v1beta/openai');
+  assert.equal(gemini.model, 'gemini-3.8-flash');
+  assert.match(gemini.uwagi, /aistudio\.google\.com/);
   for (const d of DOSTAWCY) assert.ok(d.uwagi.length > 20, d.id);
   for (const a of ['http://localhost:11434/v1', 'http://127.0.0.1:8080', 'http://[::1]:11434/v1']) assert.equal(czyLokalny(a), true, a);
   for (const a of ['https://api.groq.com/openai/v1', 'http://192.168.1.5:11434/v1', 'http://localhost.example.org', 'nie adres', '']) assert.equal(czyLokalny(a), false, a);
@@ -163,6 +168,26 @@ test('klient: własny dostawca bez klucza działa, a gdy odpowie 401, komunikat 
   assert.ok(!('Authorization' in ok.wywolania[0].init.headers));
   const nie = klient([{ status: 401, json: {} }], { klucz: '', adres: 'https://llm.example.org/v1', model: 'm' });
   await assert.rejects(nie.k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'klucz' && /wymaga klucza API \(401\)/.test(e.message));
+});
+
+test('klient: Gemini wymaga klucza; błąd w tablicy, limit dzienny ze szczegółów i „retry in” z komunikatu', async () => {
+  const gemini = DOSTAWCY.find((d) => d.id === 'gemini');
+  await assert.rejects(klient([], { klucz: '', adres: gemini.adres }).k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'klucz');
+  const { k, wywolania } = klient([odpowiedz('{}')], { adres: gemini.adres, model: gemini.model });
+  await k.zapytaj({ system: 'S', wiadomosci: [{ rola: 'user', tresc: 'x' }], json: true });
+  assert.equal(wywolania[0].url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+  assert.equal(wywolania[0].cialo.model, 'gemini-3.8-flash');
+  const dzienny = [{ error: { code: 429, message: 'You exceeded your current quota. Please retry in 30s.', status: 'RESOURCE_EXHAUSTED',
+    details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }];
+  await assert.rejects(klient([{ status: 429, json: dzienny }], { adres: gemini.adres, model: gemini.model }).k.zapytaj({ system: 'S', wiadomosci: [] }),
+    (e) => e.kod === 'limit_dzienny');
+  const minutowy = [{ error: { code: 429, message: 'You exceeded your current quota. Please retry in 30s.', status: 'RESOURCE_EXHAUSTED',
+    details: [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }] } }];
+  const czekania = [];
+  const po = klient([{ status: 429, json: minutowy }, odpowiedz('ok')], { adres: gemini.adres, model: gemini.model, naCzekanie: (s) => czekania.push(s) });
+  assert.equal(await po.k.zapytaj({ system: 'S', wiadomosci: [] }), 'ok');
+  assert.deepEqual(czekania, [31]);
+  assert.equal(czasZKomunikatu('Please retry in 34.5s.'), 34.5);
 });
 
 test('klient: Mistral w UE wymaga klucza; zapytanie idzie na api.eu.mistral.ai z modelem i trybem JSON', async () => {

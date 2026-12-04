@@ -104,8 +104,17 @@ export function podlacz() {
   document.addEventListener('motyw', (e) => { $('motyw').value = e.detail; });
 }
 
-/** Najmocniejszy model ogólny z listy dostawcy: large, potem medium, potem small; „-latest”, a bez niego najnowsza wersja. */
+/**
+ * Najmocniejszy model ogólny z listy dostawcy.
+ * Gemini: najnowszy Flash (darmowy limit obejmuje modele Flash), bez odmian lite, obrazu, dźwięku i wersji próbnych.
+ * Mistral: large, potem medium, potem small; „-latest”, a bez niego najnowsza wersja.
+ */
 export function najlepszyModel(ids) {
+  const flash = ids
+    .map((id) => ({ id, m: id.match(/^gemini-(\d+(?:\.\d+)?)-flash$/) }))
+    .filter((x) => x.m)
+    .sort((a, b) => parseFloat(b.m[1]) - parseFloat(a.m[1]));
+  if (flash.length) return flash[0].id;
   for (const rodzina of ['mistral-large', 'mistral-medium', 'mistral-small', 'ministral']) {
     const tej = ids.filter((id) => id.startsWith(rodzina) && !/vision|pixtral|code|ocr|embed|moderation/.test(id));
     if (!tej.length) continue;
@@ -132,9 +141,10 @@ async function sprawdzPolaczenie(u, d) {
   if (r.status === 401 || r.status === 403) return { tekst: 'Klucz jest nieprawidłowy.', blad: true };
   if (!r.ok) return { tekst: `${nazwa} odpowiada błędem ${r.status}.`, blad: true };
   let ids = [];
-  try { ids = ((await r.json()).data ?? []).map((x) => x.id); } catch { /* lista modeli nieczytelna: klucz i tak działa */ }
+  // Gemini podaje nazwy z przedrostkiem „models/”; w zapytaniu działa nazwa bez niego
+  try { ids = ((await r.json()).data ?? []).map((x) => String(x.id).replace(/^models\//, '')); } catch { /* lista modeli nieczytelna: klucz i tak działa */ }
   if (model && ids.length && !ids.includes(model)) {
-    // pole „Model” puste, a domyślnego modelu nie ma (np. w regionie UE Mistrala): bierzemy najlepszy z listy
+    // pole „Model” puste, a domyślnego modelu nie ma (inna wersja Gemini na koncie, region UE Mistrala): bierzemy najlepszy z listy
     const zastepczy = !u.model && najlepszyModel(ids);
     if (zastepczy) return { tekst: `Działa. Ustawiono model „${zastepczy}” (domyślnego „${model}” ten dostawca nie ma).`, blad: false, ids, wybrany: zastepczy };
     return { tekst: `Klucz działa, ale modelu „${model}” nie ma u dostawcy. Wybierz inny z podpowiedzi w polu „Model”.`, blad: true, ids };

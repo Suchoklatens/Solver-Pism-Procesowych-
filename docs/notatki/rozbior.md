@@ -19,6 +19,15 @@ Uczciwie, krótko:
 - **Przy dostawcy zewnętrznym pismo trafia na jego serwer**, po anonimizacji. Anonimizacja nie łapie wszystkiego (lista niżej), więc przy Groq, Mistralu albo innym zewnętrznym dostawcy część danych może tam trafić.
 - **Strona w przeglądarce a Ollama**: według dokumentacji (docs.ollama.com/faq) Ollama domyślnie przyjmuje zapytania ze stron z 127.0.0.1 i 0.0.0.0; inne adresy trzeba dopisać w `OLLAMA_ORIGINS` (lista po przecinku, `*` jako wieloznacznik) i uruchomić Ollama ponownie. Klient przy błędzie połączenia albo 403 z adresu lokalnego podaje to w komunikacie, razem ze sposobem ustawienia zmiennej na macOS, Linuksie i Windows. Nie sprawdziłem, czy przeglądarka wpuści zapytanie ze strony https do `http://localhost` (blokada treści mieszanej bywa różna w różnych przeglądarkach); to trzeba sprawdzić przy integracji ze stroną.
 
+### Gemini (`gemini`), darmowe zastępstwo Mistrala (5 grudnia 2026 r.)
+
+- **Powód**: od ok. 5 listopada 2026 r. darmowy plan Mistrala nie obejmuje API (zapytania kończą się błędem 402). Wcześniejsza informacja w tym projekcie, że plan Experiment jest darmowy, była nieaktualna.
+- **Adres** `https://generativelanguage.googleapis.com/v1beta/openai`, model domyślny `gemini-3.8-flash` (oba z ai.google.dev/gemini-api/docs/openai). Przy pustym polu „Model” ustawienia biorą najnowszy `gemini-N-flash` z listy konta.
+- **Sprawdzone**: zapytanie wstępne CORS z adresu strony aplikacji (zgoda), testy na atrapie. **Nie sprawdzone**: prawdziwe zapytanie z kluczem, limity konta, jakość rozbioru.
+- **Limity**: Google nie publikuje ich w tabeli; są widoczne w AI Studio dla konta. Doniesienia z jesieni 2026 r. mówią o 20 do 1500 zapytań dziennie na model Flash.
+- **Dane**: regulamin Gemini API stosuje zasady usługi płatnej do kont z EOG także przy darmowym limicie (bez ulepszania modeli na treści). Ten sam regulamin wymaga usługi płatnej, gdy aplikacja jest udostępniana użytkownikom w EOG; to ocenia właściciel.
+- **Groq na darmowym koncie**: limit 8 tys. tokenów na minutę, a samo polecenie rozbioru ma ok. 14 tys. znaków, więc dłuższe pismo się nie zmieści (wyliczenie, bez próby).
+
 ### Mistral z przetwarzaniem w UE (`mistral-eu`)
 
 Sprawdzone 4 grudnia 2026 r. w dokumentacji Mistrala i jednym zapytaniem bez klucza:
