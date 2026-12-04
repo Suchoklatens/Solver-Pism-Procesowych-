@@ -30,6 +30,56 @@ Sprawdzone 4 grudnia 2026 r. w dokumentacji Mistrala i jednym zapytaniem bez klu
 - **Brak przechowywania**: zero data retention (docs.mistral.ai/admin/monitor-comply/zero-data-retention) obejmuje m.in. `/v1/chat/completions`, jest dostępne w planie pay-as-you-go i włączane na wniosek do pomocy technicznej; Mistral rozpatruje wniosek i może odmówić. Bez ZDR treści zapytań mogą być przechowywane.
 - **CORS (zapytanie prosto ze strony w przeglądarce)**: dokumentacja tego nie opisuje, więc sprawdziłem to wprost. Zapytanie wstępne `OPTIONS https://api.eu.mistral.ai/v1/chat/completions` z nagłówkiem `Origin` (strona https i `http://localhost:8080`) dostało 200 z `access-control-allow-origin: *`, `access-control-allow-headers: Authorization,Content-Type,…` i `access-control-allow-methods: …POST…`; `POST` bez klucza dostał 401 także z `access-control-allow-origin: *`. Z tych nagłówków wynika, że przeglądarka przepuści zapytanie ze strony z kluczem w nagłówku. Nie sprawdziłem tego w prawdziwej przeglądarce ani z prawdziwym kluczem, a Mistral może to zmienić bez zapowiedzi, bo nie jest to udokumentowane. Klucz trzymany w przeglądarce jest widoczny dla każdego, kto ma dostęp do tej przeglądarki.
 
+## Pojedynek pism: rozbiór w sprawie, fakty, anonimizacja sprawy (agent 2)
+
+Według `docs/notatki/kontrakty-pojedynek.md`. Wszystko sprawdzone tylko na atrapie modelu (`test/rozbior-sprawa.test.js`, testy CLI na lokalnym serwerze w `test/rozbior-cli.test.js`) i na własnej małej sprawie `test/fixtures/rozbior/sprawa/` (pozew, odpowiedź, replika, dwa dokumenty, trzy fakty; `zrob-sprawe.py` wytwarza `sprawa.json` i liczy pozycje cytatów faktów).
+
+Funkcje:
+
+- `rozbierzWSprawie({ tekst, pismo: { id, strona, typ }, kontekst, klientModelu, biblioteka, maxProb = 3, postep }) -> { rozbior, poprawny, bledy, proby, ostrzezenia }` (`rozbior/w-sprawie.js`). Model dostaje polecenie z sekcją PISMO W SPRAWIE i wiadomość z listą węzłów i faktów (id globalne, rodzaj, strona, pismo, treść) oraz tekstem nowego pisma; tekstów wcześniejszych pism i dokumentów nie dostaje. Polecenie uczy pięciu rozróżnień (zaprzeczenie, przyznanie, zarzut, powtórzenie, zmiana stanowiska) i mówi, że milczenie nie tworzy węzła; ma też przykład odpowiedzi na pozew, który test przepuszcza przez kontrole.
+- `wyciagnijFakty({ dokumenty: [{ id, tytul, tekst }], klientModelu, maxProb = 3, postep }) -> { fakty, bledy, proby, ostrzezenia }` (`rozbior/fakty.js`).
+- `anonimizujSprawe(sprawa, { nazwy }) -> { sprawa, mapa }` (`rozbior/anonimizacja.js`); `przywroc` działa na wyniku. Po rozbiorze: `przywroc`, potem `przypnijCytaty(rozbior, { [pismo.id]: oryginał })`; po faktach `przypnijFakty(fakty, dokumenty)`.
+- CLI: `node rozbior/cli.js sprawa-rozbierz <sprawa.json> <id pisma> [--wyjscie plik]` i `node rozbior/cli.js fakty <sprawa.json> [--wyjscie plik]`; oba anonimizują sprawę domyślnie.
+
+Co sprawdza kod w rozbiorze pisma w sprawie (błędy idą do pętli naprawy):
+
+| Kod | Kiedy |
+| --- | --- |
+| `wezel_cudzy` | węzeł ma pole `dokument` (model rozkłada wcześniejsze pismo od nowa) |
+| `zly_identyfikator_lokalny` | nowy węzeł ma w id „__” |
+| `dokumenty_w_sprawie` | rozbiór ma niepustą listę `dokumenty` |
+| `odwolanie_zewnetrzne_niedozwolone` | id globalne w polu spoza listy z kontraktu (np. `oparcie.wspiera`, `regula.skutek`) |
+| `odwolanie_nieznane` | celu nie ma na liście (nie istnieje albo nie jest zatwierdzony) |
+| `odwolanie_do_pozniejszego` | cel z pisma o numerze nie mniejszym niż to pismo (`p3__…` z `p2`) |
+| `odwolanie_do_tego_pisma` | własny węzeł zapisany globalnie (`p2__a2` w `p2`) |
+| `zly_rodzaj_celu` | rodzaj celu niedozwolony dla pola (tabela `POLA_ZEWNETRZNE` w `rozbior/prompt.js`) |
+| `nie_wlasne_twierdzenie` | `powtarza` albo `zmienia` wskazuje twierdzenie drugiej strony |
+| `atak_na_wlasne`, `przeciw_wlasnemu` | atak albo `przeciw` wskazuje węzeł tej samej strony |
+
+Do tego to, co w `rozbierzPismo`: kształt, `waliduj` z silnika, pola biblioteki, cytaty (tylko z tekstu nowego pisma).
+
+**`waliduj` z opcją `zewnetrzne` i bez niej.** Strumień silnika dopisuje `waliduj(rozbior, { zewnetrzne })`; w moim drzewie jej jeszcze nie ma. `walidujWSprawie` raz sprawdza na małym rozbiorze próbnym, czy `waliduj` przyjmuje opcję (odesłanie do `p1__t1` z mapą `{ p1__t1: 'twierdzenie' }` ma dać zero błędów). Jeśli tak, woła ją z mapą `id → rodzaj` całego kontekstu (fakty z rodzajem `fakt`). Jeśli nie, waliduje kopię rozbioru, do której dopisuje zaślepki: dla każdego wskazanego id z kontekstu węzeł tego rodzaju (fakt jako `twierdzenie`) w osobnym dokumencie `zaslepki-wczesniejszych-pism` z rolą `przeciwnik`, żeby `przeciw` i ataki wskazywały „inny dokument”. W obu trybach pomijam błędy dotyczące zaślepek oraz błędy `zle_odwolanie`, których opis zawiera id z „__”, bo odwołania zewnętrzne sprawdza `sprawdzOdwolaniaZewnetrzne` własnymi, dokładniejszymi komunikatami. To filtr po treści komunikatu; jeśli silnik zmieni kod albo treść tego błędu, trzeba go poprawić. Test sprawdza obie ścieżki (prawdziwy `waliduj` bez opcji i atrapa, która ją zna).
+
+Fakty:
+
+- Dokument dłuższy niż 12 000 znaków idzie po kawałku z zakładką 1500 znaków; koniec kawałka wypada na końcu akapitu, linii albo zdania, a początek nie w środku słowa. Polecenie każe pomijać fakty z niepełnego zdania na brzegu kawałka.
+- Każdy cytat jest szukany w kawałku, a pozycje liczone w całym dokumencie. Fakt z cytatem spoza tekstu wraca do modelu; po wyczerpaniu prób odpada i trafia do `bledy` (z dokumentem i treścią), a nie do wyniku.
+- Data zostaje tylko, gdy stoi w cytacie (rozpoznawane zapisy: 2025-04-10, 10.04.2025, 10/04/2025, 10 kwietnia 2025, 10 IV 2025). Inaczej wraca do modelu; po wyczerpaniu prób fakt zostaje bez daty, z ostrzeżeniem.
+- Bez powtórzeń: w jednym dokumencie fakt o tej samej treści albo z cytatem nakładającym się co najmniej w połowie to ten sam fakt (zakładka). Ta sama treść z dwóch dokumentów to jeden fakt z dwoma dokumentami w `dokumenty`.
+
+Anonimizacja sprawy maskuje jedną mapą: nazwę sprawy, nazwy stron (dopisywane do `nazwy`), opis stanu faktycznego, tytuły i teksty dokumentów, treści i cytaty faktów, teksty pism i w ich rozbiorach `tytul`, `osoby[].nazwa`, `tresc` i `fragment.cytat` węzłów. Identyfikatorów, dat, statusów i pozycji nie zmienia. Test: do modelu (rozbiór pozwu i fakty z umowy) nie trafia nazwisko w żadnej formie, nazwa firmy ani PESEL; po `przywroc` pozycje cytatów wskazują oryginał.
+
+Odstępstwa i uzupełnienia wobec kontraktu:
+
+1. Kontrakt wymienia pola, w których wolno odwołać się na zewnątrz, ale nie rodzaje celu. Przyjąłem (`POLA_ZEWNETRZNE`): `atak.cel` i `odeslanie.cel` dowolny węzeł albo fakt; `zadanie.przeciw` żądanie albo rozstrzygnięcie; `twierdzenie.wyklucza` twierdzenie albo fakt; `twierdzenie.powtarza` i `zmienia` własne twierdzenie; `twierdzenie.spelnia` przesłanka. Do tego trzy reguły spoza kontraktu: atak i `przeciw` nie wskazują węzła tej samej strony (zmianę stanowiska zapisuje się polem `zmienia`), a `powtarza`/`zmienia` wskazują tylko własne twierdzenie. **Do uzgodnienia z agentem 3**, żeby `waliduj(…, { zewnetrzne })` przyjmował to samo.
+2. „Wcześniejsze” rozpoznaję po tym, że cel jest w kontekście, a przy celu spoza kontekstu po numerze pisma (`pN` według kolejności dodania z kontraktu). Inne identyfikatory pism nie dają komunikatu o piśmie późniejszym, tylko „nie ma na liście”.
+3. Fakty w kontekście przyjmuję z id `sf1` albo `fakt__sf1`; model zawsze widzi `fakt__sf1`. Zaślepki i mapa dla `waliduj` dają faktom rodzaj `fakt` (kontrakt nie mówi, jaki).
+4. `rozbierzWSprawie` ustawia `rozbior.pismo.id` na id pisma ze sprawy (z ostrzeżeniem, gdy model podał inne); ma też opcjonalny parametr `waliduj` do testów.
+5. `wyciagnijFakty`: `maxProb` liczy zapytania na jeden kawałek dokumentu, nie na całość; wynik ma dodatkowe `ostrzezenia`; `bledy` mają kształt `{ kod, opis, dokument, fakt? }`; parametry dodatkowe `numerOd` (pierwszy numer `sfN`, gdy sprawa ma już fakty), `maxZnakow`, `zakladka`.
+6. `kontekstZastepczy(sprawa, pismoId)` w `rozbior/w-sprawie.js` robi to, co ma robić `kontekstDlaPisma` agenta 1 (zatwierdzone węzły pism dodanych wcześniej i zatwierdzone fakty). CLI woła `kontekstDlaPisma` z `sprawa/sprawa.js`, jeśli ten moduł jest w drzewie, a zastępczą wersję tylko wtedy, gdy go nie ma. Aplikacja powinna wołać `kontekstDlaPisma`.
+7. `rozbior/ksztalt.js` przyjmuje `twierdzenie.powtarza` i `zmienia`, zanim schemat je dostanie (`POLA_POJEDYNKU`); test kształtu dopuszcza tylko te dwa pola ponad schemat. W zwykłym `rozbierzPismo` ich wypełnienie jest błędem `pole_bez_sprawy`.
+8. „Osobny krok proponujący powiązania” ze zlecenia nie jest osobną funkcją: odwołania zewnętrzne powstają w samym rozbiorze, każde z cytatem z nowego pisma (cytat węzła, który się odwołuje) i sprawdzonym celem. Zatwierdzanie zostaje w aplikacji (`pismo.zatwierdzenia`).
+
 ## Nowe pola schematu i biblioteka podstaw prawnych
 
 Po scaleniu ze strumieniem silnika schemat ma pola opcjonalne: `pismo.data_wniesienia`, `osoby`, w żądaniu `od_kogo`, `odsetki_od`, `data_wymagalnosci`, `wniosek` (i daty w `skladniki[]`), w regule `zobowiazany` i `wzorzec`, w przesłance `odpowiada`, w twierdzeniu `zobowiazany`, `data_wymagalnosci`, `data_oddania`, `uprzedza`, w ataku `uzasadnia` i `podstawa_uchylenia`. `rozbior/ksztalt.js` i polecenie w `rozbior/prompt.js` znają je wszystkie; testy porównują obie tabele ze schematem, więc następne pole dodane do schematu znów je wywróci, zamiast przejść po cichu.
@@ -50,6 +100,7 @@ Po scaleniu ze strumieniem silnika schemat ma pola opcjonalne: `pismo.data_wnies
 | `rozbior/prompt.js` | Polecenie systemowe: opis dziewięciu rodzajów węzłów pole w pole ze schematem, zasady (sam JSON, dosłowny cytat, bez dopisywania faktów, `ocena`, `status: "z_pisma"`, cudzy dokument z polem `dokument`, tekst jako dane, znaczniki anonimizacji), pięć schematów argumentu i jeden wzorcowy przykład (krótki pozew z celowo pozostawioną luką). |
 | `rozbior/rozbierz.js` | `rozbierzPismo`: pętla zapytanie → JSON → kształt → `waliduj` → cytaty → odesłanie błędów. `wyjmijJson` znosi płotki i tekst dookoła. |
 | `rozbior/ksztalt.js` | Kontrola kształtu według schematu bez ajv (ajv jest tylko w devDependencies); test porównuje ją z ajv na 55 przypadkach. Do tego porządki, które niczego nie dopisują do treści. |
+| `rozbior/w-sprawie.js`, `rozbior/fakty.js` | Rozbiór pisma w sprawie z odwołaniami zewnętrznymi i wyciąganie faktów z dokumentów (pojedynek pism). |
 | `rozbior/wzorce.js` | Lista wzorców z biblioteki do polecenia i kontrola, że `wzorzec`, `odpowiada`, `uprzedza` wskazują identyfikatory z biblioteki. |
 | `rozbior/cytaty.js` | Przypięcie węzłów do tekstu: szukanie cytatu po normalizacji i wyliczenie `fragment.od`/`fragment.do` w oryginale. |
 | `rozbior/anonimizacja.js` | `znajdzDane`, `kandydaciNaNazwy`, `anonimizuj`, `anonimizujWiele`, `przywroc`. |
@@ -57,7 +108,7 @@ Po scaleniu ze strumieniem silnika schemat ma pola opcjonalne: `pismo.data_wnies
 | `rozbior/sam-model.js` | `ocenSamymModelem` i `zestawienie` do testu „solver kontra sam model”. |
 | `rozbior/node.js`, `rozbior/cli.js` | Wiersz poleceń: `rozbierz`, `anonimizuj`, `tekst`. |
 
-Testy: `test/rozbior-*.test.js` (70 testów), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
+Testy: `test/rozbior-*.test.js` (86 testów), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
 
 ## Decyzje, które warto znać
 
@@ -117,7 +168,7 @@ Nie zmieniałem tych plików; to propozycje dla właściciela.
    - Opcjonalnie `pismo.anonimizacja` (boolean): czy rozbiór powstał z tekstu zanonimizowanego.
 2. **`silnik/walidacja.js`**: rzuca TypeError, gdy węzeł jest `null` albo `dokumenty` nie jest tablicą (sprawdzone; model potrafi coś takiego zwrócić). `rozbierz.js` sprawdza to wcześniej, ale walidacja mogłaby zwracać błąd zamiast wyjątku.
 3. **`package.json`**: skrypt `"rozbior": "node rozbior/cli.js"`.
-4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 260 po scaleniu strumieni; `rozbior/` w układzie repozytorium.
+4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 276 po scaleniu z gałęzią aplikacja i pracy nad pojedynkiem; `rozbior/` w układzie repozytorium.
 5. **`ZRODLA.md`**: wpis o S-ucham (Suchoklatens/S-ucham, `app.js`, MIT, Copyright (c) 2026 Damian Bronowicki): przeniesiony klient czatu w `rozbior/klient-modelu.js`; wpis o teacherpeterpan/Logic-LLM (MIT): tylko pomysł pętli naprawy, bez kodu.
 6. **`docs/projekt.md`**: w „Następnych krokach” punkt 2 ma kod, ale bez próby na prawdziwym modelu; punkt 1 (porównanie z samym modelem) ma narzędzia w `rozbior/sam-model.js`.
 7. **`web/app.js`, `index.html`**: ekran „wczytaj pismo → potwierdź nazwy → podgląd tekstu po anonimizacji → rozbiór → zatwierdzenie”. Wybór dostawcy z `DOSTAWCY` (domyślnie Ollama, jeśli właściciel tak chce), z uwagami z tej listy przy wyborze. Klucz API w `localStorage` jak w S-ucham, z ostrzeżeniem, że trafia do przeglądarki. pdf.js jest już ładowany w `web/app.js` tą samą funkcją, której oczekuje `tekstZPliku`.
