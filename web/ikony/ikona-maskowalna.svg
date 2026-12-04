@@ -1,13 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <title>Solverito</title>
-  <rect width="512" height="512" fill="#1c1a16"/>
-  <g transform="translate(256 256) scale(.86) translate(-256 -256)">
-    <rect x="136" y="96" width="240" height="320" rx="14" fill="#f5f3ee"/>
-    <rect x="182" y="96" width="6" height="320" fill="#c4452f"/>
-    <rect x="210" y="152" width="132" height="14" rx="3" fill="#1c1a16" opacity=".28"/>
-    <rect x="210" y="192" width="132" height="14" rx="3" fill="#1c1a16" opacity=".28"/>
-    <rect x="210" y="232" width="132" height="14" rx="3" fill="#1c1a16" opacity=".28"/>
-    <rect x="210" y="272" width="96" height="14" rx="3" fill="#1c1a16" opacity=".28"/>
-    <rect x="210" y="336" width="72" height="18" rx="3" fill="#1c1a16"/>
+  <rect width="512" height="512" fill="#9b1c22"/>
+  <g transform="translate(256 256) scale(0.7) translate(-256 -256)">
+    <g transform="rotate(42 256 256)"><g fill="#ffffff">
+      <polygon points="256,52 282,100 282,322 230,322 230,100"/>
+      <rect x="180" y="322" width="152" height="30" rx="8"/>
+      <rect x="242" y="352" width="28" height="68" rx="5"/>
+      <circle cx="256" cy="438" r="23"/>
+    </g></g>
+    <g transform="rotate(-42 256 256)"><g fill="#ffffff">
+      <polygon points="256,52 282,100 282,322 230,322 230,100"/>
+      <rect x="180" y="322" width="152" height="30" rx="8"/>
+      <rect x="242" y="352" width="28" height="68" rx="5"/>
+      <circle cx="256" cy="438" r="23"/>
+    </g></g>
   </g>
 </svg>

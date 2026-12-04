@@ -1,4 +1,4 @@
-/* Solverito: wygląd akt i korekty.
+/* Solverito: wygląd akt i korekty, w barwach czerwono-białych (karmazyn #9b1c22 na bieli).
    Kierunek: dokładny, rzeczowy, z ciężarem akt. Interfejs cichy (szarości z odcieniem papieru,
    atrament jako jedyny akcent), bogactwo tylko w dwóch miejscach: pismo jako arkusz z marginesem
    korektora i żądanie z jego stanem. Sygnatura: cynobrowa linia marginesu, wyłącznie na arkuszach
@@ -6,25 +6,25 @@
    IBM Plex Mono (identyfikatory, liczby, meta). Jasny i ciemny tryb według systemu. */
 :root {
   color-scheme: light dark;
-  --tlo: #f5f3ee;
-  --glebokie: #edeae3;
-  --karta: #fffefb;
-  --karta-2: #f8f6f1;
-  --wypukle: #efebe4;
-  --arkusz: #fffdf7;
-  --tekst: #1c1a16;
-  --cichy: #57514a;
-  --wyciszony: #736c62;
-  --linia: rgba(28, 26, 22, .10);
-  --linia-mocna: rgba(28, 26, 22, .20);
-  --akcent: #2a4a96;
-  --akcent-tlo: rgba(42, 74, 150, .08);
+  --tlo: #fbf9f8;
+  --glebokie: #ffffff;
+  --karta: #ffffff;
+  --karta-2: #fcf8f7;
+  --wypukle: #f7eded;
+  --arkusz: #fffefc;
+  --tekst: #1f1819;
+  --cichy: #5a4f50;
+  --wyciszony: #776b6c;
+  --linia: rgba(60, 20, 24, .11);
+  --linia-mocna: rgba(60, 20, 24, .22);
+  --akcent: #9b1c22;
+  --akcent-tlo: rgba(155, 28, 34, .07);
   --na-akcencie: #ffffff;
-  --tusz: #1c1a16;
-  --na-tuszu: #fffdf7;
-  --margines: #c4452f;
-  --fokus: #2a4a96;
-  --usterka: #b42318;
+  --tusz: #9b1c22;
+  --na-tuszu: #ffffff;
+  --margines: #c0282f;
+  --fokus: #9b1c22;
+  --usterka: #c8202b;
   --usterka-tlo: rgba(180, 35, 24, .08);
   --ostrzezenie: #8a5500;
   --ostrzezenie-tlo: rgba(186, 117, 23, .12);
@@ -46,25 +46,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tlo: #141311;
-    --glebokie: #0f0e0c;
-    --karta: #1b1a17;
-    --karta-2: #191815;
-    --wypukle: #25231f;
-    --arkusz: #1f1d19;
-    --tekst: #ece7dd;
-    --cichy: #aba395;
-    --wyciszony: #8b8478;
-    --linia: rgba(236, 231, 221, .09);
-    --linia-mocna: rgba(236, 231, 221, .18);
-    --akcent: #a3b8ee;
-    --akcent-tlo: rgba(163, 184, 238, .10);
-    --na-akcencie: #10182e;
-    --tusz: #ece7dd;
-    --na-tuszu: #161513;
-    --margines: #d9705b;
-    --fokus: #a3b8ee;
-    --usterka: #f08a7e;
+    --tlo: #151112;
+    --glebokie: #110d0e;
+    --karta: #1d1819;
+    --karta-2: #1a1516;
+    --wypukle: #2a2022;
+    --arkusz: #201a1b;
+    --tekst: #f1e9e8;
+    --cichy: #b5a6a6;
+    --wyciszony: #958788;
+    --linia: rgba(241, 233, 232, .09);
+    --linia-mocna: rgba(241, 233, 232, .18);
+    --akcent: #f0959a;
+    --akcent-tlo: rgba(240, 149, 154, .10);
+    --na-akcencie: #2a0b0e;
+    --tusz: #c4343c;
+    --na-tuszu: #ffffff;
+    --margines: #e0656c;
+    --fokus: #f0959a;
+    --usterka: #ff8f86;
     --usterka-tlo: rgba(240, 138, 126, .10);
     --ostrzezenie: #e6b45c;
     --ostrzezenie-tlo: rgba(230, 180, 92, .11);
@@ -860,3 +860,44 @@ body[data-widok="runda"] main { max-width: 84rem; }
   .zastrzezenie { border: 1px solid #999; background: none; }
   main { max-width: none; padding: 0; }
 }
+
+/* ---------------------------------------------------------------- czerwono-biały, prawniczy */
+:root { --karmazyn: #9b1c22; --karmazyn-ciemny: #7a141a; }
+@media (prefers-color-scheme: dark) { :root { --karmazyn: #6e1419; --karmazyn-ciemny: #520e12; } }
+
+/* nagłówek: karmazynowy pas z białym znakiem, jak okładka akt */
+.naglowek { background: var(--karmazyn); border-bottom: 0; color: #fff; backdrop-filter: none; }
+.marka img { border-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
+.tytul-sprawy { color: rgba(255, 255, 255, .82); border-left-color: rgba(255, 255, 255, .3); }
+.naglowek .przycisk.drugorzedny { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .55); }
+.naglowek .przycisk.drugorzedny:hover { background: rgba(255, 255, 255, .12); }
+.naglowek :focus-visible { outline-color: #fff; }
+
+/* tytuły kroków: numer kroku w karmazynie, krótka linia pod tytułem */
+.krok-nr { color: var(--akcent); }
+.krok > h2 { padding-bottom: 12px; position: relative; }
+.krok > h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40px; height: 2px; background: var(--akcent); }
+.grupa-dokumentu > h3, .podstawa .wezel-naglowek h3, .perspektywa > h3 { color: var(--tekst); }
+
+/* nawigacja: biała kolumna, wybrany krok w karmazynie */
+.nawigacja a[aria-current="page"] { color: var(--akcent); }
+.nawigacja a[aria-current="page"] .nr { background: var(--akcent); border-color: var(--akcent); color: var(--na-akcencie); }
+.nawigacja .nr.nr-sprawa::before { color: inherit; }
+@media (min-width: 760px) {
+  .nawigacja a[aria-current="page"], .nawigacja .dodatkowe a[aria-current="page"] {
+    background: var(--akcent-tlo); color: var(--akcent); box-shadow: inset 2px 0 0 var(--akcent); border-radius: 0 8px 8px 0;
+  }
+  .nawigacja .glowne::before, .nawigacja .dodatkowe::before { color: var(--akcent); }
+}
+.nawigacja .glowne { border-top: 2px solid var(--karmazyn); }
+@media (min-width: 760px) { .nawigacja .glowne { border-top: 0; } }
+
+/* zakładki i wybrane przełączniki w karmazynie */
+.zakladka[aria-selected="true"] { border-bottom-color: var(--akcent); color: var(--akcent); }
+.runda-przycisk[aria-pressed="true"] { border-color: var(--akcent); box-shadow: inset 0 0 0 1px var(--akcent); }
+.segment-radio:has(input:checked) { border-color: var(--akcent); background: var(--akcent-tlo); }
+input[type="checkbox"], input[type="radio"], .postep progress { accent-color: var(--akcent); }
+.poprawka > strong:first-child, .poprawka > b:first-child { color: var(--akcent); }
+
+/* arkusz pisma: biały papier z karmazynowym marginesem i nagłówkiem jak w aktach */
+.widok-pisma .pismo-tekst, .raport-dokument { border-top: 3px solid var(--karmazyn); }
