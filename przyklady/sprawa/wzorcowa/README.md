@@ -42,15 +42,17 @@ Rozbiory pominęły wnioski o koszty procesu (wniosek akcesoryjny bez reguły da
 | 4 | Twierdzenie sprzeczne z dokumentem | p2__t1 (protokół z zastrzeżeniem usunięcia usterek) wyklucza fakt__sf8 (protokół: „Roboty odebrano bez zastrzeżeń.”) | `sprzecznosc_z_dokumentem` (ostrzeżenie, bo fakt ma status `z_dokumentu`) |
 | 5 | Własna: zarzut bez odpowiedzi | p3 nie odnosi się do zarzutu potrącenia kary umownej p2__a3 | zarzut `bez_odpowiedzi`; `zarzut_bez_odpowiedzi` (usterka powoda) |
 | 6 | Własna: zmiana stanowiska bez wyjaśnienia | p3__t3 (zlecenie e-mailem) zmienia p1__t5 (polecenie ustne) | `zmiana_stanowiska_bez_wyjasnienia` |
-| 7 | Własna: dowód spoza akt | p2__o6 (oświadczenie o potrąceniu z 15 czerwca) i p3__o3 (e-mail z 3 marca): żadnego nie ma wśród d1–d3 | `dowod_spoza_akt` dla obu stron; nie dla p1__o5 (zeznania świadka to nie dokument) |
-| 8 | Własna: zaprzeczone twierdzenie bez dowodu | p2__t3 („nie wystawił pisemnego zlecenia”) bez dowodu, zaprzeczone w p3 | `zaprzeczone_bez_dowodu` (usterka pozwanego) po p3 |
+| 7 | Własna: dowód spoza akt | p2__o6 (oświadczenie o potrąceniu z 15 czerwca) i p3__o3 (e-mail z 3 marca): żadnego nie ma wśród d1–d3; w rozbiorze `oparcie.wskazuje` z opisowym identyfikatorem | `dowod_spoza_akt` dla obu stron; nie dla p1__o5 (zeznania świadka nie wskazują dokumentu) |
+| 8 | Własna: zaprzeczone twierdzenie bez dowodu | p2__t3 („nie wystawił pisemnego zlecenia”) bez dowodu, zaprzeczone w p3 | po p3: punkt do odpowiedzi pozwanego; usterka `zaprzeczone_bez_dowodu` opcjonalna, bo kontrakt nie mówi, czy powstaje od razu, czy dopiero gdy pozwany złoży kolejne pismo bez dowodu (tak liczy silnik pojedynku) |
 
-Kody kontroli między pismami (3–8) to propozycja: kontrakt wymienia kontrole, ale nie ich kody. Przy scaleniu wystarczy wpisać kody silnika w `aliasy_kodow` w `oczekiwania.json`.
+Kody kontroli między pismami (3–8) to nazwy opisowe: kontrakt wymienia kontrole, ale nie ich kody. Tabela `aliasy_kodow` w `oczekiwania.json` mapuje je na kody silnika pojedynku (gałąź `agent/pojedynek-silnik`, np. `sprzecznosc_z_dokumentem` → `sprzeczne_z_faktem`). Słownik stanów żądania (`wynika`, `nie_wynika`, `zalezy_od_oceny`) też pochodzi z notatki silnika, bo kontrakt go nie ustala.
+
+Pole `oparcie.wskazuje` jest spoza kontraktu (dodał je silnik pojedynku). Dokument, którego nie ma w aktach, dostaje w nim identyfikator opisowy (`oswiadczenie-o-potraceniu`, `email-z-3-marca`), bo rozbiór nie ma innego sposobu, by go wskazać.
 
 Oczekiwania obejmują też to, czego być nie powinno (`usterki.zakazane`), m.in. `chybiony` dla kontrataków repliki (zlecenie wymaga usunięcia tego braku) i `dowod_spoza_akt` dla dokumentów, które są w aktach.
 
 ## Granice wzorca
 
-- Silnik ocenia żądania strukturalnie, bez kwot: potrącenie 1 800 zł trafia w całe żądanie 102 000 zł. Wzorzec przyjmuje to tak, jak jest (żądanie powoda `otwarte` po p2), zamiast udawać częściowe oddalenie.
+- Silnik ocenia żądania strukturalnie, bez kwot: potrącenie 1 800 zł trafia w całe żądanie 102 000 zł. Wzorzec przyjmuje to tak, jak jest (żądanie powoda `nie_wynika` po p2, oddalenie `wynika`), zamiast udawać częściowe oddalenie.
 - Stan twierdzenia, na które druga strona jeszcze nie miała okazji odpowiedzieć, nie jest w kontrakcie nazwany; wzorzec przyjmuje `przemilczane` albo brak elementu.
 - Gdzie kontrakt nie przesądza wyniku, pozycja ma pole `akceptowane` i uzasadnienie (np. p1__t5 po p3, p2__a4 po p3).

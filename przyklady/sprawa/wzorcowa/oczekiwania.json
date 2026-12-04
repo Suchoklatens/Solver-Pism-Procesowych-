@@ -522,8 +522,8 @@
         "zmienilo": [
           {
             "wezel": "p1__z1",
-            "bylo": "niezweryfikowane",
-            "jest": "otwarte",
+            "bylo": "wynika",
+            "jest": "nie_wynika",
             "uzasadnienie": "Zarzut potrącenia bez odpowiedzi."
           },
           {
