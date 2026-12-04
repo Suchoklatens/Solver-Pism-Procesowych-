@@ -43,7 +43,6 @@ export async function render() {
 
   // oś pism
   k.append(el('h3', null, `Pisma w sprawie (${d.pisma.length})`));
-  k.append(el('p', 'opis', 'Pisma w kolejności dodania. Bieżące pismo to to, które widzisz w krokach 1–4; po zmianie bieżącego pisma kroki pokazują jego tekst, rozbiór i wynik.'));
   const os = el('ol', 'os-pism');
   os.id = 'os-pism';
   d.pisma.forEach((p, i) => os.append(pozycjaPisma(p, i)));
@@ -52,7 +51,6 @@ export async function render() {
 
   // oś rund
   k.append(el('h3', null, 'Rundy'));
-  k.append(el('p', 'opis', 'Raport rundy pokazuje stan sporu po każdym piśmie, z obu perspektyw, i co zmieniło się względem poprzedniej rundy.'));
   const rundy = el('ol', 'os-rund');
   rundy.id = 'os-rund';
   d.pisma.forEach((p, i) => rundy.append(pozycjaRundy(p, i)));
@@ -83,7 +81,7 @@ function pozycjaPisma(p, i) {
   stan.push(wezly.length ? `rozbiór: zatwierdzone ${zatw} z ${wezly.length}` : 'bez rozbioru');
   if (odw.length) stan.push(`odwołania do wcześniejszych pism: zatwierdzone ${odw.filter((o) => o.zatwierdzone).length} z ${odw.length}`);
   li.append(el('p', 'cichy maly', stan.join(' · ')));
-  const rzad = el('div', 'rzad');
+  const rzad = el('div', 'grupa-przyciskow');
   if (!biezace) {
     const b = przycisk('Pracuj nad tym pismem', () => { d.biezace = p.id; A.zmiana({ natychmiast: true }); A.idz('pismo'); }, 'przycisk drugorzedny');
     b.id = `wybierz-${p.id}`;
@@ -99,7 +97,7 @@ function pozycjaPisma(p, i) {
       if (d.biezace === p.id) d.biezace = d.pisma.at(-1).id;
       A.zmiana({ natychmiast: true });
       render();
-    }, 'przycisk drugorzedny niebezpieczny');
+    }, 'przycisk-link niebezpieczny');
     u.id = `usun-${p.id}`;
     rzad.append(u);
   }
@@ -145,7 +143,6 @@ function formularzNowegoPisma() {
   });
   dodaj.id = 'dodaj-pismo';
   k.append(
-    el('p', 'opis', 'Nowe pismo staje się bieżące. Wklej jego tekst w kroku 1, a model rozłoży je, mając listę zatwierdzonych węzłów wcześniejszych pism.'),
     pole('Czyje pismo', strona), pole('Typ', typ), pole('Data pisma', data), dodaj, status,
   );
   return k;
@@ -187,7 +184,7 @@ function pozycjaRundy(p, i) {
 
 function plikSprawy() {
   const k = el('div', 'karta');
-  k.append(el('h3', null, 'Plik sprawy'), el('p', 'opis', 'Cała sprawa (pisma, rozbiory, zatwierdzenia, dokumenty i fakty) w jednym pliku: kopia zapasowa albo przeniesienie na inne urządzenie. Plik zawiera dane klienta.'));
+  k.append(el('h3', null, 'Plik sprawy'), el('p', 'opis', 'Kopia zapasowa całej sprawy. Zawiera dane klienta.'));
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
   const zapisz = przycisk('Zapisz sprawę do pliku', async () => {
@@ -223,7 +220,7 @@ function plikSprawy() {
   });
   const etykieta = el('label', 'przycisk drugorzedny plik', 'Wczytaj sprawę z pliku');
   etykieta.append(plik);
-  const rzad = el('div', 'rzad');
+  const rzad = el('div', 'grupa-przyciskow');
   rzad.append(zapisz, etykieta);
   k.append(rzad, status);
   return k;

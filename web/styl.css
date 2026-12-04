@@ -107,13 +107,6 @@ a { color: var(--akcent); text-underline-offset: 3px; text-decoration-thickness:
 strong, b { font-weight: 600; }
 em, i { font-style: normal; }
 
-.krok-nr {
-  display: block;
-  margin-bottom: 4px;
-  font: 400 12px/16px var(--czcionka-kodu);
-  letter-spacing: .02em;
-  color: var(--wyciszony);
-}
 
 :focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; border-radius: 4px; }
 h2:focus, h2:focus-visible { outline: none; }
@@ -406,7 +399,7 @@ details > summary::before {
 details[open] > summary::before { transform: rotate(45deg); }
 details > summary:hover::before { border-color: var(--tekst); }
 
-.dalej { margin: 24px 0 8px; display: flex; justify-content: flex-end; }
+.dalej { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--linia); }
 
 .wybor-pole { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; cursor: pointer; }
 .wybor-pole > span { flex: 1; }
@@ -472,6 +465,49 @@ p.stan { margin: 4px 0; }
 .postep progress { width: 100%; height: 4px; accent-color: var(--tusz); }
 .log { margin: 4px 0; padding-left: 20px; color: var(--cichy); font: 400 12px/1.6 var(--czcionka-kodu); max-height: 10rem; overflow: auto; }
 
+/* ---------------------------------------------------------------- grupa przycisków
+   Wzorzec „button group” z GOV.UK Frontend (github.com/alphagov/govuk-frontend, licencja MIT;
+   zob. third_party/govuk-frontend). Zasady: jeden przycisk główny na ekran, pierwszy w grupie
+   i wyrównany do lewej krawędzi formularza; drugorzędne obok; odnośniki w linii z przyciskami;
+   działania nieodwracalne („Usuń”) odsunięte od głównego, w formie odnośnika.
+   Na telefonie przyciski jeden pod drugim, na całą szerokość (łatwy kciuk). */
+.grupa-przyciskow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+.grupa-przyciskow > .przycisk, .grupa-przyciskow > label.przycisk { width: 100%; }
+.grupa-przyciskow > .przycisk-link { align-self: center; text-align: center; }
+.grupa-przyciskow > .status, .grupa-przyciskow > .cichy { text-align: center; }
+@media (min-width: 520px) {
+  .grupa-przyciskow { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .grupa-przyciskow > .przycisk, .grupa-przyciskow > label.przycisk { width: auto; }
+  .grupa-przyciskow > .przycisk-link { align-self: auto; text-align: left; }
+  .grupa-przyciskow > .status, .grupa-przyciskow > .cichy { text-align: left; }
+  .grupa-przyciskow > .niebezpieczny:last-child { margin-left: auto; }
+}
+.przycisk-link.niebezpieczny { color: var(--usterka); }
+.karta > .grupa-przyciskow:last-child, .wezel-karta > .grupa-przyciskow:last-child { margin-bottom: 0; }
+
+/* krótka informacja, dokąd trafi tekst (kropka zamiast ramki z akapitem) */
+.dokad { display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0 !important; background: none !important; margin: 4px 0 12px; font-size: 14px; color: var(--cichy); }
+.dokad::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--uwaga); transform: translateY(-1px); }
+.dokad-lokalnie::before { background: var(--dobrze); }
+.dokad-ostrzezenie { color: var(--ostrzezenie); font-weight: 500; }
+.dokad-ostrzezenie::before { background: var(--ostrzezenie); }
+
+/* „Nowa sprawa”: w menu, nie w pasku na górze (działanie czyszczące sprawę nie stoi obok tytułu) */
+@media (min-width: 760px) {
+  .nawigacja .nowa-sprawa-pozycja { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linia); }
+  .nawigacja .nowa-sprawa-pozycja button:hover { background: var(--wypukle); color: var(--tekst); }
+}
+.techniczne { margin-top: 12px; }
+.uwagi-wiecej > summary { min-height: 44px; font-weight: 400; font-size: 13px; color: var(--cichy); }
+.uwagi-wiecej > p { margin: 0 0 4px; }
+.techniczne > summary { color: var(--cichy); font-weight: 400; font-size: 14px; }
+
 /* ---------------------------------------------------------------- zatwierdzanie */
 
 .pasek-narzedzi {
@@ -488,8 +524,15 @@ p.stan { margin: 4px 0; }
 }
 .pasek-narzedzi .status { flex: 1 1 14rem; margin: 0; }
 .pasek-narzedzi > .przycisk { flex: none; }
+.pasek-narzedzi .segmenty { flex: 1 1 auto; }
+.pasek-narzedzi .segment { flex: 1; }
+@media (max-width: 519px) {
+  .pasek-narzedzi { padding: 10px 12px; gap: 8px; }
+  .pasek-narzedzi > .przycisk { flex: 1 1 100%; }
+}
 @media (min-width: 760px) {
-  .pasek-narzedzi { position: sticky; top: 68px; z-index: 10; }
+  .pasek-narzedzi { position: sticky; top: 68px; z-index: 10; box-shadow: var(--cien); }
+  .pasek-narzedzi .segmenty { flex: none; }
 }
 .licznik-zatwierdzen { display: flex; flex-direction: column; gap: 4px; flex: 1 1 10rem; font-variant-numeric: tabular-nums; }
 .licznik-zatwierdzen progress { width: 100%; height: 4px; accent-color: var(--dobrze); }
@@ -578,10 +621,6 @@ p.stan { margin: 4px 0; }
 }
 .poprawka > strong:first-child, .poprawka > b:first-child { font-weight: 500; color: var(--akcent); }
 .usterka-karta > summary .poprawka { margin-left: 21px; flex-basis: calc(100% - 21px); }
-.dokad { padding: 12px 16px; border-radius: var(--promien-maly); border: 1px solid var(--linia); margin: 8px 0 16px; background: var(--karta); }
-.dokad-lokalnie { border-color: color-mix(in srgb, var(--dobrze) 35%, transparent); }
-.dokad-zewnetrznie { border-color: color-mix(in srgb, var(--uwaga) 35%, transparent); }
-.dokad-ostrzezenie { border-color: color-mix(in srgb, var(--ostrzezenie) 45%, transparent); background: var(--ostrzezenie-tlo); }
 .poziom { font: 400 12px var(--czcionka-kodu); color: var(--wyciszony); }
 .szczegoly { padding: 0 16px 16px 37px; }
 .wezel-w-usterce { border-top: 1px solid var(--linia); padding-top: 8px; margin-top: 8px; }
@@ -728,6 +767,10 @@ p.stan { margin: 4px 0; }
 
 .grupa-przykladow { display: grid; gap: 8px; margin-bottom: 12px; }
 .grupa-przykladow > h4 { margin: 8px 0 0; color: var(--wyciszony); font-size: 13px; font-weight: 400; }
+@media (min-width: 1000px) {
+  .grupa-przykladow { grid-template-columns: 1fr 1fr; }
+  .grupa-przykladow > h4 { grid-column: 1 / -1; }
+}
 
 .podstawa { border-color: var(--linia); }
 .podstawa.zatwierdzona { border-color: color-mix(in srgb, var(--dobrze) 30%, var(--linia)); }

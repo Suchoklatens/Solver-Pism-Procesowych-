@@ -1,0 +1,8 @@
+Źródło: https://github.com/alphagov/govuk-frontend
+Commit: a28043000fef095f1e7a557ed5d8e8e88ce7a4b0 (2026-12-04)
+Pobrano: 2026-12-04
+Pliki skopiowane bez zmian:
+  LICENSE.txt (tu jako LICENSE)
+  packages/govuk-frontend/src/govuk/objects/_button-group.mixin.scss (tu jako objects/_button-group.mixin.scss)
+Wykorzystanie: wzorzec „button group” i zasady rozmieszczania przycisków przeniesione do web/styl.css
+(klasa .grupa-przyciskow), bez SCSS i bez stylu GOV.UK; barwy i fonty Solverito bez zmian.

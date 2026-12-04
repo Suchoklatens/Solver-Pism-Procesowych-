@@ -49,15 +49,15 @@ export function opisCelu() {
   if (d.lokalny) {
     return {
       lokalny: true,
-      tekst: `Pismo zostaje na tym urządzeniu: model działa na tym komputerze (${d.host || 'localhost'}). Tryb lokalny wymaga komputera z zainstalowanym modelem (np. Ollama); na telefonie nie działa.`,
+      tekst: 'Pismo zostaje na tym urządzeniu (model lokalny; na telefonie nie działa).',
     };
   }
   const anon = anonimizowac() && A.dostepne.anonimizacja;
   return {
     lokalny: false,
     tekst: anon
-      ? `Tekst po anonimizacji trafi do zewnętrznego dostawcy: ${d.nazwa ?? d.host} (${d.host}). Nazwiska i numery zostaną zastąpione znacznikami.`
-      : `Uwaga: tekst trafi do zewnętrznego dostawcy ${d.nazwa ?? d.host} (${d.host}) bez anonimizacji.`,
+      ? `Tekst po anonimizacji trafi do: ${d.nazwa ?? d.host}.`
+      : `Uwaga: tekst trafi do ${d.nazwa ?? d.host} bez anonimizacji.`,
     ostrzezenie: !anon,
   };
 }
@@ -66,7 +66,7 @@ export function opisCelu() {
 export function pokazCel(element) {
   if (!element) return;
   const c = opisCelu();
-  element.replaceChildren(el('strong', null, c.lokalny ? 'Dokąd trafi tekst: na tym urządzeniu. ' : 'Dokąd trafi tekst: poza urządzenie. '), c.tekst);
+  element.replaceChildren(c.tekst);
   element.className = `dokad ${c.lokalny ? 'dokad-lokalnie' : c.ostrzezenie ? 'dokad-ostrzezenie' : 'dokad-zewnetrznie'}`;
 }
 
@@ -139,10 +139,7 @@ export function dodajDokument(kontener, zlozyl = 'sad') {
 export function renderDokumenty(kontener = $('lista-dokumentow')) {
   if (!kontener) return;
   kontener.replaceChildren();
-  if (!A.sprawa.dokumenty.length) {
-    kontener.append(el('p', 'opis', 'Brak dokumentów. Dodaj wyrok, pismo przeciwnika albo własne wcześniejsze pismo, jeśli pismo z nimi polemizuje.'));
-    return;
-  }
+  if (!A.sprawa.dokumenty.length) return;
   for (const d of A.sprawa.dokumenty) {
     const karta = el('div', 'karta dokument');
     karta.id = `dokument-${d.id}`;
@@ -189,7 +186,7 @@ export function renderDokumenty(kontener = $('lista-dokumentow')) {
       pole('Data dokumentu', data),
       pole('Tekst dokumentu', tekst),
     );
-    const rzad = el('div', 'rzad');
+    const rzad = el('div', 'grupa-przyciskow');
     rzad.append(etPliku, przycisk('Usuń dokument', () => {
       if (!confirm(`Usunąć dokument „${d.tytul || d.id}”?`)) return;
       A.sprawa.dokumenty = A.sprawa.dokumenty.filter((x) => x !== d);
@@ -275,11 +272,9 @@ async function renderAnonimizacja() {
     return l;
   };
   if (d.lokalny) {
-    panel.append(el('p', 'informacja', 'Model lokalny: pismo zostaje na tym urządzeniu, więc anonimizacja nie jest konieczna. Możesz ją włączyć, jeśli nawet lokalny model nie ma widzieć nazwisk.'));
     if (m?.anonimizuj) panel.append(przelacznik('lokalnieTez', 'Anonimizuj także przy modelu lokalnym'));
     else panel.append(el('p', 'niedostepne', MODULY.anonimizacja.niedostepny));
   } else {
-    panel.append(el('p', 'informacja', `Model zewnętrzny (${d.nazwa ?? d.host}): trafia do niego tylko tekst po anonimizacji, widoczny w podglądzie poniżej. Mapa znaczników (kto kryje się za znacznikiem) zostaje na tym urządzeniu.`));
     if (!m?.anonimizuj) panel.append(el('p', 'niedostepne', `${MODULY.anonimizacja.niedostepny} Bez niej tekst nie zostanie wysłany do modelu zewnętrznego, chyba że świadomie na to pozwolisz.`));
     panel.append(przelacznik('bezAnonimizacji', 'Świadomie wysyłam tekst bez anonimizacji (np. pismo już zanonimizowane ręcznie)'));
   }
@@ -367,7 +362,7 @@ async function renderAnonimizacja() {
   const granice = el('details', 'granice-anonimizacji');
   granice.append(
     el('summary', null, 'Czego anonimizacja nie łapie'),
-    el('p', 'opis', 'To pomoc przed wysłaniem tekstu, nie gwarancja. Nie łapie osób i firm, których nie zaznaczysz na liście, odmiany z obocznością (Paweł, Pawła), dat urodzenia, numerów rejestracyjnych, faktur i działek, adresów bez „ul.” ani opisu, który identyfikuje osobę bez nazwiska. Nazwy sądów zostają celowo. Zawsze przeczytaj podgląd poniżej.'),
+    el('p', 'opis', 'Osób i firm spoza listy, odmian (Paweł, Pawła), dat urodzenia, numerów rejestracyjnych, faktur, działek, adresów bez „ul.”. Przeczytaj podgląd.'),
   );
   panel.append(granice);
 

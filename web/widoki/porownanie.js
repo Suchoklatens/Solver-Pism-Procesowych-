@@ -35,7 +35,7 @@ export function doMarkdown(p) {
 export function render(k) {
   const s = A.sprawa;
   k.replaceChildren();
-  k.append(el('p', 'opis', 'To jest test, czy solver daje coś ponad sam model. Ten sam model dostaje ten sam tekst i listę rodzajów usterek, a potem obie listy stają obok siebie. Każdy wiersz oceniasz sam: czy usterka jest prawdziwa.'));
+  k.append(el('p', 'opis', 'Ten sam model bez solvera. Oceń każdy wiersz.'));
 
   const status = el('p', 'status');
   status.id = 'status-porownania';
@@ -52,7 +52,7 @@ export function render(k) {
     k.append(el('p', 'opis', 'Najpierw przelicz wynik solvera dla poprawnego rozbioru.'));
   } else if (!s.tekst.trim()) {
     b.disabled = true;
-    k.append(el('p', 'opis', 'Porównanie wymaga tekstu pisma z kroku 1 (model czyta tekst, nie rozbiór). Przykłady schematyczne tekstu nie mają.'));
+    k.append(el('p', 'opis', 'Wymaga tekstu pisma z kroku 1.'));
   } else if (d.wymagaKlucza && !A.ustawienia.klucz) {
     b.disabled = true;
     const p = el('p', 'opis', `Dostawca „${d.nazwa ?? d.host}” wymaga klucza. `);

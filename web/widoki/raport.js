@@ -187,7 +187,7 @@ export function render() {
     k.append(p);
   }
   const sekcje = zbierzRaport(s);
-  const rzad = el('div', 'rzad');
+  const rzad = el('div', 'grupa-przyciskow');
   const pobierz = przycisk('Pobierz raport (Markdown)', () => {
     const data = new Date().toISOString().slice(0, 10);
     pobierzPlik(`raport-solverito-${data}.md`, doMarkdown(zbierzRaport(A.sprawa)));

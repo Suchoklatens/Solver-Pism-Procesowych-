@@ -26,7 +26,15 @@ function pokazDostawce() {
   const adres = $('adres-modelu').value.trim();
   const lokalny = czyLokalny(adres);
   const wymaga = !lokalny && (d?.wymagaKlucza ?? true);
-  $('uwagi-dostawcy').textContent = [d?.uwagi, lokalny ? 'Klucz nie jest potrzebny.' : ''].filter(Boolean).join(' ');
+  // pierwsze zdanie widać od razu, resztę (wymagania sprzętu, limity) po rozwinięciu
+  const zdania = (d?.uwagi ?? '').split(/(?<=\.)\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])/).filter(Boolean);
+  const uwagi = $('uwagi-dostawcy');
+  uwagi.replaceChildren(zdania[0] ?? '');
+  if (zdania.length > 1) {
+    const wiecej = el('details', 'uwagi-wiecej');
+    wiecej.append(el('summary', null, 'Szczegóły'), el('p', null, zdania.slice(1).join(' ')));
+    uwagi.append(wiecej);
+  }
   $('pole-klucza').hidden = lokalny && !$('klucz-modelu').value;
   $('status-klucza').textContent = lokalny ? 'Przy modelu lokalnym klucz nie jest potrzebny.'
     : A.ustawienia.klucz ? 'Klucz jest zapisany na tym urządzeniu.'

@@ -50,8 +50,8 @@ function kartaPodstawy(p) {
   const opisStatusu = el('p', 'cichy maly');
   if (p.zatwierdzonaLokalnie) opisStatusu.textContent = `Zatwierdzona przez Ciebie na tym urządzeniu ${new Date(p.zatwierdzonaLokalnie).toLocaleString('pl-PL')}. W pliku biblioteki ma status „${p.statusZPliku}”.`;
   else if (zatwierdzona) opisStatusu.textContent = 'Zatwierdzona w pliku biblioteki.';
-  else opisStatusu.textContent = 'Przeczytaj przesłanki, zarzuty i cytaty przepisów. Jeśli formalizacja jest poprawna, zatwierdź podstawę; zatwierdzenie zostaje na tym urządzeniu i można je cofnąć.';
-  const rzad = el('div', 'rzad');
+  else opisStatusu.textContent = 'Niezatwierdzona.';
+  const rzad = el('div', 'grupa-przyciskow');
   if (p.statusZPliku !== 'zweryfikowana') {
     const b = przycisk(p.zatwierdzonaLokalnie ? 'Cofnij zatwierdzenie' : 'Zatwierdzam tę podstawę', async () => {
       const ok = zatwierdzPodstawe(p.id, !p.zatwierdzonaLokalnie);
