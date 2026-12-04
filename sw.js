@@ -8,12 +8,13 @@
 // Biblioteki z vendor/ zmieniają się tylko przy wymianie wersji, więc mają osobną pamięć i idą najpierw z niej.
 // Zapytania do innych adresów (model językowy, API Sejmu) nie przechodzą przez service worker i nie są buforowane.
 //
-// Przy każdym wydaniu zmień WERSJA (bez tego przeglądarka nie pobierze listy na nowo).
+// WERSJA zmienia się przy każdym wydaniu sama: skrypt wystawiania strony (.github/workflows/strona.yml) wpisuje
+// tu skrót commita. Bez zmiany pliku przeglądarka nie zainstaluje nowego service workera.
 // Przy wymianie bibliotek w vendor/ zmień BIBLIOTEKI.
 
 const WERSJA = '2026-12-04.2';
 const POWLOKA = `solverito-${WERSJA}`;
-const BIBLIOTEKI = 'solverito-vendor-clingo0.6.0-pdfjs6.5.438';
+const BIBLIOTEKI = 'solverito-vendor-clingo0.6.0-pdfjs6.5.438-fonty5.3.0';
 const PRZEDROSTEK = 'solverito-';
 const PLIK_LISTY = 'web/pliki.json';
 const CZAS_SIECI_MS = 4000;
@@ -54,7 +55,8 @@ self.addEventListener('message', (zdarzenie) => {
 
 async function najpierwSiec(zadanie) {
   const pamiec = await caches.open(POWLOKA);
-  const zSieci = fetch(zadanie).then((odp) => {
+  // no-cache: przeglądarka pyta serwer o świeżą wersję zamiast brać plik z własnej pamięci HTTP (GitHub Pages: 10 min)
+  const zSieci = fetch(zadanie.mode === 'navigate' ? zadanie.url : new Request(zadanie, { cache: 'no-cache' }), { cache: 'no-cache', credentials: 'same-origin' }).then((odp) => {
     if (odp.ok && odp.type === 'basic') pamiec.put(zadanie, odp.clone()).catch(() => {});
     return odp;
   });

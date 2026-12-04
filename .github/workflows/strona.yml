@@ -1,9 +1,10 @@
-# Wystawia aplikację na GitHub Pages. Uruchamiane ręcznie (zakładka Actions, „Run workflow”),
-# bo Pages trzeba najpierw włączyć w ustawieniach repozytorium (Settings → Pages → Source: GitHub Actions).
-# Dla repozytorium prywatnego Pages wymaga płatnego planu GitHub.
+# Wystawia aplikację na GitHub Pages: sama po każdym wpisie do main, a ręcznie z zakładki Actions („Run workflow”).
+# Pages trzeba raz włączyć w ustawieniach repozytorium (Settings → Pages → Source: GitHub Actions).
 name: Strona
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -30,10 +31,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Złożenie plików strony
+        # dokładnie pliki z web/pliki.json (ta sama lista, którą zapamiętuje service worker) i sw.js
+        # z wersją równą skrótowi commita, żeby telefony i przeglądarki pobrały nowe wydanie
         run: |
+          node narzedzia/lista-plikow.js --sprawdz
           mkdir -p _strona
-          cp -r index.html manifest.webmanifest sw.js web silnik prawo schemat przyklady vendor _strona/ 2>/dev/null || true
-          for k in rozbior formalne biblioteka; do [ -d "$k" ] && cp -r "$k" _strona/; done
+          node -e "const l=require('./web/pliki.json'); console.log([...l.powloka, ...l.biblioteki].join('\n'))" > /tmp/pliki.txt
+          xargs -a /tmp/pliki.txt cp --parents -t _strona/
+          cp -r web/ikony _strona/web/
+          sed "s/^const WERSJA = .*/const WERSJA = '${GITHUB_SHA::7}';/" sw.js > _strona/sw.js
+          grep -q "${GITHUB_SHA::7}" _strona/sw.js
           touch _strona/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
