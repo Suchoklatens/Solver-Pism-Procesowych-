@@ -120,7 +120,7 @@ for (const [plik, oczekiwane] of Object.entries(OCZEKIWANE)) {
 }
 
 // ---------------------------------------------------------------- granice schematu (docs/typy-pism.md, „Dwa eksperymenty”)
-// Te testy utrwalają obecne zachowanie, które jest ograniczeniem, a nie celem. Po zmianie schematu trzeba je przepisać.
+// Test „ograniczenie” utrwala zachowanie bez pola regula.rola: reguła bez roli dalej łączy się z zarzutami przez „lub”.
 
 test('ograniczenie: reguła dopuszczalności łączy się z zarzutami przez „lub” i maskuje nie_obala', async () => {
   const r = await json('../przyklady/typy/skarga-kasacyjna.json');
@@ -142,23 +142,64 @@ test('ograniczenie: reguła dopuszczalności łączy się z zarzutami przez „l
   assert.ok(kody(po).includes('nie_obala:s-z1,w-roz,w-r2'));
 });
 
-test('ograniczenie: kontratak na atak przeciwnika jest chybiony', async () => {
-  const rozbior = {
-    wersja: '0.1',
-    pismo: { id: 'odp' },
-    dokumenty: [{ id: 'wyrok', rola: 'sad' }, { id: 'apel', rola: 'przeciwnik' }],
-    wezly: [
-      { id: 'w-roz', rodzaj: 'rozstrzygniecie', dokument: 'wyrok', tresc: 'Zasądzono wynagrodzenie' },
-      { id: 'w-r', rodzaj: 'regula', dokument: 'wyrok', tresc: 'Wynagrodzenie należy się za odebrane roboty', przeslanki: ['w-p'], skutek: 'w-roz' },
-      { id: 'w-p', rodzaj: 'przeslanka', dokument: 'wyrok', tresc: 'Roboty odebrano' },
-      { id: 'w-t', rodzaj: 'twierdzenie', dokument: 'wyrok', tresc: 'Protokół odbioru podpisano', spelnia: ['w-p'] },
-      { id: 'ap-z', rodzaj: 'zadanie', dokument: 'apel', tresc: 'Zmiana wyroku', przeciw: 'w-roz' },
-      { id: 'ap-a', rodzaj: 'atak', dokument: 'apel', typ: 'zaprzeczenie', cel: 'w-t', tresc: 'Protokół podpisała osoba bez umocowania' },
-      { id: 'o-z', rodzaj: 'zadanie', tresc: 'Oddalenie apelacji', przeciw: 'ap-z' },
-      { id: 'o-a', rodzaj: 'atak', typ: 'zaprzeczenie', cel: 'ap-a', tresc: 'Osoba była umocowana' },
-    ],
-  };
-  const wynik = await sprawdzPismo(rozbior);
+// Brak 1 z docs/typy-pism.md usunięty (gałąź agent/pojedynek-silnik): silnik ocenia ataki przeciwnika
+// semantyką ugruntowaną, więc pismo może bronić orzeczenia, odpierając zarzuty środka zaskarżenia.
+const OBRONA_WYROKU = {
+  wersja: '0.1',
+  pismo: { id: 'odp' },
+  dokumenty: [{ id: 'wyrok', rola: 'sad' }, { id: 'apel', rola: 'przeciwnik' }],
+  wezly: [
+    { id: 'w-roz', rodzaj: 'rozstrzygniecie', dokument: 'wyrok', tresc: 'Zasądzono wynagrodzenie' },
+    { id: 'w-r', rodzaj: 'regula', dokument: 'wyrok', tresc: 'Wynagrodzenie należy się za odebrane roboty', przeslanki: ['w-p'], skutek: 'w-roz' },
+    { id: 'w-p', rodzaj: 'przeslanka', dokument: 'wyrok', tresc: 'Roboty odebrano' },
+    { id: 'w-t', rodzaj: 'twierdzenie', dokument: 'wyrok', tresc: 'Protokół odbioru podpisano', spelnia: ['w-p'] },
+    { id: 'ap-z', rodzaj: 'zadanie', dokument: 'apel', tresc: 'Zmiana wyroku', przeciw: 'w-roz' },
+    { id: 'ap-a', rodzaj: 'atak', dokument: 'apel', typ: 'zaprzeczenie', cel: 'w-t', tresc: 'Protokół podpisała osoba bez umocowania' },
+    { id: 'o-z', rodzaj: 'zadanie', tresc: 'Oddalenie apelacji', przeciw: 'ap-z' },
+    { id: 'o-a', rodzaj: 'atak', typ: 'zaprzeczenie', cel: 'ap-a', tresc: 'Osoba była umocowana' },
+  ],
+};
+
+test('obrona orzeczenia: kontratak na zarzut apelacji odpiera go i żądanie oddalenia apelacji wynika', async () => {
+  const wynik = await sprawdzPismo(OBRONA_WYROKU);
+  assert.deepEqual(wynik.stany, { 'o-z': 'zamkniete' });
+  assert.deepEqual(kody(wynik), []);
+  assert.equal(wynik.stanyWezlow['w-roz'], 'stoi');
+});
+
+test('obrona orzeczenia: bez odpowiedzi na zarzut apelacji żądanie nie wynika, a usterka wskazuje ten zarzut', async () => {
+  const drugi = { id: 'ap-a2', rodzaj: 'atak', dokument: 'apel', typ: 'zarzut', cel: 'w-p', tresc: 'Odbiór był częściowy' };
+  const wynik = await sprawdzPismo({ ...OBRONA_WYROKU, wezly: [...OBRONA_WYROKU.wezly, drugi] });
   assert.deepEqual(wynik.stany, { 'o-z': 'otwarte' });
-  assert.deepEqual(kody(wynik), ['cel_nierozlozony:o-z', 'chybiony:o-a', 'zadanie_bez_podstawy:o-z']);
+  assert.deepEqual(kody(wynik), ['nie_odpiera:o-z,ap-z,ap-a2']);
+});
+
+// Brak 2: reguła z rolą „dopuszczalnosc” łączy się z zarzutami przez „i”.
+test('dopuszczalność: reguła z rolą dopuszczalnosc nie zastępuje zarzutów (koniunkcja)', async () => {
+  const r = await json('../przyklady/typy/skarga-kasacyjna.json');
+  const bezLuk = { ...r, wezly: r.wezly.filter((w) => !['s-z2', 's-r3', 's-p4', 's-a2', 's-r2', 's-p2', 's-p3', 's-t2', 's-o2'].includes(w.id)) };
+  const warunek = (t) => [
+    { id: 'x-r', rodzaj: 'regula', rola: 'dopuszczalnosc', tresc: 'Skarga kasacyjna jest dopuszczalna, gdy wartość przedmiotu zaskarżenia wynosi co najmniej 50 000 zł', przeslanki: ['x-p'], skutek: 's-z1' },
+    { id: 'x-p', rodzaj: 'przeslanka', tresc: 'Wartość przedmiotu zaskarżenia wynosi co najmniej 50 000 zł' },
+    ...t,
+  ];
+  const fakt = [
+    { id: 'x-t', rodzaj: 'twierdzenie', tresc: 'Wartość przedmiotu zaskarżenia wynosi 60 000 zł', spelnia: ['x-p'] },
+    { id: 'x-o', rodzaj: 'oparcie', typ: 'dowod', tresc: 'Zaskarżony wyrok', wspiera: ['x-t'] },
+  ];
+  // warunek spełniony, ale zarzuty nie obalają wyroku: żądanie nie wynika (wcześniej „lub” dawało niezweryfikowane)
+  let wynik = await sprawdzPismo({ ...bezLuk, wezly: [...bezLuk.wezly, ...warunek(fakt)] });
+  assert.deepEqual(wynik.stany, { 's-z1': 'otwarte' });
+  assert.ok(kody(wynik).includes('nie_obala:s-z1,w-roz,w-r2'));
+  // zarzuty obalają wyrok, ale warunek dopuszczalności nie jest spełniony: żądanie nie wynika
+  const zarzut = { id: 'x-a', rodzaj: 'atak', typ: 'zarzut', cel: 'w-r2', tresc: 'Druga podstawa wyroku narusza prawo materialne' };
+  const zarzutT = { id: 'x-t2', rodzaj: 'twierdzenie', tresc: 'Sąd zastosował przepis nieobowiązujący w dniu zdarzenia', spelnia: ['x-a'] };
+  const zarzutO = { id: 'x-o2', rodzaj: 'oparcie', typ: 'dowod', tresc: 'Dziennik Ustaw', wspiera: ['x-t2'] };
+  wynik = await sprawdzPismo({ ...bezLuk, wezly: [...bezLuk.wezly, zarzut, zarzutT, zarzutO, ...warunek([])] });
+  assert.deepEqual(wynik.stany, { 's-z1': 'otwarte' });
+  assert.ok(kody(wynik).includes('warunek_niespelniony:s-z1,x-r'));
+  assert.ok(!kody(wynik).some((k) => k.startsWith('nie_obala')));
+  // oba spełnione: żądanie wynika, a wynik zależy tylko od zatwierdzenia reguł
+  wynik = await sprawdzPismo({ ...bezLuk, wezly: [...bezLuk.wezly, zarzut, zarzutT, zarzutO, ...warunek(fakt)] });
+  assert.deepEqual(wynik.stany, { 's-z1': 'niezweryfikowane' });
 });

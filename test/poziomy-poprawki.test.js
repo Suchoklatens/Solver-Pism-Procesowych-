@@ -43,6 +43,25 @@ async function rozbiory() {
     zmien(pozew, 'p-o2', { typ: 'domniemanie' }),
     { ...pozew, pismo: { ...pozew.pismo, data_wniesienia: '2033-02-01' } },
     { ...pozew, pismo: { ...pozew.pismo, data_wniesienia: '2029-06-01' } },
+    // obrona orzeczenia: zarzut apelacji bez odpowiedzi (nie_odpiera)
+    {
+      wersja: '0.1', pismo: { id: 'odp' },
+      dokumenty: [{ id: 'wyrok', rola: 'sad' }, { id: 'apel', rola: 'przeciwnik' }],
+      wezly: [
+        { id: 'w-roz', rodzaj: 'rozstrzygniecie', dokument: 'wyrok', tresc: 'Zasądzono wynagrodzenie' },
+        { id: 'w-r', rodzaj: 'regula', dokument: 'wyrok', tresc: 'Wynagrodzenie należy się za odebrane roboty', przeslanki: ['w-p'], skutek: 'w-roz' },
+        { id: 'w-p', rodzaj: 'przeslanka', dokument: 'wyrok', tresc: 'Roboty odebrano' },
+        { id: 'ap-z', rodzaj: 'zadanie', dokument: 'apel', tresc: 'Zmiana wyroku', przeciw: 'w-roz' },
+        { id: 'ap-a', rodzaj: 'atak', dokument: 'apel', typ: 'zarzut', cel: 'w-p', tresc: 'Odbiór był częściowy' },
+        { id: 'ap-a2', rodzaj: 'atak', dokument: 'apel', typ: 'zarzut', cel: 'w-r', tresc: 'Umowa przewidywała płatność po odbiorze końcowym' },
+        { id: 'o-z', rodzaj: 'zadanie', tresc: 'Oddalenie apelacji', przeciw: 'ap-z' },
+        { id: 'o-a', rodzaj: 'atak', typ: 'zaprzeczenie', cel: 'ap-a', tresc: 'Odbiór był końcowy' },
+      ],
+    },
+    // warunek dopuszczalności bez faktu (warunek_niespelniony)
+    dodaj(apelacja,
+      { id: 'x-r', rodzaj: 'regula', rola: 'dopuszczalnosc', tresc: 'Apelacja jest dopuszczalna, gdy wniesiono ją w terminie', przeslanki: ['x-p'], skutek: 'a-z1' },
+      { id: 'x-p', rodzaj: 'przeslanka', tresc: 'Apelację wniesiono w terminie' }),
   ].map((r) => (r.dokumenty?.some((d) => d.id === 'stare')
     ? dodaj(r, { id: 's-t1', rodzaj: 'twierdzenie', dokument: 'stare', tresc: 'Strony nie zawarły pisemnej umowy' })
     : r));
