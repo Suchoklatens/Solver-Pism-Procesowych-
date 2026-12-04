@@ -1,0 +1,13 @@
+{
+  "wersja": "0.1",
+  "pismo": { "id": "p2", "typ": "odpowiedz_na_pozew", "procedura": "cywilna", "schematy": ["obrona"], "tytul": "Odpowiedź na pozew" },
+  "wezly": [
+    { "id": "z1", "rodzaj": "zadanie", "tresc": "Oddalenie powództwa w całości", "przeciw": "p1__z1", "fragment": { "cytat": "Pozwany wnosi o oddalenie powództwa w całości" } },
+    { "id": "x1", "rodzaj": "odeslanie", "typ": "przyznanie", "cel": "p1__t1", "tresc": "Pozwany przyznaje zawarcie umowy", "fragment": { "cytat": "Pozwany przyznaje, że strony zawarły umowę o roboty budowlane" } },
+    { "id": "a1", "rodzaj": "atak", "typ": "zaprzeczenie", "cel": "p1__t3", "tresc": "Pozwany zaprzecza odbiorowi bez zastrzeżeń", "fragment": { "cytat": "Pozwany zaprzecza, aby odebrał roboty bez zastrzeżeń" } },
+    { "id": "a2", "rodzaj": "atak", "typ": "zarzut", "cel": "p1__t2", "tresc": "Roboty wykonano wadliwie", "fragment": { "cytat": "Roboty wykonano wadliwie" } },
+    { "id": "t1", "rodzaj": "twierdzenie", "tresc": "Warstwa kruszywa nie ma wymaganego profilu", "spelnia": ["a2"], "fragment": { "cytat": "warstwa kruszywa nie ma wymaganego profilu" } },
+    { "id": "o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Operat geodezyjny z dnia 3 marca 2025 r.", "wspiera": ["t1"], "fragment": { "cytat": "Dowód: operat geodezyjny z dnia 3 marca 2025 r." } },
+    { "id": "t2", "rodzaj": "twierdzenie", "tresc": "Prezes zarządu pozwanej nie podpisał protokołu odbioru", "wyklucza": ["fakt__sf2"], "fragment": { "cytat": "Prezes zarządu pozwanej spółki nie podpisał protokołu odbioru" } }
+  ]
+}

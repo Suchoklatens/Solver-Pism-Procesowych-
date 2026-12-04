@@ -1,0 +1,354 @@
+{
+  "format": "solverito-sprawa",
+  "wersja": 3,
+  "id": "sprawa-testowa",
+  "nazwa": "Jan Kowalski przeciwko Budex sp. z o.o. (sprawa testowa rozbioru)",
+  "utworzono": "2026-12-04T10:00:00.000Z",
+  "zmieniono": "2026-12-04T10:00:00.000Z",
+  "strony": {
+    "moja": {
+      "nazwa": "Jan Kowalski",
+      "rola": "powod"
+    },
+    "przeciwnik": {
+      "nazwa": "Budex sp. z o.o.",
+      "rola": "pozwany"
+    }
+  },
+  "stanFaktyczny": {
+    "tekst": "",
+    "dokumenty": [
+      {
+        "id": "d1",
+        "rola": "umowa",
+        "tytul": "Umowa o roboty budowlane",
+        "tekst": "UMOWA O ROBOTY BUDOWLANE\nzawarta w dniu 1 lutego 2025 r. we Wrocławiu pomiędzy Budex sp. z o.o. (zamawiający) a Janem Kowalskim, PESEL 44051401359, zam. ul. Długa 12/4, 50-001 Wrocław (wykonawca).\n§ 1. Wykonawca wykona warstwę kruszywa na odcinku drogi gminnej.\n§ 2. Wynagrodzenie wynosi 50 000 zł i jest płatne w terminie 14 dni od odbioru.\n",
+        "data": "2025-02-01",
+        "zlozyl": "moja"
+      },
+      {
+        "id": "d2",
+        "rola": "protokol",
+        "tytul": "Protokół odbioru końcowego",
+        "tekst": "PROTOKÓŁ ODBIORU KOŃCOWEGO\nW dniu 10 kwietnia 2025 r. przedstawiciele obu stron dokonali odbioru robót bez zastrzeżeń.\nPodpisy: Jan Kowalski; za Budex sp. z o.o.: kierownik budowy.\n",
+        "data": "2025-04-10",
+        "zlozyl": "moja"
+      }
+    ],
+    "fakty": [
+      {
+        "id": "sf1",
+        "tresc": "Strony zawarły umowę o roboty budowlane 1 lutego 2025 r.",
+        "data": "2025-02-01",
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d1"
+        ],
+        "fragment": {
+          "dokument": "d1",
+          "cytat": "zawarta w dniu 1 lutego 2025 r. we Wrocławiu",
+          "od": 25,
+          "do": 69
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf2",
+        "tresc": "Przedstawiciele obu stron dokonali odbioru robót bez zastrzeżeń 10 kwietnia 2025 r.",
+        "data": "2025-04-10",
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d2"
+        ],
+        "fragment": {
+          "dokument": "d2",
+          "cytat": "W dniu 10 kwietnia 2025 r. przedstawiciele obu stron dokonali odbioru robót bez zastrzeżeń",
+          "od": 27,
+          "do": 117
+        },
+        "zrodlo": "model",
+        "zatwierdzony": true
+      },
+      {
+        "id": "sf3",
+        "tresc": "Wynagrodzenie wynosi 50 000 zł",
+        "data": null,
+        "status": "z_dokumentu",
+        "dokumenty": [
+          "d1"
+        ],
+        "fragment": {
+          "dokument": "d1",
+          "cytat": "Wynagrodzenie wynosi 50 000 zł",
+          "od": 267,
+          "do": 297
+        },
+        "zrodlo": "model",
+        "zatwierdzony": false
+      }
+    ]
+  },
+  "pisma": [
+    {
+      "id": "p1",
+      "strona": "moja",
+      "typ": "pozew",
+      "data": "2025-06-02",
+      "tekst": "POZEW O ZAPŁATĘ\nPowód: Jan Kowalski, PESEL 44051401359, ul. Długa 12/4, 50-001 Wrocław\nPozwany: Budex sp. z o.o.\n\nWnoszę o zasądzenie od pozwanego kwoty 50 000 zł z odsetkami.\n\nStrony zawarły umowę o roboty budowlane. Dowód: umowa z dnia 1 lutego 2025 r.\nPowód wykonał roboty w umówionym terminie.\nPozwany odebrał roboty bez zastrzeżeń. Dowód: protokół odbioru.\nWykonawcy należy się umówione wynagrodzenie za wykonane i odebrane roboty.\nPozwany nie zapłacił wynagrodzenia mimo wezwania.\nPozew jest w pełni uzasadniony.\n",
+      "rozbior": {
+        "wersja": "0.1",
+        "pismo": {
+          "id": "p1",
+          "typ": "pozew",
+          "procedura": "cywilna",
+          "schematy": [
+            "roszczenie"
+          ],
+          "tytul": "Pozew o zapłatę wynagrodzenia"
+        },
+        "wezly": [
+          {
+            "id": "z1",
+            "rodzaj": "zadanie",
+            "tresc": "Zasądzenie 50 000 zł z odsetkami",
+            "kwota": 50000,
+            "fragment": {
+              "cytat": "Wnoszę o zasądzenie od pozwanego kwoty 50 000 zł z odsetkami"
+            }
+          },
+          {
+            "id": "r1",
+            "rodzaj": "regula",
+            "status": "z_pisma",
+            "tresc": "Wykonawcy należy się umówione wynagrodzenie za wykonane i odebrane roboty",
+            "przeslanki": [
+              "pr1",
+              "pr2",
+              "pr3"
+            ],
+            "skutek": "z1",
+            "fragment": {
+              "cytat": "Wykonawcy należy się umówione wynagrodzenie za wykonane i odebrane roboty"
+            }
+          },
+          {
+            "id": "pr1",
+            "rodzaj": "przeslanka",
+            "tresc": "Strony łączyła umowa",
+            "fragment": {
+              "cytat": "umówione wynagrodzenie"
+            }
+          },
+          {
+            "id": "pr2",
+            "rodzaj": "przeslanka",
+            "tresc": "Wykonawca wykonał roboty",
+            "fragment": {
+              "cytat": "za wykonane i odebrane roboty"
+            }
+          },
+          {
+            "id": "pr3",
+            "rodzaj": "przeslanka",
+            "tresc": "Roboty zostały odebrane",
+            "fragment": {
+              "cytat": "za wykonane i odebrane roboty"
+            }
+          },
+          {
+            "id": "t1",
+            "rodzaj": "twierdzenie",
+            "tresc": "Strony zawarły umowę o roboty budowlane",
+            "spelnia": [
+              "pr1"
+            ],
+            "fragment": {
+              "cytat": "Strony zawarły umowę o roboty budowlane"
+            }
+          },
+          {
+            "id": "o1",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Umowa z dnia 1 lutego 2025 r.",
+            "wspiera": [
+              "t1"
+            ],
+            "fragment": {
+              "cytat": "Dowód: umowa z dnia 1 lutego 2025 r."
+            }
+          },
+          {
+            "id": "t2",
+            "rodzaj": "twierdzenie",
+            "tresc": "Powód wykonał roboty w umówionym terminie",
+            "spelnia": [
+              "pr2"
+            ],
+            "fragment": {
+              "cytat": "Powód wykonał roboty w umówionym terminie"
+            }
+          },
+          {
+            "id": "t3",
+            "rodzaj": "twierdzenie",
+            "tresc": "Pozwany odebrał roboty bez zastrzeżeń",
+            "spelnia": [
+              "pr3"
+            ],
+            "fragment": {
+              "cytat": "Pozwany odebrał roboty bez zastrzeżeń"
+            }
+          },
+          {
+            "id": "o2",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Protokół odbioru",
+            "wspiera": [
+              "t3"
+            ],
+            "fragment": {
+              "cytat": "Dowód: protokół odbioru"
+            }
+          },
+          {
+            "id": "t4",
+            "rodzaj": "twierdzenie",
+            "tresc": "Pozwany nie zapłacił wynagrodzenia mimo wezwania",
+            "fragment": {
+              "cytat": "Pozwany nie zapłacił wynagrodzenia mimo wezwania"
+            }
+          }
+        ]
+      },
+      "zatwierdzenia": {
+        "z1": true,
+        "r1": true,
+        "pr1": true,
+        "pr2": true,
+        "pr3": true,
+        "t1": true,
+        "o1": true,
+        "t2": true,
+        "t3": true,
+        "t4": true
+      }
+    },
+    {
+      "id": "p2",
+      "strona": "przeciwnik",
+      "typ": "odpowiedz_na_pozew",
+      "data": "2025-07-15",
+      "tekst": "ODPOWIEDŹ NA POZEW\nPozwany wnosi o oddalenie powództwa w całości.\nPozwany przyznaje, że strony zawarły umowę o roboty budowlane.\nPozwany zaprzecza, aby odebrał roboty bez zastrzeżeń.\nRoboty wykonano wadliwie, ponieważ warstwa kruszywa nie ma wymaganego profilu. Dowód: operat geodezyjny z dnia 3 marca 2025 r.\nPrezes zarządu pozwanej spółki nie podpisał protokołu odbioru.\n",
+      "rozbior": {
+        "wersja": "0.1",
+        "pismo": {
+          "id": "p2",
+          "typ": "odpowiedz_na_pozew",
+          "procedura": "cywilna",
+          "schematy": [
+            "obrona"
+          ],
+          "tytul": "Odpowiedź na pozew"
+        },
+        "wezly": [
+          {
+            "id": "z1",
+            "rodzaj": "zadanie",
+            "tresc": "Oddalenie powództwa w całości",
+            "przeciw": "p1__z1",
+            "fragment": {
+              "cytat": "Pozwany wnosi o oddalenie powództwa w całości"
+            }
+          },
+          {
+            "id": "x1",
+            "rodzaj": "odeslanie",
+            "typ": "przyznanie",
+            "cel": "p1__t1",
+            "tresc": "Pozwany przyznaje zawarcie umowy",
+            "fragment": {
+              "cytat": "Pozwany przyznaje, że strony zawarły umowę o roboty budowlane"
+            }
+          },
+          {
+            "id": "a1",
+            "rodzaj": "atak",
+            "typ": "zaprzeczenie",
+            "cel": "p1__t3",
+            "tresc": "Pozwany zaprzecza odbiorowi bez zastrzeżeń",
+            "fragment": {
+              "cytat": "Pozwany zaprzecza, aby odebrał roboty bez zastrzeżeń"
+            }
+          },
+          {
+            "id": "a2",
+            "rodzaj": "atak",
+            "typ": "zarzut",
+            "cel": "p1__t2",
+            "tresc": "Roboty wykonano wadliwie",
+            "fragment": {
+              "cytat": "Roboty wykonano wadliwie"
+            }
+          },
+          {
+            "id": "t1",
+            "rodzaj": "twierdzenie",
+            "tresc": "Warstwa kruszywa nie ma wymaganego profilu",
+            "spelnia": [
+              "a2"
+            ],
+            "fragment": {
+              "cytat": "warstwa kruszywa nie ma wymaganego profilu"
+            }
+          },
+          {
+            "id": "o1",
+            "rodzaj": "oparcie",
+            "typ": "dowod",
+            "tresc": "Operat geodezyjny z dnia 3 marca 2025 r.",
+            "wspiera": [
+              "t1"
+            ],
+            "fragment": {
+              "cytat": "Dowód: operat geodezyjny z dnia 3 marca 2025 r."
+            }
+          },
+          {
+            "id": "t2",
+            "rodzaj": "twierdzenie",
+            "tresc": "Prezes zarządu pozwanej nie podpisał protokołu odbioru",
+            "wyklucza": [
+              "fakt__sf2"
+            ],
+            "fragment": {
+              "cytat": "Prezes zarządu pozwanej spółki nie podpisał protokołu odbioru"
+            }
+          }
+        ]
+      },
+      "zatwierdzenia": {
+        "z1": true,
+        "x1": true,
+        "a1": true,
+        "a2": true,
+        "t1": true,
+        "o1": true,
+        "t2": true
+      }
+    },
+    {
+      "id": "p3",
+      "strona": "moja",
+      "typ": "replika",
+      "data": "2025-08-20",
+      "tekst": "REPLIKA\nPowód podtrzymuje, że pozwany odebrał roboty bez zastrzeżeń.\nPowód precyzuje, że roboty zakończył z tygodniowym opóźnieniem, za zgodą pozwanego.\nOperat geodezyjny sporządzono po odbiorze, więc nie opisuje stanu robót w dniu odbioru.\n",
+      "rozbior": null,
+      "zatwierdzenia": {}
+    }
+  ],
+  "biezace": "p3",
+  "anonimizacja": null
+}
