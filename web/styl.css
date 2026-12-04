@@ -987,6 +987,13 @@ body[data-widok="runda"] main { max-width: 84rem; }
 @media (min-width: 760px) { .nawigacja .glowne { border-top: 0; } }
 /* tło poza stroną (pod paskiem stanu iPhone'a i przy przeciągnięciu): u góry karmazyn jak nagłówek,
    u dołu kolor dolnego paska; iOS barwi pasek stanu od tła strony, a nie od meta theme-color */
+/* Pas pod paskiem stanu iPhone'a: przyklejony (position: fixed), jednolity kolor nagłówka. Tak samo jak w S-ucham
+   (body::before), gdzie górna krawędź nie jest przymglona. */
+body::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
+  background: var(--karmazyn); z-index: 45; pointer-events: none;
+}
+@media print { body::before { display: none; } }
 /* Safari na iOS 26 barwi górną krawędź od JEDNOLITEGO koloru tła (background-color), gradientu nie bierze pod uwagę */
 html { background-color: var(--karmazyn); background-image: linear-gradient(var(--karmazyn) 50%, var(--karta) 50%); }
 @media (min-width: 760px) { html { background-image: linear-gradient(var(--karmazyn) 50%, var(--tlo) 50%); } }
