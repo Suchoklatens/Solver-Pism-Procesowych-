@@ -2,7 +2,7 @@
 // może pobrać z własnego adresu, jest na liście. Listę wytwarza narzedzia/lista-plikow.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, access } from 'node:fs/promises';
 import { posix } from 'node:path';
 import { zbierzPliki, jakoJson, importy, tylkoNode, PLIK_LISTY } from '../narzedzia/lista-plikow.js';
 
@@ -35,7 +35,9 @@ test('pliki ładowane dynamicznie i pobierane przez fetch są na liście', async
   const moduly = await czytaj('web/moduly.js');
   const sciezki = [...moduly.matchAll(/sciezka:\s*'([^']+)'/g)].map((m) => m[1]);
   assert.ok(sciezki.length >= 8, 'web/moduly.js powinien wymieniać moduły w MODULY');
-  for (const s of sciezki) wymagany(s, 'MODULY w web/moduly.js');
+  // moduł, którego pliku jeszcze nie ma w repozytorium (powstaje równolegle), aplikacja pokazuje jako niedostępny
+  const istnieje = (s) => access(new URL(s, korzen)).then(() => true, () => false);
+  for (const s of sciezki) if (await istnieje(s)) wymagany(s, 'MODULY w web/moduly.js');
   for (const m of moduly.matchAll(/adres\('([^'`$]+)'\)/g)) wymagany(m[1], 'adres() w web/moduly.js');
 
   // reguły solvera i biblioteka (silnik/zasoby.js)

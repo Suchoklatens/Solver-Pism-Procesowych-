@@ -5,7 +5,8 @@ import {
   RODZAJE, TYPY_ATAKU, TYPY_OPARCIA, WNIOSKI, PODSTAWY_UCHYLENIA, AKTY, waliduj, ETYKIETY_RODZAJOW, ETYKIETY_RODZAJOW_MN, ETYKIETY_ROL,
   ETYKIETY_TYPOW_ATAKU, ETYKIETY_TYPOW_OPARCIA, ETYKIETY_STATUSU_REGULY, ETYKIETY_STANU, ETYKIETY_WNIOSKOW, ETYKIETY_PODSTAW_UCHYLENIA,
 } from '../moduly.js';
-import { cytatZOtoczeniem, dokumentDla, dlaCzlowieka, stanWezla } from '../fragmenty.js';
+import { cytatZOtoczeniem, dokumentDla, dlaCzlowieka, stanWezla, zakres } from '../fragmenty.js';
+import { polaZewnetrzne, odwolaniaZewnetrzne, kluczOdwolania, jestZewnetrzne, ETYKIETY_POL, STRONY_PISMA, STATUSY_FAKTU } from '../pojedynek.js';
 
 const zwiniete = new Set(); // grupy zwinięte przez użytkownika
 const otwarteListy = new Set(); // rozwinięte listy wyboru wielu węzłów
@@ -27,6 +28,105 @@ function opcjeWezlow(r, filtrWezla) {
     const dok = dokumentDla(r, w) === r.pismo.id ? '' : ` [${w.dokument}]`;
     return [w.id, `${ETYKIETY_RODZAJOW[w.rodzaj] ?? w.rodzaj}: ${tytulWezla(w)}${dok}`];
   });
+}
+
+// ---------------------------------------------------------------- odwołania do wcześniejszych pism i faktów
+
+/** Węzły wcześniejszych pism i fakty (Map id globalne -> węzeł), ustawiane przez app.js przed renderem. */
+const cele = () => A.celeZewnetrzne ?? new Map();
+
+/** Opcje celu spoza pisma dla pola: węzły wcześniejszych pism dozwolonego rodzaju i fakty. */
+function opcjeZewnetrzne(w, pole) {
+  const opis = polaZewnetrzne(w.rodzaj).find((p) => p.pole === pole);
+  if (!opis) return [];
+  const strona = A.sprawa.strona;
+  const opcje = [];
+  for (const c of cele().values()) {
+    if (opis.zewnetrzne !== true && !opis.zewnetrzne.includes(c.rodzaj)) continue;
+    if (opis.wlasne && (c.fakt || c.strona !== strona)) continue;
+    if (c.fakt && !['cel', 'wyklucza'].includes(pole)) continue;
+    const skad = c.fakt ? 'fakt' : `${c.pismo} · ${STRONY_PISMA[c.strona] ?? c.strona}`;
+    opcje.push([c.id, `${skad} · ${c.fakt ? 'Fakt' : ETYKIETY_RODZAJOW[c.rodzaj] ?? c.rodzaj}: ${skroc(c.tresc, 70)}${c.zatwierdzony ? '' : ' (niezatwierdzony)'}`]);
+  }
+  return opcje;
+}
+
+/** Walidacja rozbioru pisma w sprawie: cele zewnętrzne dostają zaślepki, żeby silnik ich nie zgłaszał jako brakujących. */
+function walidujWSprawie(r) {
+  const zewn = new Set();
+  for (const w of r.wezly) for (const { pole } of polaZewnetrzne(w.rodzaj)) for (const c of lista(w[pole])) if (jestZewnetrzne(c)) zewn.add(c);
+  if (!zewn.size) return waliduj(r);
+  const kopia = structuredClone(r);
+  const dok = 'zaslepka-sprawy';
+  kopia.dokumenty = [...(kopia.dokumenty ?? []), { id: dok, rola: 'przeciwnik' }];
+  const zaslepki = new Set();
+  for (const id of zewn) {
+    const c = cele().get(id);
+    if (!c) continue; // brak celu zgłosi silnik jako odwołanie do nieistniejącego węzła
+    kopia.wezly.push({ id, rodzaj: c.rodzaj, tresc: c.tresc || id, dokument: dok, ...(c.rodzaj === 'regula' ? { skutek: id } : {}), ...(['atak', 'odeslanie'].includes(c.rodzaj) ? { cel: id, typ: c.typ ?? 'zarzut' } : {}), ...(c.rodzaj === 'oparcie' ? { typ: 'dowod' } : {}), ...(c.rodzaj === 'ocena' ? { dotyczy: id } : {}) });
+    zaslepki.add(id);
+  }
+  return waliduj(kopia).filter((b) => !zaslepki.has(b.wezel) && b.kod !== 'cykl');
+}
+
+/** Fragment węzła wcześniejszego pisma (albo faktu) z otoczeniem, w tekście tamtego pisma albo dokumentu. */
+function cytatCelu(c) {
+  const d = A.sprawa.dane;
+  let tekst = '';
+  if (c.fakt) tekst = d.stanFaktyczny.dokumenty.find((x) => x.id === c.fragment?.dokument)?.tekst ?? '';
+  else tekst = d.pisma.find((p) => p.id === c.pismo)?.tekst ?? '';
+  const z = tekst && c.fragment ? zakres(tekst, c.fragment) : null;
+  if (!z) return c.fragment?.cytat ? el('blockquote', 'cytat tekst-prawniczy', c.fragment.cytat) : el('p', 'cichy maly', 'Węzeł nie wskazuje fragmentu tekstu.');
+  const [od, koniec] = z;
+  const p = Math.max(0, od - 90);
+  const k = Math.min(tekst.length, koniec + 90);
+  const b = el('blockquote', 'cytat tekst-prawniczy');
+  b.append(el('span', 'cytat-otoczenie', `${p > 0 ? '…' : ''}${tekst.slice(p, od)}`), el('mark', 'cytat-znak', tekst.slice(od, koniec)), el('span', 'cytat-otoczenie', `${tekst.slice(koniec, k)}${k < tekst.length ? '…' : ''}`));
+  return b;
+}
+
+/** Odwołania węzła do wcześniejszych pism: cytat z tego pisma obok wskazanego węzła, zatwierdzenie i usunięcie. */
+function blokOdwolan(r, w) {
+  const odw = odwolaniaZewnetrzne(A.sprawa.dane.pisma.find((p) => p.id === A.sprawa.id)).filter((o) => o.wezel === w.id);
+  if (!odw.length) return null;
+  const k = el('div', 'odwolania');
+  k.append(el('p', 'etykieta-pola', `Odwołania do wcześniejszych pism (${odw.filter((o) => o.zatwierdzone).length} z ${odw.length} zatwierdzonych)`));
+  for (const o of odw) {
+    const c = cele().get(o.cel);
+    const wiersz = el('div', `odwolanie${o.zatwierdzone ? ' zatwierdzone' : ''}`);
+    wiersz.id = `odw-${w.id}-${o.pole}-${o.cel}`;
+    const tu = el('div', 'odwolanie-strona');
+    tu.append(el('p', 'cichy maly', 'W tym piśmie'), w.fragment?.cytat ? (cytatZOtoczeniem(A.sprawa, w, 60) ?? el('p', null, w.fragment.cytat)) : el('p', 'tekst-prawniczy', dlaCzlowieka(A.sprawa, w.tresc)));
+    const tam = el('div', 'odwolanie-strona');
+    if (!c) {
+      tam.append(el('p', 'cichy maly', ETYKIETY_POL[o.pole] ?? o.pole), el('p', 'blad', `Nie ma takiego węzła we wcześniejszych pismach ani faktu: ${o.cel}.`));
+    } else {
+      const skad = c.fakt ? `fakt ${c.id.split('__')[1]} (${STATUSY_FAKTU[c.status] ?? c.status})` : `pismo ${c.pismo} (${STRONY_PISMA[c.strona] ?? c.strona}), ${ETYKIETY_RODZAJOW[c.rodzaj] ?? c.rodzaj}`;
+      tam.append(el('p', 'cichy maly', `${ETYKIETY_POL[o.pole] ?? o.pole}: ${skad}${c.zatwierdzony ? '' : ', niezatwierdzony'}`), el('p', 'tekst-prawniczy', c.tresc), cytatCelu(c));
+    }
+    wiersz.append(tu, tam);
+    const akcje = el('div', 'rzad');
+    const z = przycisk(o.zatwierdzone ? 'Cofnij zatwierdzenie odwołania' : 'Zatwierdź odwołanie', () => {
+      const odwolania = A.sprawa.odwolania ?? {};
+      if (o.zatwierdzone) delete odwolania[o.klucz]; else odwolania[o.klucz] = true;
+      A.sprawa.odwolania = odwolania;
+      zmienione({ odswiez: true });
+    }, o.zatwierdzone ? 'przycisk drugorzedny maly' : 'przycisk maly');
+    z.id = `odw-${w.id}-${o.pole}-${o.cel}-zatwierdz`;
+    z.disabled = !c;
+    const u = przycisk('Usuń odwołanie', () => {
+      if (Array.isArray(w[o.pole])) {
+        w[o.pole] = w[o.pole].filter((x) => x !== o.cel);
+        if (!w[o.pole].length) delete w[o.pole];
+      } else delete w[o.pole];
+      delete A.sprawa.odwolania?.[o.klucz];
+      zmienione({ odswiez: true });
+    }, 'przycisk drugorzedny maly niebezpieczny');
+    akcje.append(z, u);
+    wiersz.append(akcje);
+    k.append(wiersz);
+  }
+  return k;
 }
 
 // ---------------------------------------------------------------- listy wyboru spoza węzłów
@@ -121,7 +221,7 @@ export function render(opcje = {}) {
     return;
   }
 
-  const bledy = waliduj(r);
+  const bledy = walidujWSprawie(r);
   const bledyWezlow = new Map();
   for (const b of bledy) if (b.wezel) bledyWezlow.set(b.wezel, [...(bledyWezlow.get(b.wezel) ?? []), b]);
 
@@ -187,6 +287,13 @@ function pasek(r) {
   const licznik = el('div', 'licznik-zatwierdzen');
   licznik.id = 'licznik-zatwierdzen';
   licznik.append(el('strong', null, `Zatwierdzone: ${zatw} z ${ile}`));
+  const odw = odwolaniaZewnetrzne(A.sprawa.dane.pisma.find((x) => x.id === A.sprawa.id));
+  if (odw.length) {
+    const o = el('span', 'cichy maly');
+    o.id = 'licznik-odwolan';
+    o.textContent = `Odwołania do wcześniejszych pism: zatwierdzone ${odw.filter((x) => x.zatwierdzone).length} z ${odw.length}`;
+    licznik.append(o);
+  }
   const postep = el('progress');
   postep.max = ile || 1;
   postep.value = zatw;
@@ -291,6 +398,10 @@ function karta(r, w, bledy) {
     k.append(ul);
   }
 
+  const odwolaniaWezla = blokOdwolan(r, w);
+  if (odwolaniaWezla) k.append(odwolaniaWezla);
+  const czekajace = odwolaniaZewnetrzne(A.sprawa.dane.pisma.find((x) => x.id === A.sprawa.id)).filter((o) => o.wezel === w.id && !o.zatwierdzone).length;
+
   const akcje = el('div', 'rzad akcje-wezla');
   const zatw = przycisk(zatwierdzony ? 'Cofnij zatwierdzenie' : 'Zatwierdź', () => {
     if (zatwierdzony) delete A.sprawa.zatwierdzone[w.id]; else A.sprawa.zatwierdzone[w.id] = true;
@@ -299,6 +410,12 @@ function karta(r, w, bledy) {
   }, zatwierdzony ? 'przycisk drugorzedny' : 'przycisk');
   zatw.id = `f-${w.id}-zatwierdz`;
   zatw.setAttribute('aria-pressed', String(zatwierdzony));
+  if (!zatwierdzony && czekajace) {
+    // węzeł z niezatwierdzonym odwołaniem do wcześniejszego pisma nie trafi do mapy sporu z tym odwołaniem
+    zatw.disabled = true;
+    zatw.title = 'Najpierw zatwierdź albo usuń odwołania do wcześniejszych pism.';
+    k.append(el('p', 'cichy maly', `Najpierw zatwierdź albo usuń ${czekajace} ${odmiana(czekajace, ['odwołanie', 'odwołania', 'odwołań'])} do wcześniejszych pism.`));
+  }
   const usun = przycisk('Usuń', () => usunWezel(r, w), 'przycisk drugorzedny niebezpieczny');
   usun.id = `f-${w.id}-usun`;
   akcje.append(zatw, usun);
@@ -356,7 +473,7 @@ function edytorPola(r, w, def) {
   }
   const filtrWezla = def.cele?.(r, w);
   if (def.jeden) {
-    const opcje = opcjeWezlow(r, filtrWezla);
+    const opcje = [...opcjeWezlow(r, filtrWezla), ...opcjeZewnetrzne(w, def.pole)];
     const wartosc = w[def.pole] ?? '';
     if (wartosc && !opcje.some(([v]) => v === wartosc)) opcje.unshift([wartosc, `${wartosc} (węzeł nie istnieje albo nie pasuje)`]);
     const s = wybor([['', def.wymagane ? '— wybierz —' : def.pusty], ...opcje], wartosc, (v) => {
@@ -373,7 +490,7 @@ function edytorPola(r, w, def) {
   blok.open = otwarteListy.has(id);
   blok.addEventListener('toggle', () => { if (blok.open) otwarteListy.add(id); else otwarteListy.delete(id); });
   // opcje: węzły rozbioru albo lista spoza węzłów (osoby, biblioteka, wartości zamknięte)
-  const opcje = def.opcje ? def.opcje(r, w) : opcjeWezlow(r, filtrWezla);
+  const opcje = def.opcje ? def.opcje(r, w) : [...opcjeWezlow(r, filtrWezla), ...opcjeZewnetrzne(w, def.pole)];
   for (const v of wybrane) if (!opcje.some(([o]) => o === v)) opcje.push([v, `${v} (nie ma na liście)`]);
   const nazwy = wybrane.map((v) => opcje.find(([o]) => o === v)?.[1] ?? v);
   const sum = el('summary');

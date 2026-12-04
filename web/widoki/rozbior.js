@@ -7,6 +7,16 @@ import {
 import { PROCEDURY, nazwaProcedury } from '../typy.js';
 import { adresBezpieczny } from '../stan.js';
 import { wejscieModelu, pokazCel, anonimizowac } from './pismo.js';
+import { kontekstPisma } from '../pojedynek.js';
+import { rozbierzPismoWSprawie } from '../moduly.js';
+
+/** Czy pismo bieżące rozkładamy w kontekście sprawy: są wcześniejsze pisma z zatwierdzonymi węzłami i moduł rozbioru w sprawie. */
+function trybSprawy() {
+  const d = A.sprawa.dane;
+  const i = d.pisma.findIndex((p) => p.id === d.biezace);
+  const wczesniejsze = d.pisma.slice(0, Math.max(0, i)).some((p) => (p.rozbior?.wezly ?? []).some((w) => p.zatwierdzenia?.[w.id]));
+  return i > 0 && wczesniejsze && A.dostepne.wSprawie && A.dostepne.sprawa;
+}
 
 let trwa = false;
 
@@ -106,10 +116,10 @@ function renderModel() {
     return;
   }
   const ile = s.powiazane.length;
-  k.append(
-    el('p', 'opis', `Model rozłoży pismo${ile ? ` i ${ile} ${odmiana(ile, ['dokument', 'dokumenty', 'dokumentów'])}` : ''} na węzły.`),
-    cel, przyciskModelu, zmien,
-  );
+  const opis = trybSprawy()
+    ? 'Model rozłoży to pismo w kontekście sprawy: dostanie jego tekst oraz listę zatwierdzonych węzłów wcześniejszych pism i zatwierdzonych faktów (bez pełnych tekstów wcześniejszych pism) i wskaże, do których się odnosi. Odwołania zatwierdzasz w kroku 3.'
+    : `Model rozłoży pismo${ile ? ` i ${ile} ${odmiana(ile, ['dokument', 'dokumenty', 'dokumentów'])}` : ''} na węzły.`;
+  k.append(el('p', 'opis', opis), cel, przyciskModelu, zmien);
 }
 
 async function rozloz() {
@@ -131,7 +141,24 @@ async function rozloz() {
     const maxProb = Number(A.ustawienia.maxProb) || 3;
     let proba = 1;
     komunikat(napis, `${wejscie.anonimizuj ? 'Wysyłam tekst po anonimizacji.' : 'Wysyłam tekst.'} Próba 1 z ${maxProb}.`);
-    const wynik = await rozbierzSprawe({
+    const wSprawie = trybSprawy();
+    const kontekst = wSprawie ? await kontekstPisma(s.dane, s.id) : null;
+    if (wSprawie) log.append(el('li', null, `Kontekst sprawy: ${kontekst.wezly.length} ${odmiana(kontekst.wezly.length, ['węzeł', 'węzły', 'węzłów'])} wcześniejszych pism, ${kontekst.fakty.length} ${odmiana(kontekst.fakty.length, ['fakt', 'fakty', 'faktów'])}.`));
+    const postep = (p) => {
+      const o = opisPostepu(p);
+      if (o.proba) proba = o.proba;
+      komunikat(napis, `${o.tekst} (próba ${proba} z ${o.z ?? maxProb})`);
+      log.append(el('li', null, o.tekst));
+    };
+    const wynik = wSprawie ? await rozbierzPismoWSprawie({
+      ustawienia: A.ustawienia,
+      tekst: wejscie.tekst,
+      pismo: { id: s.id, strona: s.strona, typ: s.typ || undefined },
+      kontekst,
+      nazwy: wejscie.nazwy,
+      anonimizuj: wejscie.anonimizuj,
+      postep,
+    }) : await rozbierzSprawe({
       ustawienia: A.ustawienia,
       tekst: wejscie.tekst,
       typ: s.typ || undefined,
@@ -149,7 +176,9 @@ async function rozloz() {
     s.rozbior = wynik.rozbior;
     s.zrodloRozbioru = 'model';
     // rozbiór ma już przywrócone dane, a fragmenty wskazują teksty oryginalne
-    s.odniesienie = { pismo: wejscie.tekst, dokumenty: Object.fromEntries(wejscie.dokumenty.map((d) => [d.id, d.tekst])), mapa: [], anonimizowane: wynik.anonimizowane };
+    s.odniesienie = { pismo: wejscie.tekst, dokumenty: wSprawie ? {} : Object.fromEntries(wejscie.dokumenty.map((d) => [d.id, d.tekst])), mapa: [], anonimizowane: wynik.anonimizowane };
+    s.odwolania = {};
+    s.raportRundy = null;
     s.raportModelu = { poprawny: !!wynik.poprawny, bledy: wynik.bledy ?? [], ostrzezenia: wynik.ostrzezenia ?? [], proby: liczbaProb(wynik.proby) };
     s.zatwierdzone = {};
     s.wynik = null;
@@ -184,6 +213,8 @@ function przyjmij(rozbior, zrodlo, { odniesienie }) {
   s.wynik = null;
   s.odciskWyniku = null;
   s.porownanie = null;
+  s.odwolania = {};
+  s.raportRundy = null;
   if (rozbior.pismo?.typ) s.typ = rozbior.pismo.typ;
   A.zmiana({ rozbior: true, natychmiast: true });
 }

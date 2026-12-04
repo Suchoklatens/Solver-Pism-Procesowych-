@@ -5,6 +5,8 @@ import {
   MODULY, ROLE, ETYKIETY_ROL, typyPism, tekstZPliku, anonimizacja, przygotujTeksty, Niedostepny, dostawcaZUstawien,
 } from '../moduly.js';
 import { PROCEDURY, nazwaProcedury } from '../typy.js';
+import { nowyDokument, ROLA_Z_ZLOZYL, ZLOZYL_Z_ROLI } from '../stan.js';
+import { STRONY_PISMA } from '../pojedynek.js';
 
 let odlozonaAnonimizacja = null;
 
@@ -31,6 +33,7 @@ export async function render() {
   licznik();
   renderDokumenty();
   pokazCel($('dokad-pismo'));
+  naglowekPisma();
   await renderAnonimizacja();
 }
 
@@ -67,6 +70,19 @@ export function pokazCel(element) {
   element.className = `dokad ${c.lokalny ? 'dokad-lokalnie' : c.ostrzezenie ? 'dokad-ostrzezenie' : 'dokad-zewnetrznie'}`;
 }
 
+/** Które pismo sprawy jest bieżące (gdy sprawa ma ich kilka) i skrót do ekranu sprawy. */
+function naglowekPisma() {
+  const k = $('naglowek-pisma');
+  if (!k) return;
+  k.replaceChildren();
+  const d = A.sprawa.dane;
+  const p = d.pisma.find((x) => x.id === d.biezace);
+  if (!p) return;
+  k.append(el('span', `znacznik-strony strona-${p.strona}`, STRONY_PISMA[p.strona] ?? p.strona));
+  k.append(el('span', null, d.pisma.length > 1 ? ` Pismo ${p.id} z ${d.pisma.length} w sprawie. ` : ' Pierwsze pismo sprawy. '));
+  k.append(przycisk(d.pisma.length > 1 ? 'Wszystkie pisma sprawy' : 'Dodaj pismo przeciwnika albo sądu', () => A.idz('sprawa'), 'przycisk-link'));
+}
+
 function licznik() {
   const n = A.sprawa.tekst.trim() ? A.sprawa.tekst.trim().split(/\s+/).length : 0;
   $('info-pisma').textContent = n ? `${n} ${odmiana(n, ['słowo', 'słowa', 'słów'])}` : 'Brak tekstu';
@@ -92,15 +108,7 @@ export function podlacz() {
     $('tekst-pisma').value = t;
     $('tekst-pisma').dispatchEvent(new Event('input'));
   });
-  $('dodaj-dokument').addEventListener('click', () => {
-    const ids = new Set(A.sprawa.dokumenty.map((d) => d.id));
-    let n = A.sprawa.dokumenty.length + 1;
-    while (ids.has(`dok-${n}`)) n += 1;
-    A.sprawa.dokumenty.push({ id: `dok-${n}`, rola: 'sad', tytul: '', tekst: '' });
-    A.zmiana();
-    renderDokumenty();
-    document.querySelector(`#dokument-dok-${n} input`)?.focus();
-  });
+  $('dodaj-dokument').addEventListener('click', () => dodajDokument($('lista-dokumentow')));
 }
 
 async function czytajPlik(plik, status) {
@@ -117,8 +125,19 @@ async function czytajPlik(plik, status) {
 
 // ---------------------------------------------------------------- dokumenty powiązane
 
-function renderDokumenty() {
-  const kontener = $('lista-dokumentow');
+/** Dodaje pusty dokument stanu faktycznego i przerysowuje listę w `kontener`. */
+export function dodajDokument(kontener, zlozyl = 'sad') {
+  const dok = nowyDokument(A.sprawa.dane, { zlozyl });
+  A.sprawa.dokumenty.push(dok);
+  A.zmiana();
+  renderDokumenty(kontener);
+  document.querySelector(`#dokument-${dok.id} input`)?.focus();
+  return dok;
+}
+
+/** Lista dokumentów stanu faktycznego z edycją (krok „Pismo” i ekran „Stan faktyczny”). */
+export function renderDokumenty(kontener = $('lista-dokumentow')) {
+  if (!kontener) return;
   kontener.replaceChildren();
   if (!A.sprawa.dokumenty.length) {
     kontener.append(el('p', 'opis', 'Brak dokumentów. Dodaj wyrok, pismo przeciwnika albo własne wcześniejsze pismo, jeśli pismo z nimi polemizuje.'));
@@ -131,7 +150,11 @@ function renderDokumenty() {
     tytul.value = d.tytul;
     tytul.placeholder = 'np. Wyrok Sądu Rejonowego z 12 marca 2026 r.';
     tytul.addEventListener('input', () => { d.tytul = tytul.value; A.zmiana(); });
-    const rola = wybor(ROLE.map((r) => [r, ETYKIETY_ROL[r] ?? r]), d.rola, (v) => { d.rola = v; A.zmiana(); });
+    const rola = wybor(ROLE.map((r) => [r, ETYKIETY_ROL[r] ?? r]), d.rola ?? ROLA_Z_ZLOZYL[d.zlozyl] ?? 'zalacznik', (v) => { d.rola = v; d.zlozyl = ZLOZYL_Z_ROLI[v] ?? 'nieznany'; A.zmiana(); });
+    const data = el('input');
+    data.type = 'date';
+    data.value = d.data ?? '';
+    data.addEventListener('change', () => { d.data = data.value || null; A.zmiana(); });
     const tekst = rosnace(el('textarea', 'tekst-prawniczy'));
     tekst.rows = 5;
     tekst.value = d.tekst;
@@ -162,7 +185,8 @@ function renderDokumenty() {
 
     karta.append(
       pole('Tytuł dokumentu', tytul),
-      pole('Rola', rola),
+      pole('Rola (kto złożył)', rola),
+      pole('Data dokumentu', data),
       pole('Tekst dokumentu', tekst),
     );
     const rzad = el('div', 'rzad');
@@ -170,7 +194,7 @@ function renderDokumenty() {
       if (!confirm(`Usunąć dokument „${d.tytul || d.id}”?`)) return;
       A.sprawa.dokumenty = A.sprawa.dokumenty.filter((x) => x !== d);
       A.zmiana();
-      renderDokumenty();
+      renderDokumenty(kontener);
       renderAnonimizacja();
     }, 'przycisk drugorzedny niebezpieczny'));
     karta.append(rzad, status);

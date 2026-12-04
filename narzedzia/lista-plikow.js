@@ -5,12 +5,12 @@
 //   node narzedzia/lista-plikow.js             zapisuje web/pliki.json
 //   node narzedzia/lista-plikow.js --sprawdz   kończy błędem, gdy web/pliki.json jest nieaktualny
 //
-// Uruchom po dodaniu, usunięciu albo przeniesieniu pliku w web/, silnik/, prawo/, rozbior/, formalne/,
+// Uruchom po dodaniu, usunięciu albo przeniesieniu pliku w web/, silnik/, prawo/, rozbior/, formalne/, sprawa/,
 // biblioteka/, przyklady/ albo vendor/. Pilnuje tego test/web-pliki.test.js.
 //
 // Zasady:
 // - web/: wszystko; index.html i manifest.webmanifest;
-// - silnik/, prawo/, rozbior/, formalne/: pliki .js i .lp, poza tymi, które działają tylko w Node
+// - silnik/, prawo/, rozbior/, formalne/, sprawa/: pliki .js i .lp, poza tymi, które działają tylko w Node
 //   (zaczynają się od „#!”, importują „node:…” albo pakiet npm po nazwie);
 // - biblioteka/*.json, przyklady/**/*.json;
 // - vendor/: solver w wersji jednowątkowej (bez clingo-mt.*, bo strona nie jest izolowana) i pdf.js.
@@ -21,7 +21,7 @@ import { join, relative, sep } from 'node:path';
 export const KORZEN = fileURLToPath(new URL('../', import.meta.url));
 export const PLIK_LISTY = 'web/pliki.json';
 
-const KATALOGI_KODU = ['silnik', 'prawo', 'rozbior', 'formalne'];
+const KATALOGI_KODU = ['silnik', 'prawo', 'rozbior', 'formalne', 'sprawa'];
 const KATALOGI_DANYCH = ['biblioteka', 'przyklady'];
 
 async function pliki(katalog, korzen) {

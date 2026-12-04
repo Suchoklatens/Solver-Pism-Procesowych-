@@ -2,14 +2,14 @@
 import { $, el, przycisk, odmiana } from '../dom.js';
 import { A } from '../kontekst.js';
 import {
-  ETYKIETY_WAG, ETYKIETY_WAGI, ETYKIETY_STANU, ETYKIETY_RODZAJOW, ETYKIETY_SKUTKOW, ETYKIETY_CIEZARU, zatwierdzonePodstawy,
+  ETYKIETY_WAG, ETYKIETY_WAGI, ETYKIETY_STANU, ETYKIETY_RODZAJOW, ETYKIETY_SKUTKOW, ETYKIETY_CIEZARU,
 } from '../moduly.js';
 import { blokZrodel } from '../zrodla.js';
 import * as porownanie from './porownanie.js';
 import { cytatZOtoczeniem, dlaCzlowieka, stanWezla, dokumentDla } from '../fragmenty.js';
 import { zbudujDrzewo } from '../drzewo.js';
 import { podgladPisma, pokazWezel } from '../podglad.js';
-import { odcisk } from '../stan.js';
+import { odciskRundy } from '../pojedynek.js';
 
 let zakladka = 'usterki';
 let wyroznij = null;
@@ -17,7 +17,8 @@ let wyroznij = null;
 const KOLEJNOSC_WAG = ['usterka', 'ostrzezenie', 'uwaga'];
 
 /** Odcisk tego, od czego zależy wynik: rozbioru i podstaw zatwierdzonych lokalnie w bibliotece. */
-export const odciskStanu = () => odcisk([A.sprawa.rozbior, Object.keys(zatwierdzonePodstawy()).sort()]);
+// zależy też od wcześniejszych pism, faktów i zatwierdzonych odwołań, bo pismo w sprawie jest sprawdzane razem z nimi
+export const odciskStanu = () => odciskRundy(A.sprawa.dane, A.sprawa.id);
 
 export const nieaktualny = () => !!A.sprawa.wynik && A.sprawa.odciskWyniku !== odciskStanu();
 
@@ -73,7 +74,8 @@ export function render() {
   }
 
   // żądania
-  const wezly = new Map(r.wezly.map((x) => [x.id, x]));
+  // węzły pisma i węzły spoza pisma (wcześniejsze pisma, fakty), na które wskazują usterki
+  const wezly = new Map([...(w.zewnetrzne ?? []), ...r.wezly].map((x) => [x.id, x]));
   const zadania = el('section', 'zadania-wynik');
   zadania.append(el('h3', null, 'Żądania'));
   const ul = el('ul', 'lista-zadan');

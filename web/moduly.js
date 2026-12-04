@@ -20,6 +20,15 @@
 // - formalne/sprawdz.js: sprawdzFormalne({ typ, metryka, tekst, naDzien }); formalne/pola.js: POLA_METRYKI, TYPY_PISM.
 // - przyklady/indeks.json: [{ plik, tytul, typ, procedura, schematy }].
 //
+// Pojedynek (docs/notatki/kontrakty-pojedynek.md):
+// - sprawa/sprawa.js: nowaSprawa, dodajPismo, migruj, zbudujMape(sprawa, { tylkoZatwierdzone, doPisma }),
+//   kontekstDlaPisma(sprawa, pismoId), zapiszDoPliku(sprawa) -> tekst, wczytajZPliku(tekst) -> sprawa, POLA_ODWOLAN.
+// - silnik/pojedynek.js: sprawdzMape(mapa, { reguly, biblioteka, uruchom, doPisma }) -> RaportRundy,
+//   rozbiorDlaPisma(mapa, pismoId) -> rozbiór do kontroli jednego pisma (gdy brak: web/pojedynek.js, rzutNaPismo).
+// - rozbior/w-sprawie.js: rozbierzWSprawie({ tekst, pismo, kontekst, klientModelu, biblioteka, maxProb, postep }).
+// - rozbior/fakty.js: wyciagnijFakty({ dokumenty, klientModelu, maxProb, postep, numerOd }) -> { fakty, bledy, proby },
+//   przypnijFakty(fakty, dokumenty).
+//
 // Lista plików do pracy offline nie jest tutaj: wytwarza ją narzedzia/lista-plikow.js do web/pliki.json,
 // a test/web-pliki.test.js pilnuje, żeby ścieżki z MODULY na niej były.
 
@@ -92,6 +101,26 @@ export const MODULY = {
     sciezka: 'formalne/pola.js',
     nazwa: 'Formularz metryki pisma',
     niedostepny: 'Formularz metryki pisma jest niedostępny w tej kopii aplikacji.',
+  },
+  sprawa: {
+    sciezka: 'sprawa/sprawa.js',
+    nazwa: 'Sprawa z wieloma pismami (mapa sporu, plik sprawy)',
+    niedostepny: 'Moduł sprawy jest niedostępny: działa sprawdzanie pojedynczego pisma, bez mapy sporu i pliku sprawy.',
+  },
+  pojedynek: {
+    sciezka: 'silnik/pojedynek.js',
+    nazwa: 'Raport rundy (pojedynek pism)',
+    niedostepny: 'Silnik pojedynku nie jest jeszcze dołączony, więc raportu rundy nie da się policzyć.',
+  },
+  wSprawie: {
+    sciezka: 'rozbior/w-sprawie.js',
+    nazwa: 'Rozbiór pisma w kontekście sprawy',
+    niedostepny: 'Rozbiór w kontekście sprawy nie jest jeszcze dołączony; model rozkłada pismo jak pojedyncze.',
+  },
+  fakty: {
+    sciezka: 'rozbior/fakty.js',
+    nazwa: 'Wyciąganie faktów z dokumentów',
+    niedostepny: 'Wyciąganie faktów modelem nie jest jeszcze dołączone; fakty można wpisać ręcznie.',
   },
 };
 
@@ -191,6 +220,13 @@ function dlaSilnika(bib) {
 }
 
 const uruchomClingo = async (program, liczbaModeli = 0) => atomyZModelu(await clingo.run(program, liczbaModeli));
+
+/** Reguły, biblioteka (z lokalnymi zatwierdzeniami) i uruchamianie clingo: to, czego potrzebuje sprawdzMape. */
+export async function zasobyPojedynku() {
+  const { reguly } = await zasobySilnika();
+  const bib = dlaSilnika(await biblioteka());
+  return { reguly, ...(bib ? { biblioteka: bib } : {}), uruchom: uruchomClingo };
+}
 
 /** Wynik silnika dla rozbioru: { poprawny, bledy, stany, usterki, zalozenia, stanyWezlow, scenariusze, poziomy }. */
 export async function sprawdzRozbior(rozbior) {
@@ -398,6 +434,101 @@ export async function rozbierzSprawe({ ustawienia, tekst, typ, dokumenty, nazwy,
     proby: wynik.proby,
     anonimizowane: wyslane.anonimizowane,
   };
+}
+
+/**
+ * Anonimizacja dowolnych danych wysyłanych do modelu (tekst pisma, lista węzłów kontekstu, dokumenty):
+ * wszystkie napisy dostają jedną mapę znaczników (anonimizujWiele). Identyfikatory, daty i statusy nie pasują
+ * do wzorców danych osobowych ani do nazw, więc zostają bez zmian. Zwraca { dane, mapa }.
+ */
+export async function anonimizujDane(dane, nazwy = []) {
+  const m = await zaladuj('anonimizacja');
+  if (!m?.anonimizujWiele) throw new Niedostepny(MODULY.anonimizacja.niedostepny);
+  const napisy = [];
+  const zbierz = (v) => {
+    if (typeof v === 'string') { napisy.push(v); return; }
+    if (Array.isArray(v)) v.forEach(zbierz);
+    else if (v && typeof v === 'object') Object.values(v).forEach(zbierz);
+  };
+  zbierz(dane);
+  const { teksty, mapa } = m.anonimizujWiele(napisy, { nazwy });
+  let i = 0;
+  const wstaw = (v) => {
+    if (typeof v === 'string') return teksty[i++];
+    if (Array.isArray(v)) return v.map(wstaw);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, wstaw(x)]));
+    return v;
+  };
+  return { dane: wstaw(dane), mapa: mapa ?? [] };
+}
+
+/**
+ * Rozbiór kolejnego pisma sprawy w kontekście wcześniejszych (rozbierzWSprawie). Model dostaje tekst nowego pisma
+ * i listę zatwierdzonych węzłów i faktów (kontekstDlaPisma), po anonimizacji, gdy trzeba. Po rozbiorze dane wracają
+ * (przywroc), a cytaty są przypinane do oryginalnego tekstu pisma.
+ */
+export async function rozbierzPismoWSprawie({ ustawienia, tekst, pismo, kontekst, nazwy, anonimizuj, postep }) {
+  const ws = await zaladuj('wSprawie');
+  if (!ws?.rozbierzWSprawie) throw new Niedostepny(MODULY.wSprawie.niedostepny);
+  const klient = await klientModelu(ustawienia);
+  let wejscie = { tekst, kontekst };
+  let mapa = [];
+  if (anonimizuj) ({ dane: wejscie, mapa } = await anonimizujDane(wejscie, nazwy));
+  const bib = dlaSilnika(await biblioteka().catch(() => null));
+  const wynik = await ws.rozbierzWSprawie({
+    tekst: wejscie.tekst, pismo, kontekst: wejscie.kontekst, klientModelu: klient,
+    maxProb: Number(ustawienia.maxProb) || 3, postep, ...(bib ? { biblioteka: bib } : {}),
+  });
+  let rozbior = wynik.rozbior;
+  const bledy = [...(wynik.bledy ?? [])];
+  let bledyPoPrzywroceniu = 0;
+  if (rozbior && mapa.length) {
+    rozbior = przywroc(rozbior, mapa);
+    const cytaty = await zaladuj('cytaty');
+    if (cytaty?.przypnijCytaty && rozbior?.pismo?.id) {
+      const po = cytaty.przypnijCytaty(rozbior, { [rozbior.pismo.id]: tekst });
+      for (const b of po.bledy ?? []) {
+        if (bledy.some((x) => x.wezel === b.wezel && x.kod === b.kod)) continue;
+        bledy.push({ ...b, opis: `Po przywróceniu danych: ${b.opis}` });
+        bledyPoPrzywroceniu += 1;
+      }
+    }
+  }
+  return {
+    rozbior,
+    poprawny: !!wynik.poprawny && bledyPoPrzywroceniu === 0,
+    bledy: mapa.length ? przywroc(bledy, mapa) : bledy,
+    ostrzezenia: mapa.length ? przywroc(wynik.ostrzezenia ?? [], mapa) : (wynik.ostrzezenia ?? []),
+    proby: wynik.proby,
+    anonimizowane: mapa.length > 0 || !!anonimizuj,
+  };
+}
+
+/** Fakty z dokumentów stanu faktycznego (wyciagnijFakty); po anonimizacji dane wracają, cytaty są liczone w oryginałach. */
+export async function wyciagnijFaktyZDokumentow({ ustawienia, dokumenty, nazwy, anonimizuj, numerOd, postep }) {
+  const mf = await zaladuj('fakty');
+  if (!mf?.wyciagnijFakty) throw new Niedostepny(MODULY.fakty.niedostepny);
+  const klient = await klientModelu(ustawienia);
+  const wejscie = dokumenty.map((d) => ({ id: d.id, tytul: d.tytul ?? '', tekst: d.tekst ?? '' }));
+  let wysylane = wejscie;
+  let mapa = [];
+  if (anonimizuj) ({ dane: wysylane, mapa } = await anonimizujDane(wejscie, nazwy));
+  const wynik = await mf.wyciagnijFakty({ dokumenty: wysylane, klientModelu: klient, maxProb: Number(ustawienia.maxProb) || 3, postep, numerOd });
+  let fakty = wynik.fakty ?? [];
+  const bledy = [...(wynik.bledy ?? [])];
+  if (mapa.length) {
+    fakty = przywroc(fakty, mapa);
+    if (mf.przypnijFakty) bledy.push(...(mf.przypnijFakty(fakty, wejscie) ?? []));
+    else {
+      // bez przypnijFakty: pozycje cytatów w oryginałach liczone prostym wyszukaniem
+      for (const f of fakty) {
+        const d = wejscie.find((x) => x.id === f.fragment?.dokument);
+        const i = d && f.fragment?.cytat ? d.tekst.indexOf(f.fragment.cytat) : -1;
+        if (f.fragment) { if (i >= 0) { f.fragment.od = i; f.fragment.do = i + f.fragment.cytat.length; } else { delete f.fragment.od; delete f.fragment.do; } }
+      }
+    }
+  }
+  return { fakty, bledy: mapa.length ? przywroc(bledy, mapa) : bledy, proby: wynik.proby, anonimizowane: mapa.length > 0 || !!anonimizuj };
 }
 
 /** Opis kroku postępu: moduł rozbioru przekazuje napis; obiekt też jest przyjmowany. */

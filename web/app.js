@@ -3,7 +3,8 @@
 import { $, el, przycisk, skroc } from './dom.js';
 import { A } from './kontekst.js';
 import { wczytajSprawe, zapiszSprawe, usunSprawe, nowaSprawa, widokBiezacego, czytajUstawienia, bladZapisu } from './stan.js';
-import { dostepnosc, sprawdzRozbior, biblioteka, nazwaTypu } from './moduly.js';
+import { sprawdzPismoWSprawie, celeOdwolan, STRONY_PISMA } from './pojedynek.js';
+import { dostepnosc, biblioteka, nazwaTypu, zaladuj } from './moduly.js';
 import { dlaCzlowieka, tekstDokumentu } from './fragmenty.js';
 import { podgladPisma } from './podglad.js';
 import * as pismo from './widoki/pismo.js';
@@ -13,10 +14,16 @@ import * as wynik from './widoki/wynik.js';
 import * as przepisy from './widoki/przepisy.js';
 import * as formalne from './widoki/formalne.js';
 import * as widokBiblioteki from './widoki/biblioteka.js';
+import * as widokSprawy from './widoki/sprawa.js';
+import * as widokFaktow from './widoki/fakty.js';
+import * as widokRundy from './widoki/runda.js';
 import * as raport from './widoki/raport.js';
 import * as ustawienia from './widoki/ustawienia.js';
 
 const KROKI = {
+  sprawa: { widok: widokSprawy, tytul: 'Sprawa' },
+  fakty: { widok: widokFaktow, tytul: 'Stan faktyczny' },
+  runda: { widok: widokRundy, tytul: 'Raport rundy' },
   pismo: { widok: pismo, tytul: 'Pismo' },
   rozbior: { widok: rozbior, tytul: 'Rozbiór' },
   zatwierdzanie: { widok: zatwierdzanie, tytul: 'Zatwierdzanie' },
@@ -55,7 +62,7 @@ A.przelicz = async () => {
   if (st) st.textContent = 'Liczę…';
   try {
     const start = performance.now();
-    const w = await sprawdzRozbior(s.rozbior);
+    const w = await sprawdzPismoWSprawie(s.dane, s.id);
     s.wynik = { ...w, kiedy: new Date().toISOString(), ms: Math.round(performance.now() - start) };
     s.odciskWyniku = wynik.odciskStanu();
   } catch (e) {
@@ -69,7 +76,7 @@ A.przelicz = async () => {
 A.nowaSprawa = async () => {
   if (!confirm('Zacząć nową sprawę? Tekst pisma, dokumenty, rozbiór, zatwierdzenia i metryka zostaną usunięte z tego urządzenia. Ustawienia modelu zostają.')) return;
   await usunSprawe();
-  A.sprawa = widokBiezacego(nowaSprawa());
+  A.sprawa = widokBiezacego(nowaSprawa(await zaladuj('sprawa')));
   await zapiszSprawe(A.sprawa, { natychmiast: true });
   for (const id of ['tekst-pisma', 'tekst-powolan', 'json-rozbioru']) $(id).value = '';
   for (const id of ['usterki-powolan', 'cytowania', 'przepis', 'brzmienie']) $(id).replaceChildren();
@@ -114,6 +121,10 @@ async function pokaz(krok, { start = false } = {}) {
     wynik.render();
     await A.przelicz();
   }
+  if (krok === 'zatwierdzanie') {
+    // węzły wcześniejszych pism i fakty: cele odwołań do pokazania i wyboru
+    try { A.celeZewnetrzne = await celeOdwolan(A.sprawa.dane, A.sprawa.id); } catch { A.celeZewnetrzne = new Map(); }
+  }
   await KROKI[krok].widok.render(opcje);
   odswiezPodglad();
   if (zmianaKroku && !opcje.wezel && !start) {
@@ -141,6 +152,7 @@ function odswiezNawigacje() {
   const znak = (krok, tekst) => {
     for (const z of document.querySelectorAll(`[data-krok="${krok}"] .licznik`)) z.textContent = tekst;
   };
+  znak('sprawa', s.dane.pisma.length > 1 ? `${s.dane.pisma.findIndex((p) => p.id === s.dane.biezace) + 1}/${s.dane.pisma.length}` : '');
   znak('pismo', s.tekst.trim() ? 'jest' : '');
   znak('rozbior', r ? `${r.wezly?.length ?? 0}` : '');
   const zatw = r ? r.wezly.filter((w) => s.zatwierdzone[w.id]).length : 0;
@@ -238,9 +250,11 @@ export async function wersjaPracownika() {
 
 async function start() {
   // A.sprawa to widok pisma bieżącego; surowe dane sprawy (stan faktyczny, wszystkie pisma) są w A.sprawa.dane
-  A.sprawa = widokBiezacego(await wczytajSprawe());
   A.ustawienia = czytajUstawienia();
   A.dostepne = await dostepnosc();
+  // po odczycie zapis przechodzi przez migruj z modułu sprawy (wersje 1 i 2 -> 3), potem dostaje pola robocze
+  const modulSprawy = await zaladuj('sprawa');
+  A.sprawa = widokBiezacego(await wczytajSprawe({ migruj: modulSprawy?.migruj ?? null, modul: modulSprawy }));
   try { A.biblioteka = await biblioteka(); } catch { A.biblioteka = null; }
 
   for (const k of Object.values(KROKI)) k.widok.podlacz?.();
