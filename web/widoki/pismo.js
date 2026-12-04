@@ -7,6 +7,8 @@ import {
 import { PROCEDURY, nazwaProcedury } from '../typy.js';
 import { nowyDokument, ROLA_Z_ZLOZYL, ZLOZYL_Z_ROLI } from '../stan.js';
 import { STRONY_PISMA } from '../pojedynek.js';
+import { rozlozModelem, przeszkodaModelu } from './rozbior.js';
+import { sprawdzWTle } from './przepisy.js';
 
 let odlozonaAnonimizacja = null;
 
@@ -87,6 +89,7 @@ function licznik() {
   const n = A.sprawa.tekst.trim() ? A.sprawa.tekst.trim().split(/\s+/).length : 0;
   $('info-pisma').textContent = n ? `${n} ${odmiana(n, ['słowo', 'słowa', 'słów'])}` : 'Brak tekstu';
   $('wstaw-przyklad').hidden = n > 0;
+  $('zobacz-wynik').hidden = !A.sprawa.wynik;
 }
 
 export function podlacz() {
@@ -111,6 +114,27 @@ export function podlacz() {
   });
   $('dodaj-dokument').addEventListener('click', () => dodajDokument($('lista-dokumentow')));
   $('wstaw-przyklad').addEventListener('click', wstawPrzyklad);
+  $('sprawdz-pismo').addEventListener('click', sprawdzPismo);
+}
+
+/** Jeden przycisk zamiast kroków: rozbiór modelem, w tle kontrola przepisów, potem solver i ekran wyniku. */
+async function sprawdzPismo() {
+  const status = $('status-sprawdzania');
+  const p = przeszkodaModelu();
+  if (p) {
+    status.replaceChildren(p.tekst, ...(p.krok ? [' ', przycisk(p.etykieta, () => A.idz(p.krok), 'przycisk-link')] : []));
+    status.classList.add('blad');
+    return;
+  }
+  status.classList.remove('blad');
+  await rozlozModelem({
+    ui: { status, postep: $('postep-sprawdzania'), log: $('log-sprawdzania'), napis: $('tekst-sprawdzania'), przycisk: 'sprawdz-pismo' },
+    potem: async () => {
+      komunikat(status, '');
+      sprawdzWTle(); // bez await: przepisy dochodzą do wyniku, gdy API Sejmu odpowie
+      A.idz('wynik', { przelicz: true });
+    },
+  });
 }
 
 /** Fikcyjna apelacja z wyrokiem (przyklady/teksty/): do wypróbowania modelu bez własnego pisma, także na telefonie. */
@@ -123,7 +147,7 @@ async function wstawPrzyklad() {
     for (const d of p.dokumenty ?? []) A.sprawa.dokumenty.push(nowyDokument(A.sprawa.dane, d));
     A.zmiana();
     await render();
-    komunikat(status, 'Wstawiono przykładową apelację z wyrokiem (dane fikcyjne). Teraz „Dalej: rozbiór”.');
+    komunikat(status, 'Wstawiono przykładową apelację z wyrokiem (dane fikcyjne). Teraz „Sprawdź pismo”.');
   } catch (e) {
     komunikat(status, `Nie udało się wczytać przykładu: ${e.message}`, true);
   }

@@ -20,6 +20,15 @@ Pismo, Rozbiór, Zatwierdzanie, Wynik (dolny pasek na telefonie), a obok Przepis
 | `manifest.webmanifest`, `sw.js` | PWA |
 | `narzedzia/test-aplikacji.py` | test w Chromium (Playwright) |
 
+## Dwa ekrany: Pismo → Wynik (4 grudnia 2026)
+
+- Decyzja właściciela: zamiast czterech kroków dwa ekrany. „Sprawdź pismo” (`web/widoki/pismo.js`) woła
+  `rozlozModelem` z `rozbior.js` z własnymi elementami postępu, potem `sprawdzWTle` z `przepisy.js` (kontrola
+  powołań w tle, stan na dziś) i przejście do wyniku z przeliczeniem.
+- Zatwierdzanie jest opcjonalne („Popraw rozbiór” w menu i w wyniku); wynik bez zatwierdzeń jest oznaczony jako wstępny.
+- Ekrany Rozbiór (przykłady, JSON) i Zatwierdzanie zostają pod tymi samymi adresami (`#rozbior`, `#zatwierdzanie`);
+  przycisk „Rozłóż modelem” na ekranie Rozbiór nadal prowadzi do zatwierdzania (testy w Chromium na tym stoją).
+
 ## Przyciski i teksty (4 grudnia 2026)
 
 - Rzędy przycisków to `.grupa-przyciskow` (wzorzec „button group” z GOV.UK Frontend, MIT, `third_party/govuk-frontend/`):

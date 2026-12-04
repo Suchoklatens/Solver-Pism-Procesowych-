@@ -242,6 +242,7 @@ main:focus { outline: none; }
   padding: 4px;
 }
 .nawigacja .dodatkowe.otwarte { display: block; animation: wejscie 200ms var(--ruch); }
+.nawigacja .dodatkowe { max-height: calc(100vh - var(--krok-nawigacji) - env(safe-area-inset-bottom) - 80px); overflow: auto; }
 .nawigacja .dodatkowe a, .nawigacja .dodatkowe button {
   flex-direction: row;
   justify-content: flex-start;
@@ -284,6 +285,8 @@ main:focus { outline: none; }
     padding: 20px 12px; background: var(--glebokie); border-right: 1px solid var(--linia);
   }
   .nawigacja .glowne, .nawigacja .dodatkowe {
+    max-height: none;
+    overflow: visible;
     position: static;
     display: grid;
     gap: 2px;
@@ -538,6 +541,9 @@ p.stan { margin: 4px 0; }
   .nawigacja .nowa-sprawa-pozycja button:hover { background: var(--wypukle); color: var(--tekst); }
 }
 .techniczne { margin-top: 12px; }
+.karta-przepisow { margin-top: 20px; }
+.karta-przepisow > h3 { margin-top: 0; }
+.karta-przepisow .lista { margin: 4px 0 0; }
 .uwagi-wiecej > summary { min-height: 44px; font-weight: 400; font-size: 13px; color: var(--cichy); }
 .uwagi-wiecej > p { margin: 0 0 4px; }
 /* przełącznik jasny/ciemny w pasku */

@@ -121,16 +121,38 @@ function renderModel() {
   k.append(el('p', 'opis', opis), cel, przyciskModelu, zmien);
 }
 
-async function rozloz() {
-  if (trwa) return;
+/** Co blokuje rozbiór modelem (brak tekstu, klucza, modułu, bezpiecznego adresu); null, gdy można działać. */
+export function przeszkodaModelu() {
+  const u = A.ustawienia;
   const s = A.sprawa;
-  if (s.rozbior && !confirm('Zastąpić bieżący rozbiór i jego zatwierdzenia nowym rozbiorem z modelu?')) return;
-  const status = $('status-rozbioru');
-  const postepBox = $('postep-modelu');
-  const log = $('log-postepu');
-  const napis = $('tekst-postepu');
+  const d = dostawcaZUstawien(u);
+  if (!A.dostepne.model) return { tekst: A.dostepne.klientModelu ? MODULY.rozbierz.niedostepny : MODULY.klientModelu.niedostepny };
+  if (!s.tekst.trim()) return { tekst: 'Wklej tekst pisma albo wstaw przykład.' };
+  if (d.wymagaKlucza && !u.klucz) return { tekst: `„${d.nazwa ?? d.host}” wymaga klucza API.`, etykieta: 'Dodaj klucz w ustawieniach', krok: 'ustawienia' };
+  if (!adresBezpieczny(d.adres)) return { tekst: 'Adres API modelu nie jest szyfrowany (https).', etykieta: 'Popraw w ustawieniach', krok: 'ustawienia' };
+  if (!d.lokalny && anonimizowac() && !A.dostepne.anonimizacja) return { tekst: MODULY.anonimizacja.niedostepny, etykieta: 'Ustawienia', krok: 'ustawienia' };
+  return null;
+}
+
+function rozloz() {
+  return rozlozModelem();
+}
+
+/**
+ * Rozbiór modelem z postępem w podanych elementach. Domyślnie elementy ekranu „Rozbiór” i przejście do zatwierdzania;
+ * ekran „Pismo” podaje swoje elementy i `potem` (przejście do wyniku). Zwraca true, gdy rozbiór się udał.
+ */
+export async function rozlozModelem({ ui = {}, potem = () => A.idz('zatwierdzanie') } = {}) {
+  if (trwa) return false;
+  const s = A.sprawa;
+  if (s.rozbior && !confirm('Zastąpić bieżący rozbiór i jego zatwierdzenia nowym rozbiorem z modelu?')) return false;
+  const status = ui.status ?? $('status-rozbioru');
+  const postepBox = ui.postep ?? $('postep-modelu');
+  const log = ui.log ?? $('log-postepu');
+  const napis = ui.napis ?? $('tekst-postepu');
+  const przyciskId = ui.przycisk ?? 'rozloz';
   trwa = true;
-  $('rozloz').disabled = true;
+  if ($(przyciskId)) $(przyciskId).disabled = true;
   postepBox.hidden = false;
   log.replaceChildren();
   komunikat(napis, 'Przygotowuję tekst…');
@@ -187,16 +209,19 @@ async function rozloz() {
     const ile = liczbaProb(wynik.proby);
     komunikat(napis, `Gotowe${ile ? ` po ${ile} ${odmiana(ile, ['próbie', 'próbach', 'próbach'])}` : ''}.`);
     komunikat(status, wynik.poprawny ? 'Rozbiór gotowy. Sprawdź go i zatwierdź węzeł po węźle.' : 'Rozbiór ma błędy; popraw je przy zatwierdzaniu.', !wynik.poprawny);
-    A.idz('zatwierdzanie');
+    postepBox.hidden = true;
+    await potem();
+    return true;
   } catch (e) {
     const tresc = e instanceof Niedostepny ? e.message
       : e.name === 'BladModelu' ? e.message // klient modelu podaje gotowy polski komunikat (klucz, limit, Ollama i OLLAMA_ORIGINS)
         : `Rozbiór się nie udał: ${e.message}`;
     komunikat(napis, '');
     komunikat(status, tresc, true);
+    return false;
   } finally {
     trwa = false;
-    const b = $('rozloz');
+    const b = $(przyciskId);
     if (b) b.disabled = false;
   }
 }

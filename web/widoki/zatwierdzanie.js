@@ -213,7 +213,7 @@ export function render(opcje = {}) {
   k.replaceChildren();
   const r = A.sprawa.rozbior;
   if (!r) {
-    k.append(el('p', 'pusto', 'Nie ma jeszcze rozbioru. Przygotuj go w kroku 2: modelem, z JSON albo z przykładu.'), przycisk('Przejdź do rozbioru', () => A.idz('rozbior')));
+    k.append(el('p', 'pusto', 'Nie ma jeszcze rozbioru. Najpierw sprawdź pismo.'), przycisk('Przejdź do pisma', () => A.idz('pismo')));
     return;
   }
   if (!Array.isArray(r.wezly) || !r.pismo?.id) {

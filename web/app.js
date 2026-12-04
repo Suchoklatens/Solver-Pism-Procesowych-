@@ -27,7 +27,7 @@ const KROKI = {
   runda: { widok: widokRundy, tytul: 'Raport rundy' },
   pismo: { widok: pismo, tytul: 'Pismo' },
   rozbior: { widok: rozbior, tytul: 'Rozbiór' },
-  zatwierdzanie: { widok: zatwierdzanie, tytul: 'Zatwierdzanie' },
+  zatwierdzanie: { widok: zatwierdzanie, tytul: 'Popraw rozbiór' },
   wynik: { widok: wynik, tytul: 'Wynik' },
   przepisy: { widok: przepisy, tytul: 'Przepisy' },
   formalne: { widok: formalne, tytul: 'Formalne' },
@@ -287,7 +287,7 @@ async function start() {
   $('offline').hidden = navigator.onLine;
 
   odswiezNawigacje();
-  const poczatkowy = location.hash.slice(1) || (A.sprawa.rozbior ? 'zatwierdzanie' : 'pismo');
+  const poczatkowy = location.hash.slice(1) || (A.sprawa.rozbior ? 'wynik' : 'pismo');
   await pokaz(poczatkowy, { start: true });
   document.body.classList.add('gotowe');
   zarejestrujPracownika();
