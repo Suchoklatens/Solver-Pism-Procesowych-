@@ -1,0 +1,29 @@
+{
+  "wersja": "0.1",
+  "pismo": {
+    "id": "odwolanie",
+    "typ": "odwolanie_od_decyzji",
+    "procedura": "administracyjna",
+    "schematy": ["kontrola"],
+    "tytul": "Odwołanie od decyzji odmawiającej zezwolenia na zajęcie pasa drogowego (przykład schematyczny)"
+  },
+  "dokumenty": [
+    { "id": "decyzja", "rola": "sad", "tytul": "Decyzja organu pierwszej instancji z uzasadnieniem (rola „sad”, bo schemat nie ma roli organu)" }
+  ],
+  "wezly": [
+    { "id": "d-roz", "rodzaj": "rozstrzygniecie", "dokument": "decyzja", "tresc": "Odmowa wydania zezwolenia na zajęcie pasa drogowego" },
+    { "id": "d-r1", "rodzaj": "regula", "dokument": "decyzja", "tresc": "Zezwolenia odmawia się, gdy do wniosku nie dołączono projektu organizacji ruchu", "przeslanki": ["d-p1"], "skutek": "d-roz" },
+    { "id": "d-p1", "rodzaj": "przeslanka", "dokument": "decyzja", "tresc": "Wniosek nie zawierał projektu organizacji ruchu" },
+    { "id": "d-t1", "rodzaj": "twierdzenie", "dokument": "decyzja", "tresc": "Do wniosku nie dołączono projektu organizacji ruchu", "spelnia": ["d-p1"] },
+    { "id": "d-r2", "rodzaj": "regula", "dokument": "decyzja", "tresc": "Zezwolenia odmawia się, gdy zajęcie pasa koliduje z planowanym remontem drogi", "przeslanki": ["d-p2"], "skutek": "d-roz" },
+    { "id": "d-p2", "rodzaj": "przeslanka", "dokument": "decyzja", "tresc": "Zajęcie pasa koliduje z planowanym remontem" },
+    { "id": "d-t2", "rodzaj": "twierdzenie", "dokument": "decyzja", "tresc": "W okresie zajęcia zaplanowano remont nawierzchni", "spelnia": ["d-p2"] },
+
+    { "id": "o-z1", "rodzaj": "zadanie", "tresc": "Uchylenie decyzji w całości i przekazanie sprawy do ponownego rozpatrzenia organowi pierwszej instancji", "przeciw": "d-roz" },
+    { "id": "o-a1", "rodzaj": "atak", "typ": "uchybienie", "prawo": "procesowe", "wplyw_na_wynik": true, "cel": "d-t1", "tresc": "Organ pominął projekt organizacji ruchu złożony przy piśmie uzupełniającym" },
+    { "id": "o-r1", "rodzaj": "regula", "tresc": "Organ jest obowiązany w sposób wyczerpujący zebrać i rozpatrzyć cały materiał dowodowy", "status": "niezweryfikowana", "zrodlo": { "akt": "DU/1960/168", "jednostka": "art. 77 § 1", "na_dzien": "2026-12-04" }, "przeslanki": ["o-p1"], "skutek": "o-a1" },
+    { "id": "o-p1", "rodzaj": "przeslanka", "tresc": "Organ nie rozpatrzył dowodu złożonego przez stronę" },
+    { "id": "o-t1", "rodzaj": "twierdzenie", "tresc": "Strona złożyła projekt organizacji ruchu przy piśmie uzupełniającym przed wydaniem decyzji", "spelnia": ["o-p1"] },
+    { "id": "o-o1", "rodzaj": "oparcie", "typ": "dowod", "tresc": "Pismo uzupełniające z pieczęcią wpływu do organu", "wspiera": ["o-t1"] }
+  ]
+}
