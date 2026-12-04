@@ -194,7 +194,9 @@ for (const nazwa of SPRAWY) {
   });
 
   test(`${nazwa}: waliduj z opcją zewnetrzne (kontrakt silnika)`, (t) => {
-    if (waliduj.length < 2) {
+    // próba: odwołanie zewnętrzne podane w opcji przechodzi tylko wtedy, gdy walidacja zna opcję
+    const proba = { wersja: '0.1', pismo: { id: 'p2' }, wezly: [{ id: 'a1', rodzaj: 'atak', typ: 'zaprzeczenie', cel: 'p1__t1', tresc: 'x' }] };
+    if (waliduj(proba, { zewnetrzne: new Map([['p1__t1', 'twierdzenie']]) }).length) {
       t.skip('silnik/walidacja.js nie przyjmuje jeszcze opcji { zewnetrzne } (agent 3); rozbiory sprawdza test z zaślepkami');
       return;
     }
@@ -293,21 +295,22 @@ for (const nazwa of SPRAWY) {
   });
 }
 
-test('wzorcowa: rozbiór w sprawie przez atrapę modelu zwracającą ręczne rozbiory', async (t) => {
-  const plik = '../rozbior/sprawa.js';
+test('obie sprawy: rozbiór w sprawie przez atrapę modelu zwracającą ręczne rozbiory', async (t) => {
+  const plik = '../rozbior/w-sprawie.js';
   if (!modulySprawy || !(await istnieje(plik))) {
-    t.skip(`do scalenia: brak modułu ${!modulySprawy ? 'sprawa/sprawa.js (agent 1)' : 'rozbior/sprawa.js z rozbierzWSprawie (agent 2; nazwa pliku do potwierdzenia)'}`);
+    t.skip(`do scalenia: brak modułu ${!modulySprawy ? 'sprawa/sprawa.js (agent 1)' : 'rozbior/w-sprawie.js z rozbierzWSprawie (agent 2)'}`);
     return;
   }
   const { rozbierzWSprawie } = await import(plik);
   const { kontekstDlaPisma } = await import('../sprawa/sprawa.js');
-  const { sprawa } = dane.wzorcowa;
-  for (const p of sprawa.pisma) {
+  const { wczytajZasoby } = await import('../silnik/node.js');
+  const { biblioteka } = await wczytajZasoby();
+  for (const { p, sprawa } of SPRAWY.flatMap((n) => dane[n].sprawa.pisma.map((x) => ({ p: x, sprawa: dane[n].sprawa })))) {
     const odpowiedz = structuredClone(p.rozbior);
     for (const w of odpowiedz.wezly) { delete w.fragment.od; delete w.fragment.do; }
     const atrapa = { zapytaj: async () => JSON.stringify(odpowiedz) };
-    const wynik = await rozbierzWSprawie({ tekst: p.tekst, pismo: { id: p.id, strona: p.strona, typ: p.typ }, kontekst: kontekstDlaPisma(sprawa, p.id), klientModelu: atrapa, maxProb: 1 });
-    assert.equal(wynik.poprawny, true, `${p.id}: ${JSON.stringify(wynik.bledy)}`);
+    const wynik = await rozbierzWSprawie({ tekst: p.tekst, pismo: { id: p.id, strona: p.strona, typ: p.typ }, kontekst: kontekstDlaPisma(sprawa, p.id), klientModelu: atrapa, biblioteka, maxProb: 1 });
+    assert.equal(wynik.poprawny, true, `${sprawa.id} ${p.id}: ${JSON.stringify(wynik.bledy)}`);
     assert.deepEqual(powiazaniaZewnetrzne(wynik.rozbior).map((x) => `${x.wezel}.${x.pole}→${x.cel}`).sort(), powiazaniaZewnetrzne(p.rozbior).map((x) => `${x.wezel}.${x.pole}→${x.cel}`).sort());
   }
 });
