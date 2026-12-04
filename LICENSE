@@ -1,0 +1,48 @@
+Solverito – sprawdzarka pism procesowych
+
+Copyright (c) 2026 Damian Bronowicki (github.com/Suchoklatens). Wszelkie prawa zastrzeżone.
+
+1. Kod źródłowy, reguły solvera, biblioteka podstaw prawnych, schematy, przykłady, dokumentacja,
+   wygląd aplikacji i pozostałe materiały w tym repozytorium (dalej: Projekt) są chronione prawem
+   autorskim. Poza wyjątkami z punktów 3 i 4 nie udziela się żadnej licencji ani innego upoważnienia
+   do korzystania z Projektu.
+
+2. Bez uprzedniej zgody właściciela wyrażonej na piśmie albo w formie dokumentowej zabronione jest
+   w szczególności:
+   a) zwielokrotnianie (kopiowanie) Projektu w całości lub w części, w tym przenoszenie fragmentów
+      kodu do innych programów;
+   b) rozpowszechnianie, udostępnianie i publikowanie Projektu lub jego części, także w zmienionej
+      postaci, w tym wystawianie go jako usługi albo strony internetowej;
+   c) używanie i uruchamianie Projektu, w tym aplikacji opublikowanej przez właściciela, do celów
+      innych niż zapoznanie się z nim;
+   d) wprowadzanie zmian, tłumaczenie, tworzenie opracowań i utworów zależnych;
+   e) eksploracja tekstów i danych Projektu, w tym wykorzystywanie go do trenowania modeli
+      sztucznej inteligencji. Właściciel wyraźnie zastrzega to prawo.
+
+3. Repozytorium jest udostępnione publicznie wyłącznie po to, żeby można się było z nim zapoznać.
+   Dozwolone jest tylko przeglądanie Projektu w serwisie GitHub oraz tworzenie jego kopii (forka)
+   w tym serwisie w zakresie, w jakim przewidują to warunki korzystania z serwisu GitHub (GitHub
+   Terms of Service). Fork nie daje prawa do korzystania z Projektu w sposób opisany w punkcie 2.
+
+4. Składniki pochodzące od osób trzecich, czyli pliki w katalogach third_party/ i vendor/ oraz
+   fragmenty przeniesione z innych projektów (wykaz z licencjami w pliku ZRODLA.md), pozostają na
+   swoich licencjach (MIT, Apache-2.0). Niniejsze zastrzeżenie nie ogranicza praw wynikających
+   z tych licencji do tych składników.
+
+5. Projekt jest udostępniony w obecnym stanie, bez jakichkolwiek gwarancji. Wyniki działania
+   Projektu nie są poradą prawną.
+
+6. W sprawie zgody na korzystanie z Projektu należy kontaktować się z właścicielem przez profil
+   github.com/Suchoklatens.
+
+---
+
+English summary (the Polish text above prevails):
+
+Copyright (c) 2026 Damian Bronowicki (github.com/Suchoklatens). All rights reserved. No license is
+granted. Copying, distributing, using, running, modifying, creating derivative works of, and text and
+data mining of this project (including training AI models) are prohibited without the owner's prior
+written permission. The repository is public for viewing only; viewing and forking on GitHub are
+permitted solely to the extent required by the GitHub Terms of Service. Third-party components listed
+in ZRODLA.md (files in third_party/ and vendor/ and ported code) remain under their own licenses
+(MIT, Apache-2.0). Provided "as is", without warranty; not legal advice.

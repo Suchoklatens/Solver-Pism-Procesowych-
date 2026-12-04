@@ -148,4 +148,6 @@ Lista tego, co zostało pobrane, przeniesione i pominięte, z licencjami: [ZRODL
 
 Wynik jest pomocą dla prawnika, nie poradą prawną. „Zamknięte” znaczy: w przyjętym rozbiorze żądanie wynika z powołanych reguł i faktów. Nie znaczy, że pismo jest zasadne ani że sąd je uwzględni. Raport pojedynku nie mówi, kto wygra: mówi, co w wymianie pism zostało bez odpowiedzi i bez dowodu.
 
-Repozytorium nie ma jeszcze pliku licencji dla własnego kodu. To decyzja właściciela.
+## Licencja
+
+Wszelkie prawa zastrzeżone: [LICENSE](LICENSE). Repozytorium jest publiczne tylko do wglądu; kopiowanie, używanie, zmienianie i rozpowszechnianie projektu wymaga zgody właściciela. Składniki z innych repozytoriów zachowują swoje licencje ([ZRODLA.md](ZRODLA.md)).

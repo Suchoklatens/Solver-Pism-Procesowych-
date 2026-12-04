@@ -2,6 +2,7 @@
   "name": "solverito",
   "version": "0.1.0",
   "description": "Sprawdzarka pism procesowych: rozbiór pisma na argument i kontrola logiczna solverem (clingo).",
+  "license": "UNLICENSED",
   "private": true,
   "type": "module",
   "engines": {
