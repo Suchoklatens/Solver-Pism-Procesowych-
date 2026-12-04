@@ -675,10 +675,10 @@ body[data-widok="runda"] main { max-width: 84rem; }
 .pozycja-raportu { border-left: 4px solid var(--linia-mocna); background: var(--karta-2); border-radius: 0 6px 6px 0; padding: .4rem .65rem; margin: .4rem 0; }
 .pozycja-raportu .wezel-naglowek { margin: 0; }
 .pozycja-raportu .tekst-prawniczy { margin: .2rem 0; }
-.stan-przyznane, .stan-odparty, .stan-bez_podstawy, .stan-chybiony { border-left-color: var(--dobrze); }
-.stan-przemilczane, .stan-bez_odpowiedzi, .stan-ostrzezenie { border-left-color: var(--ostrzezenie); }
-.stan-zaprzeczone, .stan-zaprzeczone_i_podtrzymane, .stan-usterka { border-left-color: var(--usterka); }
-.stan-uwaga { border-left-color: var(--uwaga); }
+.poz-przyznane, .poz-odparty, .poz-bez_podstawy, .poz-chybiony, .poz-zamkniete { border-left-color: var(--dobrze); }
+.poz-przemilczane, .poz-bez_odpowiedzi, .poz-ostrzezenie, .poz-otwarte { border-left-color: var(--ostrzezenie); }
+.poz-zaprzeczone, .poz-zaprzeczone_i_podtrzymane, .poz-usterka { border-left-color: var(--usterka); }
+.poz-uwaga, .poz-zalezy_od_oceny, .poz-niezweryfikowane { border-left-color: var(--uwaga); }
 .stan.stan-rundy-przyznane, .stan.stan-rundy-odparty, .stan.stan-rundy-bez_podstawy, .stan.stan-rundy-chybiony, .stan.stan-rundy-zamkniete { color: var(--dobrze); background: var(--dobrze-tlo); }
 .stan.stan-rundy-przemilczane, .stan.stan-rundy-bez_odpowiedzi, .stan.stan-rundy-ostrzezenie, .stan.stan-rundy-otwarte { color: var(--ostrzezenie); background: var(--ostrzezenie-tlo); }
 .stan.stan-rundy-zaprzeczone, .stan.stan-rundy-zaprzeczone_i_podtrzymane, .stan.stan-rundy-usterka { color: var(--usterka); background: var(--usterka-tlo); }

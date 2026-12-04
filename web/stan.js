@@ -58,18 +58,48 @@ export function polaRobocze() {
   };
 }
 
-export function nowePismo(dane, { strona = 'moja', typ = '', data = '', tekst = '' } = {}) {
-  return { id: nastepneId('p', dane ? zajeteId(dane) : []), strona, typ, data, tekst, rozbior: null, zatwierdzenia: {}, ...polaRobocze() };
+/**
+ * Nowe pismo z polami roboczymi. nowePismo(dane, opcje): pismo do sprawy w wersji 3 (id p1, p2, …).
+ * nowePismo(opcje): pismo zapisu w wersji 2 (id „pismo-…”), jak przed pojedynkiem; używa go test migracji
+ * w test/sprawa.test.js do zbudowania starego zapisu.
+ */
+export function nowePismo(daneAlboOpcje, opcje = {}) {
+  const v3 = Array.isArray(daneAlboOpcje?.pisma);
+  const { strona = 'moja', typ = '', data = '', tekst = '' } = v3 ? opcje : (daneAlboOpcje ?? {});
+  const id = v3 ? nastepneId('p', zajeteId(daneAlboOpcje)) : `pismo-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const robocze = polaRobocze();
+  if (!v3) { delete robocze.odwolania; delete robocze.raportRundy; delete robocze.odciskRundy; }
+  return { id, strona, typ, data, tekst, rozbior: null, zatwierdzenia: {}, ...robocze };
 }
 
 const pusteStrony = () => ({ moja: { nazwa: '', rola: null }, przeciwnik: { nazwa: '', rola: null } });
 const pustaAnonimizacja = () => ({ nazwy: [], odznaczone: [], wlasne: [], bezAnonimizacji: false, lokalnieTez: false });
 
 /**
- * Nowa sprawa z jednym pustym pismem (moim), żeby od razu dało się wkleić tekst. `modul`: sprawa/sprawa.js;
+ * Zapis w wersji 2 (sprzed pojedynku: jedno puste pismo „pismo-…”, bez stron i faktów). Aplikacja go już nie
+ * tworzy; zostaje dla testu migracji w test/sprawa.test.js, który buduje nim stary zapis.
+ */
+export function nowaSprawa() {
+  const pismo = nowePismo();
+  const teraz = new Date().toISOString();
+  return {
+    wersja: 2,
+    id: `sprawa-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    nazwa: '',
+    utworzono: teraz,
+    zmieniono: teraz,
+    stanFaktyczny: { tekst: '', dokumenty: [] },
+    pisma: [pismo],
+    biezace: pismo.id,
+    anonimizacja: pustaAnonimizacja(),
+  };
+}
+
+/**
+ * Nowa sprawa w wersji 3 z jednym pustym pismem (moim), żeby od razu dało się wkleić tekst. `modul`: sprawa/sprawa.js;
  * gdy jest, sprawę i pismo zakłada moduł (nowaSprawa, dodajPismo), a aplikacja dokłada pola robocze.
  */
-export function nowaSprawa(modul = null) {
+export function zalozSprawe(modul = null) {
   if (modul?.nowaSprawa && modul?.dodajPismo) {
     try { return uzupelnij(modul.dodajPismo(modul.nowaSprawa(), { strona: 'moja' })); } catch (e) { console.warn(e); }
   }
@@ -201,12 +231,12 @@ export async function wczytajSprawe({ migruj = null, modul = null } = {}) {
   if (!zapis) {
     try { zapis = JSON.parse(localStorage.getItem(KLUCZ_LS_SPRAWY) ?? 'null'); } catch { /* uszkodzony zapis */ }
   }
-  if (!zapis) return nowaSprawa(modul);
+  if (!zapis) return zalozSprawe(modul);
   try {
     return uzupelnij(zapis, migruj);
   } catch (e) {
     console.warn('Solverito: nie udało się odczytać zapisu sprawy, zaczynam nową.', e);
-    return nowaSprawa(modul);
+    return zalozSprawe(modul);
   }
 }
 

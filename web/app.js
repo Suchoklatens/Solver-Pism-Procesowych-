@@ -2,7 +2,7 @@
 // i service worker. Wiedza o modułach (także tych, których jeszcze nie ma) jest w web/moduly.js.
 import { $, el, przycisk, skroc } from './dom.js';
 import { A } from './kontekst.js';
-import { wczytajSprawe, zapiszSprawe, usunSprawe, nowaSprawa, widokBiezacego, czytajUstawienia, bladZapisu } from './stan.js';
+import { wczytajSprawe, zapiszSprawe, usunSprawe, zalozSprawe, widokBiezacego, czytajUstawienia, bladZapisu } from './stan.js';
 import { sprawdzPismoWSprawie, celeOdwolan, STRONY_PISMA } from './pojedynek.js';
 import { dostepnosc, biblioteka, nazwaTypu, zaladuj } from './moduly.js';
 import { dlaCzlowieka, tekstDokumentu } from './fragmenty.js';
@@ -76,7 +76,7 @@ A.przelicz = async () => {
 A.nowaSprawa = async () => {
   if (!confirm('Zacząć nową sprawę? Tekst pisma, dokumenty, rozbiór, zatwierdzenia i metryka zostaną usunięte z tego urządzenia. Ustawienia modelu zostają.')) return;
   await usunSprawe();
-  A.sprawa = widokBiezacego(nowaSprawa(await zaladuj('sprawa')));
+  A.sprawa = widokBiezacego(zalozSprawe(await zaladuj('sprawa')));
   await zapiszSprawe(A.sprawa, { natychmiast: true });
   for (const id of ['tekst-pisma', 'tekst-powolan', 'json-rozbioru']) $(id).value = '';
   for (const id of ['usterki-powolan', 'cytowania', 'przepis', 'brzmienie']) $(id).replaceChildren();

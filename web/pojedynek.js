@@ -238,7 +238,11 @@ export function wierszeCzesci(czesc, pozycje) {
 
 function opisZmiany(z) {
   if (typeof z === 'string') return z;
-  if (z?.wezel) return `${z.wezel}${z.tresc ? ` „${z.tresc}”` : ''}: ${String(z.bylo ?? '?').replace(/_/g, ' ')} → ${String(z.jest ?? '?').replace(/_/g, ' ')}`;
+  if (z?.wezel) {
+    const co = `${z.wezel}${z.tresc ? ` „${z.tresc}”` : ''}`;
+    if (z.bylo === undefined && z.jest === undefined) return co;
+    return `${co}: ${String(z.bylo ?? 'brak').replace(/_/g, ' ')} → ${String(z.jest ?? 'brak').replace(/_/g, ' ')}`;
+  }
   return z?.opis ?? z?.tresc ?? z?.kod ?? JSON.stringify(z);
 }
 export const opisElementuRoznicy = opisZmiany;

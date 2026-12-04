@@ -20,6 +20,8 @@ export async function render(opcje = {}) {
   const d = A.sprawa.dane;
   const zRozbiorem = d.pisma.filter((p) => p.rozbior?.wezly?.length);
   if (opcje.pismo) wybrane = opcje.pismo;
+  // wejście na ekran z nawigacji: runda po piśmie bieżącym
+  else if (!opcje.wewnetrzne && zRozbiorem.some((p) => p.id === d.biezace)) wybrane = d.biezace;
   if (!zRozbiorem.some((p) => p.id === wybrane)) wybrane = (zRozbiorem.find((p) => p.id === d.biezace) ?? zRozbiorem.at(-1))?.id ?? null;
 
   if (!A.dostepne.sprawa || !A.dostepne.pojedynek) {
@@ -36,7 +38,7 @@ export async function render(opcje = {}) {
   os.setAttribute('aria-label', 'Runda');
   d.pisma.forEach((p, i) => {
     if (!p.rozbior?.wezly?.length) return;
-    const b = przycisk('', () => { wybrane = p.id; render(); }, `segment runda-przycisk strona-${p.strona}`);
+    const b = przycisk('', () => { wybrane = p.id; render({ wewnetrzne: true }); }, `segment runda-przycisk strona-${p.strona}`);
     b.id = `runda-przycisk-${p.id}`;
     b.setAttribute('aria-pressed', String(p.id === wybrane));
     b.append(el('span', 'runda-nr', `Runda ${i + 1}`), el('span', 'runda-opis', `${p.id} · ${STRONY_PISMA[p.strona] ?? p.strona}`));
@@ -83,7 +85,7 @@ async function policz(pismo, status) {
     pismo.odciskRundy = odciskRundy(d, pismo.id);
     A.zmiana({ natychmiast: true });
     trwa = false;
-    await render({ bezLiczenia: true });
+    await render({ bezLiczenia: true, wewnetrzne: true });
   } catch (e) {
     trwa = false;
     console.warn(e);
@@ -132,7 +134,7 @@ function widokRaportu(pismo) {
     przelacznik.setAttribute('role', 'group');
     przelacznik.setAttribute('aria-label', 'Perspektywa raportu');
     for (const strona of ['moja', 'przeciwnik']) {
-      const b = przycisk(NAZWY_STRON[strona], () => { perspektywa = strona; render({ bezLiczenia: true }); }, 'segment');
+      const b = przycisk(NAZWY_STRON[strona], () => { perspektywa = strona; render({ bezLiczenia: true, wewnetrzne: true }); }, 'segment');
       b.id = `perspektywa-${strona}`;
       b.setAttribute('aria-pressed', String(perspektywa === strona));
       przelacznik.append(b);
@@ -174,7 +176,7 @@ function kolumnaPerspektywy(strona, czesci, d) {
     if (!w.length) sekcja.append(el('p', 'cichy maly', 'Brak pozycji.'));
     const ul = el('ul', 'lista-raportu');
     for (const x of w) {
-      const li = el('li', `pozycja-raportu stan-${x.klasa ?? 'brak'}`);
+      const li = el('li', `pozycja-raportu poz-${x.klasa ?? 'brak'}`);
       const glowa = el('p', 'wezel-naglowek');
       if (x.stan) glowa.append(el('span', `stan stan-rundy-${x.klasa ?? 'brak'}`, ETYKIETY_WAGI[x.stan] ?? x.stan));
       li.append(glowa, el('p', 'tekst-prawniczy', x.tekst));
@@ -192,4 +194,4 @@ function kolumnaPerspektywy(strona, czesci, d) {
   return k;
 }
 
-szeroki.addEventListener('change', () => { if (document.body.dataset.widok === 'runda') render({ bezLiczenia: true }); });
+szeroki.addEventListener('change', () => { if (document.body.dataset.widok === 'runda') render({ bezLiczenia: true, wewnetrzne: true }); });
