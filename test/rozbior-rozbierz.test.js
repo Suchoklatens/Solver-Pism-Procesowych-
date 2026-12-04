@@ -279,7 +279,7 @@ test('rozbiór przez model lokalny (Ollama) bez klucza: zapytanie idzie na local
   assert.equal(wywolania.length, 1);
   assert.equal(wywolania[0].url, 'http://localhost:11434/v1/chat/completions');
   assert.ok(!('Authorization' in wywolania[0].init.headers));
-  assert.equal(JSON.parse(wywolania[0].init.body).model, 'qwen3:8b');
+  assert.equal(JSON.parse(wywolania[0].init.body).model, 'SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M');
 });
 
 // ---------------------------------------------------------------- biblioteka podstaw prawnych i nowe pola

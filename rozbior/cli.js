@@ -8,7 +8,7 @@
 //   node rozbior/cli.js sprawa-rozbierz <sprawa.json> <pismo> [--nazwy "..."] [--bez-anonimizacji] [--bez-biblioteki] [--prob 3] [--wyjscie plik]
 //   node rozbior/cli.js fakty <sprawa.json> [--nazwy "..."] [--bez-anonimizacji] [--prob 3] [--wyjscie plik]
 //
-// Model: SOLVERITO_DOSTAWCA=ollama (lokalnie, bez klucza, pismo nie wychodzi z komputera) albo groq (domyślnie),
+// Model: SOLVERITO_DOSTAWCA=ollama (lokalnie, bez klucza, pismo nie wychodzi z komputera), mistral-eu albo groq (domyślnie),
 // SOLVERITO_KLUCZ (klucz API), SOLVERITO_ADRES i SOLVERITO_MODEL (nadpisują adres i model dostawcy).
 // Model dostaje listę wzorców z biblioteka/ i może wskazać podstawę reguły (--bez-biblioteki wyłącza).
 // Przed wysłaniem tekst jest anonimizowany (dane rozpoznawalne wzorcem i nazwy z --nazwy); po odpowiedzi dane wracają.

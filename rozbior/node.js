@@ -17,7 +17,7 @@ export async function tekstZDysku(sciezka) {
 }
 
 /**
- * Klient modelu ze zmiennych środowiskowych: SOLVERITO_DOSTAWCA (ollama, groq; domyślnie groq),
+ * Klient modelu ze zmiennych środowiskowych: SOLVERITO_DOSTAWCA (ollama, groq, mistral-eu, wlasny; domyślnie groq),
  * SOLVERITO_ADRES i SOLVERITO_MODEL (nadpisują dostawcę), SOLVERITO_KLUCZ.
  */
 export function klientZeSrodowiska(env = process.env, opcje = {}) {
