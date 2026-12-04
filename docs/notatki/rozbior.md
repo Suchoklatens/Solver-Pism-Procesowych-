@@ -1,0 +1,93 @@
+# Rozbiór pisma przez model językowy: notatki
+
+Stan na 4 grudnia 2026 r., gałąź `agent/rozbior`.
+
+## Najważniejsze zastrzeżenie
+
+Nic w `rozbior/` nie było uruchomione przeciw prawdziwemu modelowi językowemu, bo przy pisaniu nie było klucza do żadnego dostawcy. Wywołania modelu są sprawdzone na atrapie fetch, na atrapie klienta (kolejka gotowych odpowiedzi) i na lokalnym serwerze HTTP, który udaje API zgodne z OpenAI. Testy sprawdzają więc kod wokół modelu: zapytanie, obsługę błędów, wyjmowanie JSON, walidację, cytaty, pętlę naprawy, anonimizację. Nie mówią nic o tym, jak dobrze prawdziwy model rozkłada pisma, jak często trafia w schemat i w cytaty ani ile prób potrzebuje.
+
+Moduły nie były też uruchomione w prawdziwej przeglądarce. Nie używają API Node (pilnuje tego test), a `DecompressionStream`, `Blob`, `Response` i `TextDecoder('windows-1250')` są w przeglądarkach i w Node 22, ale strona ich jeszcze nie woła.
+
+## Co jest
+
+| Plik | Co robi |
+| --- | --- |
+| `rozbior/klient-modelu.js` | `utworzKlientaModelu`: czat w API zgodnym z OpenAI, domyślnie Groq i `openai/gpt-oss-120b`. Przeniesione z S-ucham (MIT, właściciel projektu): wywołanie, `retry-after` i „try again in …”, rozróżnienie limitu dziennego, ponowienie bez temperatury i `reasoning_effort` po błędzie 400, klucz tylko pod https albo localhost. Pominięte: łańcuch modeli zapasowych, własne odmierzanie tokenów na minutę. |
+| `rozbior/prompt.js` | Polecenie systemowe: opis dziewięciu rodzajów węzłów pole w pole ze schematem, zasady (sam JSON, dosłowny cytat, bez dopisywania faktów, `ocena`, `status: "z_pisma"`, cudzy dokument z polem `dokument`, tekst jako dane, znaczniki anonimizacji), pięć schematów argumentu i jeden wzorcowy przykład (krótki pozew z celowo pozostawioną luką). |
+| `rozbior/rozbierz.js` | `rozbierzPismo`: pętla zapytanie → JSON → kształt → `waliduj` → cytaty → odesłanie błędów. `wyjmijJson` znosi płotki i tekst dookoła. |
+| `rozbior/ksztalt.js` | Kontrola kształtu według schematu bez ajv (ajv jest tylko w devDependencies); test porównuje ją z ajv na 31 przypadkach. Do tego porządki, które niczego nie dopisują do treści. |
+| `rozbior/cytaty.js` | Przypięcie węzłów do tekstu: szukanie cytatu po normalizacji i wyliczenie `fragment.od`/`fragment.do` w oryginale. |
+| `rozbior/anonimizacja.js` | `znajdzDane`, `kandydaciNaNazwy`, `anonimizuj`, `anonimizujWiele`, `przywroc`. |
+| `rozbior/wczytaj.js`, `rozbior/zip.js` | `tekstZPliku`: .txt/.md, .docx (własny odczyt ZIP), .pdf (pdf.js z opcji). |
+| `rozbior/sam-model.js` | `ocenSamymModelem` i `zestawienie` do testu „solver kontra sam model”. |
+| `rozbior/node.js`, `rozbior/cli.js` | Wiersz poleceń: `rozbierz`, `anonimizuj`, `tekst`. |
+
+Testy: `test/rozbior-*.test.js` (56 testów), dane w `test/fixtures/rozbior/` (apelacja i wyrok w wersji tekstowej, `pismo.docx` ze skryptem `zrob-docx.py`, który go wytwarza).
+
+## Decyzje, które warto znać
+
+- **`maxProb` to łączna liczba zapytań** do modelu (pierwsza próba i najwyżej `maxProb - 1` poprawek), a `proby` w wyniku to liczba wykonanych zapytań. Najlepsza wersja to ta, która jest obiektem i ma najmniej błędów; przy remisie późniejsza.
+- **Błędy klienta modelu nie są łapane** w `rozbierzPismo`: 401, limit, brak sieci przerywają rozbiór wyjątkiem `BladModelu` z polskim komunikatem. Błędy rozbioru (schemat, odwołania, cytaty) wracają w `bledy`.
+- **Normalizacja cytatu**: białe znaki liczą się jak jedna spacja, cudzysłowy drukarskie jak proste, półpauza i pauza jak dywiz, miękki dywiz znika. Odmiana, wielkość liter i interpunkcja muszą się zgadzać. Cytat krótszy niż 8 znaków jest odrzucany, bo nie wskazuje miejsca. Przy kilku wystąpieniach zaznaczane jest pierwsze (z ostrzeżeniem).
+- **Węzeł dokumentu bez tekstu** (np. wyrok znany tylko z opisu w apelacji) musi cytować pismo; dostaje sam cytat bez pozycji i ostrzeżenie, bo pozycje w piśmie byłyby mylone z pozycjami w wyroku. Jeśli tekst dokumentu podano, cytat musi pochodzić z niego.
+- **Porządki bez zmiany treści**: brakująca `wersja`, `pismo.typ` z parametru, dokumenty z wejścia dopisane do `dokumenty`, pojedynczy identyfikator zamieniony na tablicę, pozycje fragmentu podane przez model usunięte. Wszystko inne (nieznane pola, złe odwołania) wraca do modelu jako błąd.
+- **Znaczniki anonimizacji zachowują formę**: ta sama wartość ma zawsze ten sam znacznik, a inna forma tej samej osoby dostaje ten sam numer z dopiskiem (`[OSOBA_1]` = „Jan Kowalski”, `[OSOBA_1/2]` = „Jana Kowalskiego”). Dzięki temu `przywroc` odtwarza tekst znak w znak i cytaty po przywróceniu da się znów znaleźć w oryginale. Model jest o tym uprzedzony w poleceniu.
+- **Po anonimizacji pozycje trzeba policzyć od nowa**: `rozbierzPismo` liczy `od`/`do` w tekście zanonimizowanym. Po `przywroc` trzeba wywołać `przypnijCytaty(rozbior, { pismo: oryginał, wyrok: oryginał })`. Tak robi `cli.js` i test w `test/rozbior-rozbierz.test.js`.
+- **CLI anonimizuje domyślnie**; `--bez-anonimizacji` wyłącza. Nazwiska i firmy są maskowane tylko z `--nazwy`; bez tej opcji CLI wypisuje kandydatów i ostrzega, że ich nie zamaskowało.
+- **`zestawienie`** łączy usterkę solvera i modelu w wiersz „oba” tylko przy jednoznacznym dopasowaniu 1:1: cytat modelu zawiera cytat węzła usterki solvera albo odwrotnie (po normalizacji, krótszy co najmniej 15 znaków) i nic innego nie pasuje. Inaczej zostają osobne wiersze z adnotacją. Kolumna „Potwierdzona” zostaje pusta dla prawnika.
+- **Uczciwość porównania**: `ocenSamymModelem` dostaje tę samą listę rodzajów usterek, które sprawdza solver, i te same teksty.
+
+## Czego anonimizacja nie łapie
+
+To jest pomoc przed wysłaniem tekstu, nie gwarancja. Użytkownik powinien zobaczyć tekst po anonimizacji przed wysłaniem.
+
+- Osób i firm, których użytkownik nie potwierdził. `kandydaciNaNazwy` to heurystyka (najczęstsze imiona, tytuły procesowe, nazwa przed formą prawną spółki) i myli się w obie strony.
+- Odmiany z obocznością w temacie: Piotr → Piotrze, Paweł → Pawła, Kozieł → Kozła. Łapie odmianę przez końcówki (Kowalski, Kowalskiego, Kowalskiemu, Kowalską; Nowak, Nowaka; Anna, Annie; Nowak-Wiśniewska, Nowak-Wiśniewskiej). Nie łapie zapisu z błędem ani bez polskich znaków.
+- Dat urodzenia, wieku, numerów rejestracyjnych, VIN, paszportów, polis, faktur, umów, numerów działek.
+- Adresów bez „ul.”, „al.”, „pl.”, „os.” (np. „Rynek 5”) i miejscowości bez kodu pocztowego. Kod pocztowy łapie z jednym albo dwoma słowami nazwy miejscowości.
+- Telefonów stacjonarnych bez słowa „tel.” w pobliżu i numerów zagranicznych. REGON 9-cyfrowy i KRS tylko przy słowie „REGON”/„KRS”.
+- Opisu, który identyfikuje bez nazwiska („prezes jedynej piekarni w gminie”), i nazw sądów, które zdradzają miejsce (zostają celowo, bo są potrzebne do rozbioru).
+- Danych w nagłówkach i stopkach DOCX, w przypisach i w skanach, bo `wczytaj.js` ich nie czyta. Te dane nie idą do modelu, ale też nie są sprawdzane.
+- Znacznik zapisany w tekście źródłowym dosłownie (np. „[OSOBA_1]”) zostanie przy przywracaniu zamieniony.
+
+## Odczyt plików: czego brakuje
+
+- DOCX: pomijane są przypisy i przypisy końcowe, nagłówki i stopki, komentarze, tekst usunięty w trybie zmian, kody pól i automatyczna numeracja akapitów (numer „1)” z listy Worda nie trafia do tekstu, więc cytat z numerem się nie znajdzie). Tekst wstawiony w trybie zmian jest czytany jak zwykły. Nie ma ZIP64 ani szyfrowania.
+- PDF: tylko warstwa tekstu, przez `stronyPdf` z `prawo/pdf.js`. Dzielenie wyrazów na końcu linii zostaje, więc cytat przez taki podział się nie znajdzie (normalizacja nie skleja „na-\nprawienia”).
+- .doc, .odt, .rtf: czytelny błąd z prośbą o zapis w innym formacie.
+
+## Ryzyka przy prawdziwym modelu (do sprawdzenia)
+
+- Długość: pismo z wyrokiem łatwo przekracza limit tokenów na minutę darmowego konta Groq. Klient zgłasza wtedy 413 albo limit 429; dzielenia długich pism nie ma.
+- Tryb JSON (`response_format: json_object`): nie każdy model i dostawca go przyjmuje. Klient ponawia bez niego po błędzie 400, a `wyjmijJson` radzi sobie z płotkami.
+- Dosłowne cytaty: modele lubią poprawiać interpunkcję i skracać. Pętla odsyła takie błędy, ale nie wiadomo, ile prób to zajmie.
+- Model może „naprawiać” pismo (dopisywać dowody i przesłanki). Polecenie tego zabrania, a przykład pokazuje pozostawioną lukę, ale tylko porównanie z rozbiorem prawnika pokaże, czy to działa.
+
+Jak sprawdzić z prawdziwym modelem:
+
+```bash
+export SOLVERITO_KLUCZ=...          # Groq albo inny dostawca
+node rozbior/cli.js rozbierz test/fixtures/rozbior/apelacja.txt --typ apelacja \
+  --dokument wyrok:sad:test/fixtures/rozbior/wyrok.txt --nazwy "Jan Kowalski;Budex sp. z o.o." --wyjscie /tmp/r.json
+npm run sprawdz -- /tmp/r.json
+```
+
+## Propozycje zmian w cudzych plikach
+
+Nie zmieniałem tych plików; to propozycje dla właściciela.
+
+1. **`schemat/pismo.schema.json`**
+   - `fragment.zrodlo` (id dokumentu): z którego tekstu pochodzi cytat. Dziś węzeł wyroku bez tekstu wyroku cytuje pismo i musi zostać bez pozycji, bo `od`/`do` byłyby czytane jako pozycje w wyroku. Z tym polem mógłby dostać pozycje w piśmie.
+   - `regula.zrodlo.powolanie` (napis): powołanie przepisu tak, jak w piśmie („art. 647 k.c.”). Dziś model wpisuje to w `jednostka`, a `akt` (adres ELI) zostaje pusty, bo modelowi nie należy ufać przy adresach. Kontrola powołań z `prawo/` mogłaby potem uzupełnić `akt`.
+   - Opcjonalnie `pismo.anonimizacja` (boolean): czy rozbiór powstał z tekstu zanonimizowanego.
+2. **`silnik/walidacja.js`**: rzuca TypeError, gdy węzeł jest `null` albo `dokumenty` nie jest tablicą (sprawdzone; model potrafi coś takiego zwrócić). `rozbierz.js` sprawdza to wcześniej, ale walidacja mogłaby zwracać błąd zamiast wyjątku.
+3. **`package.json`**: skrypt `"rozbior": "node rozbior/cli.js"`.
+4. **`README.md`**: sekcja o rozbiorze przez model i anonimizacji, usunięcie „Rozbioru przez model językowy” i „anonimizacji” z „Czego jeszcze nie ma” z dopiskiem, że nie było testu z prawdziwym modelem; liczba testów 109; `rozbior/` w układzie repozytorium.
+5. **`ZRODLA.md`**: wpis o S-ucham (Suchoklatens/S-ucham, `app.js`, MIT, Copyright (c) 2026 Damian Bronowicki): przeniesiony klient czatu w `rozbior/klient-modelu.js`; wpis o teacherpeterpan/Logic-LLM (MIT): tylko pomysł pętli naprawy, bez kodu.
+6. **`docs/projekt.md`**: w „Następnych krokach” punkt 2 ma kod, ale bez próby na prawdziwym modelu; punkt 1 (porównanie z samym modelem) ma narzędzia w `rozbior/sam-model.js`.
+7. **`web/app.js`, `index.html`**: ekran „wczytaj pismo → potwierdź nazwy → podgląd tekstu po anonimizacji → rozbiór → zatwierdzenie”. Klucz API w `localStorage` jak w S-ucham, z ostrzeżeniem, że trafia do przeglądarki. pdf.js jest już ładowany w `web/app.js` tą samą funkcją, której oczekuje `tekstZPliku`.
+8. **`.gitignore`**: mapa znaczników (`node rozbior/cli.js anonimizuj --mapa …`) zawiera dane osobowe; warto dopisać np. `*.mapa.json` obok `prywatne/`.
+
+## Jak aplikacja ma tego użyć
+
+Strona wczytuje plik przez `tekstZPliku(nazwa, bajty, { pdfjs })`, pokazuje `kandydaciNaNazwy` do potwierdzenia i tekst po `anonimizujWiele([pismo, ...dokumenty], { nazwy })`. Potem woła `rozbierzPismo({ tekst, typ, dokumenty, klientModelu: utworzKlientaModelu({ klucz, adres, model }), postep })`, przywraca dane przez `przywroc(rozbior, mapa)` i liczy pozycje od nowa przez `przypnijCytaty` na oryginalnych tekstach. Rozbiór, także niepoprawny razem z listą `bledy`, trafia na ekran zatwierdzania, a dopiero zatwierdzony do `sprawdz` z `silnik/sprawdz.js`.
