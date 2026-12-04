@@ -34,6 +34,7 @@ export const OPIS_WEZLOW = {
       zrodlo: 'obiekt { jednostka } z powołaniem przepisu dokładnie tak, jak w piśmie (np. „art. 647 k.c.”); podaj tylko, gdy pismo wskazuje przepis; pól akt i na_dzien nie wypełniaj',
       zobowiazany: 'tablica id osób z listy osoby, które reguła według pisma czyni zobowiązanymi; tylko gdy pismo wskazuje je wprost',
       wzorzec: 'id podstawy prawnej z biblioteki, której odpowiada ta reguła; wyłącznie id z listy w sekcji BIBLIOTEKA, a gdy tej sekcji nie ma albo żadna podstawa nie pasuje, pomiń pole',
+      rola: '"dopuszczalnosc" tylko wtedy, gdy reguła jest warunkiem dopuszczalności żądania (np. środka zaskarżenia), a nie jego podstawą; wtedy łączy się z podstawą przez „i”; w pozostałych przypadkach pomiń pole',
     },
   },
   przeslanka: {
@@ -60,6 +61,7 @@ export const OPIS_WEZLOW = {
     pola: {
       typ: '"dowod", "przyznanie", "brak_zaprzeczenia", "domniemanie" albo "fakt_powszechnie_znany" (wymagane)',
       wspiera: 'tablica id twierdzeń',
+      wskazuje: 'tablica id dokumentów w aktach sprawy (d1, d2, …), na które powołuje się ten dowód; tylko gdy lista dokumentów sprawy jest podana i pismo wskazuje dokument wprost; w przeciwnym razie pomiń pole',
     },
   },
   atak: {

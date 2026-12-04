@@ -74,6 +74,7 @@ export const POLA_WEZLOW = {
       }),
       zobowiazany: ids,
       wzorzec: id,
+      rola: jedenZ('dopuszczalnosc'),
     },
     wymagane: ['skutek'],
   },
@@ -84,7 +85,7 @@ export const POLA_WEZLOW = {
     wymagane: [],
   },
   oparcie: {
-    pola: { typ: jedenZ('dowod', 'przyznanie', 'brak_zaprzeczenia', 'domniemanie', 'fakt_powszechnie_znany'), wspiera: ids },
+    pola: { typ: jedenZ('dowod', 'przyznanie', 'brak_zaprzeczenia', 'domniemanie', 'fakt_powszechnie_znany'), wspiera: ids, wskazuje: ids },
     wymagane: ['typ'],
   },
   atak: {

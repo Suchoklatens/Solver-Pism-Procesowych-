@@ -162,8 +162,8 @@ test('sprawa: identyfikator globalny w polu, które go nie dopuszcza, i atak na 
 
 test('sprawa: waliduj z silnika z opcją zewnetrzne (gdy ją zna) i bez niej (zaślepki)', () => {
   const kontekst = kontekstGlobalny(KONTEKST_P2);
-  // obecny silnik nie zna opcji: walidacja idzie na kopii z zaślepkami i nie zgłasza odwołań zewnętrznych
-  assert.equal(obslugujeZewnetrzne(waliduj), false);
+  // silnik zna opcję zewnetrzne (dopisana w strumieniu silnika pojedynku)
+  assert.equal(obslugujeZewnetrzne(waliduj), true);
   const r = rozbiorP2();
   assert.deepEqual(walidujWSprawie(r, kontekst), []);
   assert.equal(r.wezly.length, P2.rozbior.wezly.length, 'zaślepki nie trafiają do rozbioru');
