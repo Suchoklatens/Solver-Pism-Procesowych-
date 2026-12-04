@@ -4,7 +4,7 @@
 import { $, el, przycisk, pole, wybor, komunikat, dzisiaj } from '../dom.js';
 import { A } from '../kontekst.js';
 import { MODULY, formalne, polaDlaTypu, nazwaTypu, typFormalny, ETYKIETY_WAGI } from '../moduly.js';
-import { proceduraTypu, nazwaProcedury } from '../typy.js';
+import { proceduraTypu, nazwaProcedury, znanyTyp } from '../typy.js';
 import { blokZrodel } from '../zrodla.js';
 
 const ETYKIETY_OPCJI = {
@@ -26,13 +26,16 @@ export async function render() {
     k.append(el('p', 'opis', 'Wybierz typ pisma w kroku 1; od niego zależy, które dane są potrzebne.'), przycisk('Przejdź do pisma', () => A.idz('pismo'), 'przycisk drugorzedny'));
     return;
   }
-  const tf = typFormalny(s.typ, typyFormalne);
-  const procedura = s.rozbior?.pismo?.procedura ?? proceduraTypu(s.typ) ?? 'cywilna';
+  // typ wpisany własnymi słowami: kontrole formalne biorą typ, który model ustalił w rozbiorze (gdy jest na liście)
+  const typSprawdzany = znanyTyp(s.typ) ? s.typ : znanyTyp(s.rozbior?.pismo?.typ) ? s.rozbior.pismo.typ : s.typ;
+  const procedura = s.rozbior?.pismo?.procedura ?? proceduraTypu(typSprawdzany) ?? 'cywilna';
+  const tf = !znanyTyp(typSprawdzany) && procedura !== 'cywilna' ? null : typFormalny(typSprawdzany, typyFormalne);
   if (s.metryka.procedura === undefined && procedura) s.metryka.procedura = procedura;
-  k.append(el('p', 'opis', tf && tf !== s.typ
-    ? `Typ pisma: ${nazwaTypu(s.typ)}. Kontrole formalne nie mają reguł szczególnych dla tego typu, więc sprawdzają wymogi ogólne pisma procesowego (art. 126 KPC).`
-    : tf ? `Typ pisma: ${nazwaTypu(s.typ)}. Uzupełnij dane, od których zależą elementy pisma, opłata i termin.`
-      : `Typ pisma: ${nazwaTypu(s.typ)} (${nazwaProcedury(procedura).toLowerCase()}). Kontrole formalne liczone kodem obejmują dziś tylko postępowanie cywilne.`));
+  const nazwa = typSprawdzany !== s.typ ? `${nazwaTypu(s.typ)} (sprawdzane jako: ${nazwaTypu(typSprawdzany).toLowerCase()})` : nazwaTypu(s.typ);
+  k.append(el('p', 'opis', tf && tf !== typSprawdzany
+    ? `Typ pisma: ${nazwa}. Kontrole formalne nie mają reguł szczególnych dla tego typu, więc sprawdzają wymogi ogólne pisma procesowego (art. 126 KPC).`
+    : tf ? `Typ pisma: ${nazwa}. Uzupełnij dane, od których zależą elementy pisma, opłata i termin.`
+      : `Typ pisma: ${nazwa} (${nazwaProcedury(procedura).toLowerCase()}). Kontrole formalne liczone kodem obejmują dziś tylko postępowanie cywilne.`));
   k.append(el('p', 'podpowiedz', 'Pole zostawione bez odpowiedzi znaczy „nie wiem” i nie jest sprawdzane. „Nie” znaczy, że pismo tego nie zawiera.'));
 
   const formularz = el('form', 'formularz-metryki');

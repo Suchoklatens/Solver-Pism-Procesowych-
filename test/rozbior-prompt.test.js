@@ -120,3 +120,10 @@ test('wiadomość i prośba o poprawkę', () => {
   assert.match(prosba, /i 5 dalszych błędów/);
   assert.match(prosba, /cały rozbiór od nowa/);
 });
+
+test('wiadomość: typ wpisany własnymi słowami trafia do modelu jako opis do dopasowania', () => {
+  const w = zbudujWiadomosc({ tekst: 'TREŚĆ', typ: 'wniosek o umorzenie postępowania egzekucyjnego' });
+  assert.match(w, /własnymi słowami: „wniosek o umorzenie postępowania egzekucyjnego”/);
+  assert.match(w, /procedurę i schematy/);
+  assert.doesNotMatch(w, /\(typ: wniosek/);
+});
