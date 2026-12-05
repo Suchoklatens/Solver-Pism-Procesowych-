@@ -139,6 +139,8 @@ async function sprawdzPolaczenie(u, d) {
       : { tekst: `Brak połączenia z ${nazwa}. Sprawdź internet i adres API.`, blad: true };
   }
   if (r.status === 401 || r.status === 403) return { tekst: 'Klucz jest nieprawidłowy.', blad: true };
+  // Gemini odpowiada na zły klucz kodem 400 z opisem „API key”
+  if (r.status === 400 && /api key/i.test(await r.clone().text().catch(() => ''))) return { tekst: 'Klucz jest nieprawidłowy.', blad: true };
   if (!r.ok) return { tekst: `${nazwa} odpowiada błędem ${r.status}.`, blad: true };
   let ids = [];
   // Gemini podaje nazwy z przedrostkiem „models/”; w zapytaniu działa nazwa bez niego

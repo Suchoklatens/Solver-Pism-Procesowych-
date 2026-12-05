@@ -141,11 +141,52 @@ export function komunikatLokalny(baza, model) {
 
 function dostrojCialo(cialo) {
   delete cialo.reasoning_effort;
-  if (/gpt-oss/i.test(cialo.model)) cialo.reasoning_effort = 'low';
+  // Gemini 3.x nie wyłącza myślenia; „low” skraca czas odpowiedzi (ai.google.dev/gemini-api/docs/openai)
+  if (/gpt-oss|^gemini-/i.test(cialo.model)) cialo.reasoning_effort = 'low';
   else if (/qwen3/i.test(cialo.model)) cialo.reasoning_effort = 'none';
 }
 
 const spijDomyslnie = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Odpowiedź strumieniowa (text/event-stream, „data: {…}”) złożona w kształt zwykłej odpowiedzi czatu.
+ * Po co: Safari na iPhonie zrywa zapytanie, gdy serwer przez ok. 60 s nic nie wysyła, a model z myśleniem
+ * nad długim pismem potrafi milczeć dłużej. W strumieniu dane płyną od razu.
+ * Gdy serwer jednak odpowie zwykłym JSON, czytamy go jak dawniej.
+ */
+async function czytajStrumien(odp) {
+  const typ = odp.headers?.get?.('content-type') || '';
+  if (!/event-stream/i.test(typ) || !odp.body?.getReader) return odp.json();
+  const czytnik = odp.body.getReader();
+  const dekoder = new TextDecoder();
+  let bufor = '';
+  let tresc = '';
+  let koniec = null;
+  const wiersz = (w) => {
+    const t = w.replace(/\r$/, '');
+    if (!t.startsWith('data:')) return;
+    const dane = t.slice(5).trim();
+    if (!dane || dane === '[DONE]') return;
+    let j;
+    try { j = JSON.parse(dane); } catch { return; }
+    if (Array.isArray(j)) j = j[0] ?? {};
+    if (j.error) throw new BladModelu(`Dostawca modelu przerwał odpowiedź: ${String(j.error.message || j.error).slice(0, 220)}`, { kod: 'zapytanie' });
+    const c = j.choices?.[0];
+    if (c?.delta?.content) tresc += c.delta.content;
+    if (c?.finish_reason) koniec = c.finish_reason;
+  };
+  for (;;) {
+    const { value, done } = await czytnik.read();
+    if (done) break;
+    bufor += dekoder.decode(value, { stream: true });
+    const wiersze = bufor.split('\n');
+    bufor = wiersze.pop();
+    wiersze.forEach(wiersz);
+  }
+  bufor += dekoder.decode();
+  if (bufor) wiersz(bufor);
+  return { choices: [{ message: { content: tresc }, finish_reason: koniec }] };
+}
 
 /**
  * @param {object} o
@@ -169,6 +210,7 @@ export function utworzKlientaModelu({
   ponowienia429 = 8,
   ponowienia5xx = 2,
   limitCzasuMs = 180000,
+  strumien,
 } = {}) {
   const baza = String(adres || '').replace(/\/+$/, '');
   const naTymKomputerze = czyLokalny(baza);
@@ -176,6 +218,8 @@ export function utworzKlientaModelu({
   model ||= DOSTAWCY.find((d) => d.adres && d.adres.replace(/\/+$/, '') === baza)?.model || (naTymKomputerze ? MODEL_OLLAMA : MODEL_DOMYSLNY);
   // Bez klucza nie da się użyć dostawcy, który go wymaga (Groq); inne adresy mogą działać bez klucza.
   const wymagaKlucza = DOSTAWCY.some((d) => d.wymagaKlucza && d.adres.replace(/\/+$/, '') === baza);
+  // Strumień domyślnie tylko dla Gemini (tam był zrywany telefon); inni dostawcy bez zmian.
+  strumien ??= baza === ADRES_GEMINI;
 
   async function wyslij(cialo) {
     if (!adresBezpieczny(baza)) {
@@ -183,6 +227,17 @@ export function utworzKlientaModelu({
     }
     if (!klucz && wymagaKlucza) throw new BladModelu('Brak klucza API do modelu językowego. Wpisz go w ustawieniach albo wybierz model lokalny (Ollama).', { kod: 'klucz' });
     let odp;
+    const start = Date.now();
+    const zerwane = (e) => {
+      if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
+        return new BladModelu(`Model nie odpowiedział w ciągu ${Math.round(limitCzasuMs / 1000)} s. Spróbuj ponownie albo skróć pismo.`, { kod: 'czas' });
+      }
+      if (naTymKomputerze) return new BladModelu(komunikatLokalny(baza, model), { kod: 'lokalny' });
+      // czas i komunikat przeglądarki pomagają odróżnić brak sieci od zerwania długiego zapytania
+      const s = Math.round((Date.now() - start) / 1000);
+      return new BladModelu(`Brak połączenia z API modelu albo połączenie zostało zerwane po ${s} s (${e?.message || 'bez opisu'}). `
+        + 'Sprawdź internet i nie wychodź z aplikacji, dopóki model pracuje.', { kod: 'siec' });
+    };
     try {
       odp = await pobierz(`${baza}/chat/completions`, {
         method: 'POST',
@@ -191,11 +246,7 @@ export function utworzKlientaModelu({
         ...(limitCzasuMs && typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(limitCzasuMs) } : {}),
       });
     } catch (e) {
-      if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
-        throw new BladModelu(`Model nie odpowiedział w ciągu ${Math.round(limitCzasuMs / 1000)} s. Spróbuj ponownie albo skróć pismo.`, { kod: 'czas' });
-      }
-      if (naTymKomputerze) throw new BladModelu(komunikatLokalny(baza, model), { kod: 'lokalny' });
-      throw new BladModelu('Brak połączenia z API modelu (sieć albo blokada w przeglądarce).', { kod: 'siec' });
+      throw zerwane(e);
     }
     if (!odp.ok) {
       let msg = '';
@@ -215,6 +266,13 @@ export function utworzKlientaModelu({
       e.msg = msg;
       throw e;
     }
+    if (cialo.stream) {
+      try { return await czytajStrumien(odp); } catch (e) {
+        if (e instanceof BladModelu) throw e;
+        if (e instanceof SyntaxError) throw new BladModelu('Odpowiedź API nie jest poprawnym JSON. Sprawdź adres API (czy wskazuje na …/v1).', { kod: 'odpowiedz' });
+        throw zerwane(e);
+      }
+    }
     try { return await odp.json(); } catch {
       throw new BladModelu('Odpowiedź API nie jest poprawnym JSON. Sprawdź adres API (czy wskazuje na …/v1).', { kod: 'odpowiedz' });
     }
@@ -231,6 +289,7 @@ export function utworzKlientaModelu({
     ];
     const cialo = { model, messages, temperature: temperatura };
     if (json) cialo.response_format = { type: 'json_object' };
+    if (strumien) cialo.stream = true;
     dostrojCialo(cialo);
 
     let proby429 = 0;
@@ -245,6 +304,10 @@ export function utworzKlientaModelu({
         const s = e.status;
         // Ollama odrzuca zapytanie ze strony spoza OLLAMA_ORIGINS kodem 403.
         if (s === 403 && naTymKomputerze) throw new BladModelu(komunikatLokalny(baza, model), { kod: 'lokalny', status: s });
+        // Gemini odrzuca zły klucz kodem 400 („API key not valid”), nie 401
+        if (s === 400 && /api key/i.test(e.msg)) {
+          throw new BladModelu(`Dostawca odrzucił klucz API (${e.msg}). Sprawdź klucz w ustawieniach.`, { kod: 'klucz', status: s });
+        }
         if ((s === 401 || s === 403) && !klucz) {
           throw new BladModelu(`Dostawca pod adresem ${baza} wymaga klucza API (${s}). Wpisz klucz w ustawieniach.`, { kod: 'klucz', status: s });
         }

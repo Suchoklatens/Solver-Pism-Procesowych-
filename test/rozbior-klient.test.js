@@ -18,6 +18,7 @@ function atrapa(kolejka) {
       status,
       headers: new Headers(o.naglowki ?? {}),
       json: async () => { if (o.json === undefined) throw new SyntaxError('brak treści'); return o.json; },
+      body: o.strumien ? new Blob(o.strumien).stream() : null,
     };
   };
   return { fetch, wywolania };
@@ -188,6 +189,33 @@ test('klient: Gemini wymaga klucza; błąd w tablicy, limit dzienny ze szczegó�
   assert.equal(await po.k.zapytaj({ system: 'S', wiadomosci: [] }), 'ok');
   assert.deepEqual(czekania, [31]);
   assert.equal(czasZKomunikatu('Please retry in 34.5s.'), 34.5);
+});
+
+test('klient: Gemini idzie strumieniem i składa odpowiedź z kawałków; zły klucz (400) to błąd klucza', async () => {
+  const gemini = DOSTAWCY.find((d) => d.id === 'gemini');
+  const kawalki = ['data: {"choices":[{"delta":{"role":"assistant","content":"{\\"a\\":"}}]}\n\n', 'data: {"choices":[{"delta":{"content":"1}"},"finish_rea',
+    'son":"stop"}]}\n\ndata: [DONE]\n\n'];
+  const { k, wywolania } = klient([{ naglowki: { 'content-type': 'text/event-stream' }, strumien: kawalki }], { adres: gemini.adres, model: gemini.model });
+  assert.equal(await k.zapytaj({ system: 'S', wiadomosci: [], json: true }), '{"a":1}');
+  assert.equal(wywolania[0].cialo.stream, true);
+  assert.equal(wywolania[0].cialo.reasoning_effort, 'low');
+  // serwer odpowiedział zwykłym JSON mimo prośby o strumień
+  assert.equal(await klient([odpowiedz('zwykla')], { adres: gemini.adres }).k.zapytaj({ system: 'S', wiadomosci: [] }), 'zwykla');
+  // ucięta odpowiedź w strumieniu
+  const uciete = klient([{ naglowki: { 'content-type': 'text/event-stream' }, strumien: ['data: {"choices":[{"delta":{"content":"{"},"finish_reason":"length"}]}\n'] }], { adres: gemini.adres });
+  await assert.rejects(uciete.k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'ucieta');
+  const zly = klient([{ status: 400, json: [{ error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT' } }] }], { adres: gemini.adres });
+  await assert.rejects(zly.k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'klucz');
+  assert.equal(zly.wywolania.length, 1);
+  // inni dostawcy bez strumienia
+  const groq = klient([odpowiedz('x')]);
+  await groq.k.zapytaj({ system: 'S', wiadomosci: [] });
+  assert.equal(groq.wywolania[0].cialo.stream, undefined);
+});
+
+test('klient: zerwane połączenie mówi, po ilu sekundach i co zgłosiła przeglądarka', async () => {
+  const { k } = klient([new TypeError('Load failed')], { adres: 'https://llm.example.org/v1', model: 'm' });
+  await assert.rejects(k.zapytaj({ system: 'S', wiadomosci: [] }), (e) => e.kod === 'siec' && /po \d+ s \(Load failed\)/.test(e.message));
 });
 
 test('klient: Mistral w UE wymaga klucza; zapytanie idzie na api.eu.mistral.ai z modelem i trybem JSON', async () => {
